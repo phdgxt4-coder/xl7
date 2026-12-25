@@ -400,6 +400,35 @@
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55;
   }
 
+  function hexLum(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return null;
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return null;
+    var c = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(function (u) {
+      return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+
+  function contrast(a, b) {
+    var hi = Math.max(a, b), lo = Math.min(a, b);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  /* the accent button reads its own gradient: keep its label legible on every theme */
+  function safeSendFg(t) {
+    var stops = String(t.sendBg || '').match(/#[0-9a-f]{3,6}/gi) || [];
+    if (!stops.length) return t.sendFg;
+    var lums = stops.map(hexLum).filter(function (v) { return v !== null; });
+    if (!lums.length) return t.sendFg;
+    var bgL = lums.reduce(function (a, b) { return a + b; }, 0) / lums.length;
+    var fgL = hexLum(String(t.sendFg || ''));
+    if (fgL !== null && contrast(fgL, bgL) >= 4.5) return t.sendFg;
+    return contrast(hexLum('#0d0b10'), bgL) >= contrast(1, bgL) ? '#0d0b10' : '#ffffff';
+  }
+
   function strongDim(ink, dim) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(ink || ''));
     if (!m) return dim;
@@ -419,7 +448,7 @@
       '--me-bg': t.meBg, '--me-fg': t.meFg, '--me-border': t.meBorder, '--me-radius': t.meRadius,
       '--me-shadow': t.meShadow || 'none',
       '--them-bg': t.themBg, '--them-fg': t.themFg, '--them-border': t.themBorder, '--them-radius': t.themRadius,
-      '--send-bg': t.sendBg, '--send-fg': t.sendFg, '--send-shadow': t.sendShadow || 'none',
+      '--send-bg': t.sendBg, '--send-fg': safeSendFg(t), '--send-shadow': t.sendShadow || 'none',
       '--comp-bg': t.compBg, '--comp-border': t.compBorder, '--comp-radius': t.compRadius,
       '--chip-bg': t.chipBg, '--chip-fg': t.chipFg,
       '--wall': t.wall, '--bubble-weight': String(t.weight || 500),

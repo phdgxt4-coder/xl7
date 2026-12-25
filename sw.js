@@ -1,17 +1,17 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v73';
+var CACHE = 'xl7-shell-v74';
 var PRECACHE = [
   './',
   './index.html',
-  './css/app.css?v=73',
-  './css/theme.css?v=73',
-  './css/theme-polish.css?v=73',
-  './css/instant.css?v=73',
-  './css/msg.css?v=73',
-  './js/call.js?v=73',
-  './js/app.js?v=73',
-  './js/themes.js?v=73',
-  './js/msg.js?v=73',
+  './css/app.css?v=74',
+  './css/theme.css?v=74',
+  './css/theme-polish.css?v=74',
+  './css/instant.css?v=74',
+  './css/msg.css?v=74',
+  './js/call.js?v=74',
+  './js/app.js?v=74',
+  './js/themes.js?v=74',
+  './js/msg.js?v=74',
   './manifest.webmanifest'
 ];
 
