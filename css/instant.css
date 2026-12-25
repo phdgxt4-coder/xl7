@@ -1,0 +1,86 @@
+/* Xl7 — instant feel + simplified chrome (world-class) */
+
+.row{animation:msgPop .14s cubic-bezier(.2,.85,.3,1)}
+@keyframes msgPop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sheet:not(.hidden){animation:fadeIn .16s ease}
+.sheet:not(.hidden) .sheet-inner{animation:sheetUp .2s cubic-bezier(.22,.9,.3,1)}
+@keyframes sheetUp{from{transform:translateY(12px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.toast{animation:toastIn .14s ease}
+
+.row.pending{opacity:.72}
+.row.pending .ticks{opacity:.35}
+.row.failed .bubble{outline:1px solid rgba(255,107,122,.45)}
+.row.failed{opacity:.9}
+
+.topbar{
+  padding:calc(8px + var(--safe-t)) 10px 8px !important;
+  border-radius:0 0 16px 16px !important;
+  background:rgba(10,12,18,.55) !important;
+  backdrop-filter:blur(20px) saturate(1.2) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.2) !important;
+  border-bottom:1px solid rgba(255,255,255,.06) !important;
+  box-shadow:none !important;
+}
+.topbar .logo{font-size:18px !important}
+.topbar-sub{font-size:11px !important;opacity:.75}
+.topbar-actions{gap:4px !important}
+.icon-btn{
+  width:34px !important;height:34px !important;border-radius:10px !important;
+  background:transparent !important;border:0 !important;
+}
+.icon-btn:active{background:rgba(255,255,255,.08) !important;transform:scale(.9) !important}
+
+.bubble{
+  box-shadow:none !important;
+  padding:8px 12px !important;
+  font-size:15px !important;
+  line-height:1.45 !important;
+}
+.messages{padding:12px 10px 8px !important;gap:5px !important}
+.row{max-width:78% !important}
+.day-sep{
+  background:rgba(0,0,0,.25) !important;border:0 !important;
+  font-size:10px !important;padding:3px 10px !important;opacity:.85;
+}
+
+.composer{
+  gap:4px !important;
+  padding:6px 8px calc(6px + var(--safe-b)) !important;
+  border-radius:18px 18px 0 0 !important;
+  background:rgba(10,12,18,.72) !important;
+  border-top:1px solid rgba(255,255,255,.06) !important;
+  box-shadow:none !important;
+  backdrop-filter:blur(20px) saturate(1.15) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.15) !important;
+}
+.composer .icon-btn{width:36px !important;height:36px !important}
+#msg-input{
+  min-height:38px !important;padding:9px 12px !important;
+  border-radius:20px !important;font-size:15.5px !important;
+  background:rgba(255,255,255,.07) !important;
+}
+.send-btn{
+  width:40px !important;height:40px !important;border-radius:50% !important;
+  box-shadow:0 4px 14px -6px rgba(230,195,122,.5) !important;
+}
+
+.gate-card{
+  padding:24px 18px 16px !important;border-radius:22px !important;
+  box-shadow:0 20px 50px -24px rgba(0,0,0,.85) !important;
+}
+.field input{padding:12px 14px !important;border-radius:12px !important;font-size:16px !important}
+.btn{padding:12px 14px !important;border-radius:12px !important}
+
+.sheet-inner{border-radius:20px 20px 0 0 !important;padding:14px 14px 16px !important}
+.sheet-head h2{font-size:15px !important;font-weight:600}
+
+.typing{
+  font-size:11px !important;opacity:.8;
+  bottom:calc(62px + var(--safe-b)) !important;
+}
+
+.bubble img,.bubble video{border-radius:12px !important}
+
+/* stickers under المزيد — cleaner main bar */
+.composer-extra{display:none !important}
