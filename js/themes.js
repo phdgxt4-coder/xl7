@@ -14,7 +14,7 @@
       wall: 'radial-gradient(120% 90% at 80% -10%, #1b2340 0%, #0b0e18 55%, #06070c 100%)',
       ink: '#f1ece1', inkDim: 'rgba(241,236,225,.55)',
       headBg: 'rgba(12,15,25,.55)', headBorder: 'rgba(255,255,255,.09)', logo: '#e6c37a',
-      meBg: 'linear-gradient(140deg,#e9c983,#c9a25a)', meFg: '#141018', meBorder: '1px solid rgba(255,255,255,.14)',
+      meBg: 'linear-gradient(140deg,#f7e4b6,#dfba7a)', meFg: '#120e16', meBorder: '1px solid rgba(255,255,255,.14)',
       meRadius: '20px 20px 6px 20px', meShadow: '0 6px 18px -8px rgba(230,195,122,.55)',
       themBg: 'rgba(255,255,255,.075)', themFg: '#eee9df', themBorder: '1px solid rgba(255,255,255,.10)',
       themRadius: '20px 20px 20px 6px',
