@@ -27,6 +27,8 @@
   function toast(t) { if (window.XL7App) window.XL7App.toast(t); }
 
   var GAMES = [
+    { id: 'draw', name: 'ارسم وخمّن', emoji: '🎨', tag: 'واحد يرسم والتاني يخمّن' },
+    { id: 'million', name: 'تحدي المليون', emoji: '💰', tag: 'أسئلة دور بدور' },
     { id: 'xo', name: 'إكس أو', emoji: '❌', tag: '٣×٣ دور بدور' },
     { id: 'rps', name: 'حجرة ورقة مقص', emoji: '✊', tag: 'أول ٣ نقط' }
   ];
@@ -251,6 +253,197 @@
     }
   }
 
+
+  /* ---------------- ارسم وخمّن ---------------- */
+  var DG = { st: null, drawing: false, last: null, ch: null };
+
+  function dgMount() {
+    var stage = $('game-stage');
+    stage.innerHTML = '<div class="dg-wrap">' +
+      '<div class="game-head"><div class="gh-title">ارسم وخمّن</div><div class="gh-score" id="dg-score"></div></div>' +
+      '<div class="gh-turn" id="dg-turn"></div>' +
+      '<div class="dg-mask" id="dg-mask"></div>' +
+      '<div class="dg-canvas-box"><canvas id="dg-canvas" width="640" height="640"></canvas></div>' +
+      '<div class="dg-guess" id="dg-guess"><input id="dg-input" type="text" maxlength="40" placeholder="اكتب تخمينك…" autocomplete="off"><button class="btn primary" id="dg-send">خمّن</button></div>' +
+      '<div class="dg-list" id="dg-list"></div>' +
+      '<button class="btn ghost wide" id="dg-next">ابدأ جولة</button>' +
+      '</div>';
+    var cv = $('dg-canvas');
+    var ctx = cv.getContext('2d');
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#f6e0ab';
+    function pos(e) {
+      var r = cv.getBoundingClientRect();
+      var t = e.touches ? e.touches[0] : e;
+      return { x: (t.clientX - r.left) / r.width, y: (t.clientY - r.top) / r.height };
+    }
+    function start(e) {
+      if (!DG.st || DG.st.drawer !== seat() || DG.st.status !== 'drawing') return;
+      e.preventDefault();
+      DG.drawing = true;
+      DG.last = pos(e);
+    }
+    function move(e) {
+      if (!DG.drawing) return;
+      e.preventDefault();
+      var p = pos(e);
+      seg(DG.last, p);
+      sendStroke([DG.last, p]);
+      DG.last = p;
+    }
+    function end() { DG.drawing = false; DG.last = null; }
+    function seg(a, b) {
+      ctx.beginPath();
+      ctx.moveTo(a.x * cv.width, a.y * cv.height);
+      ctx.lineTo(b.x * cv.width, b.y * cv.height);
+      ctx.stroke();
+    }
+    cv.addEventListener('pointerdown', start);
+    cv.addEventListener('pointermove', move);
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointerleave', end);
+    DG.ctx = ctx; DG.cv = cv;
+    DG.seg = seg;
+    DG.sendStroke = function (points) {
+      if (!DG.ch) return;
+      try { DG.ch.send({ type: 'broadcast', event: 'stroke', payload: { pts: points } }); } catch (e) {}
+    };
+    if (!DG.ch) {
+      DG.ch = sb().channel('xl7-draw', { config: { broadcast: { self: false } } });
+      DG.ch.on('broadcast', { event: 'stroke' }, function (p) {
+        if (!p.payload || !p.payload.pts) return;
+        seg(p.payload.pts[0], p.payload.pts[1]);
+      }).subscribe();
+    }
+    $('dg-send').addEventListener('click', dgGuess);
+    $('dg-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') dgGuess(); });
+    $('dg-next').addEventListener('click', async function () {
+      var r = await sb().rpc('dg_start');
+      if (r.error) toast('مش قادر أبدأ الجولة');
+      clearCanvas();
+      await dgRefresh();
+    });
+    dgRefresh();
+  }
+
+  function clearCanvas() {
+    if (!DG.ctx || !DG.cv) return;
+    DG.ctx.clearRect(0, 0, DG.cv.width, DG.cv.height);
+  }
+
+  async function dgGuess() {
+    var inp = $('dg-input');
+    if (!inp) return;
+    var text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    var r = await sb().rpc('dg_guess', { p_text: text });
+    if (r.error) { toast('مش قادر أبعت التخمين'); return; }
+    if (r.data && r.data.correct) toast('صح! الكلمة: ' + r.data.word);
+    await dgRefresh();
+  }
+
+  async function dgRefresh() {
+    var r = await sb().rpc('dg_state');
+    if (r.error || !r.data || !r.data.ok) return;
+    DG.st = r.data.state;
+    dgRender(DG.st);
+  }
+
+  function dgRender(st) {
+    var maskEl = $('dg-mask'), turnEl = $('dg-turn'), scoreEl = $('dg-score'), listEl = $('dg-list'),
+        guessEl = $('dg-guess'), nextEl = $('dg-next');
+    if (!maskEl) return;
+    if (!st) {
+      turnEl.textContent = 'ابدأوا أول جولة';
+      maskEl.textContent = '•••';
+      guessEl.classList.add('hidden');
+      listEl.innerHTML = '';
+      nextEl.textContent = 'ابدأ جولة';
+      return;
+    }
+    var mine = st.drawer === seat();
+    scoreEl.textContent = 'انت ' + (st.scores[seat()] || 0) + ' — ' + (st.scores[seat() === 1 ? 2 : 1] || 0) + ' التاني';
+    if (st.status === 'won') {
+      turnEl.textContent = 'الكلمة كانت: ' + st.word;
+      turnEl.className = 'gh-turn mine';
+      maskEl.textContent = st.word;
+      nextEl.textContent = 'جولة جديدة';
+      guessEl.classList.add('hidden');
+    } else if (mine) {
+      turnEl.textContent = 'ارسم: ' + (st.word || '');
+      turnEl.className = 'gh-turn mine';
+      maskEl.textContent = 'انت اللي بترسم';
+      guessEl.classList.add('hidden');
+      nextEl.textContent = 'جولة جديدة';
+    } else {
+      turnEl.textContent = 'خمّن الرسمة';
+      turnEl.className = 'gh-turn';
+      maskEl.textContent = st.mask || '•••';
+      guessEl.classList.remove('hidden');
+      nextEl.textContent = 'جولة جديدة';
+    }
+    var g = st.guesses || [];
+    listEl.innerHTML = g.map(function (x) { return '<div class="dg-line">' + esc(x.text) + '</div>'; }).join('');
+  }
+
+  /* ---------------- تحدي المليون ---------------- */
+  function mqMount() {
+    var stage = $('game-stage');
+    stage.innerHTML = '<div class="mq-wrap">' +
+      '<div class="game-head"><div class="gh-title">تحدي المليون</div><div class="gh-score" id="mq-score"></div></div>' +
+      '<div class="gh-turn" id="mq-turn"></div>' +
+      '<div class="mq-q" id="mq-q">…</div>' +
+      '<div class="mq-opts" id="mq-opts"></div>' +
+      '<button class="btn ghost wide" id="mq-start">لعبة جديدة</button>' +
+      '</div>';
+    $('mq-start').addEventListener('click', async function () {
+      var r = await sb().rpc('mq_start');
+      if (r.error) toast('مش قادر أبدأ');
+      await mqRefresh();
+    });
+    mqRefresh();
+  }
+
+  async function mqRefresh() {
+    var r = await sb().from('games').select('*').eq('id', 'million').maybeSingle();
+    if (r.data) { G.rows.million = r.data; mqRender(r.data.state); }
+    else mqRender(null);
+  }
+
+  function mqRender(st) {
+    var qEl = $('mq-q'), optsEl = $('mq-opts'), turnEl = $('mq-turn'), scoreEl = $('mq-score');
+    if (!qEl) return;
+    if (!st) {
+      qEl.textContent = 'اضغط «لعبة جديدة» وابدأوا';
+      optsEl.innerHTML = '';
+      turnEl.textContent = '';
+      scoreEl.textContent = '';
+      return;
+    }
+    scoreEl.textContent = 'انت ' + (st.scores[seat()] || 0) + ' — ' + (st.scores[seat() === 1 ? 2 : 1] || 0) + ' التاني';
+    var myTurn = st.turn === seat();
+    turnEl.textContent = myTurn ? 'دورك' : 'دور الطرف التاني';
+    turnEl.className = 'gh-turn' + (myTurn ? ' mine' : '');
+    qEl.textContent = st.q || '';
+    optsEl.innerHTML = '';
+    (st.opts || []).forEach(function (o, i) {
+      var b = el('button', 'mq-opt');
+      b.textContent = o;
+      if (st.answered) {
+        if (i === st.answered.correct) b.classList.add('right');
+        else if (i === st.answered.choice) b.classList.add('wrong');
+      }
+      b.disabled = !myTurn || !!st.answered;
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        var r = await sb().rpc('mq_answer', { p_choice: i });
+        if (r.error) toast('مش قادر أجاوب');
+        await mqRefresh();
+      });
+      optsEl.appendChild(b);
+    });
+  }
+
   /* ---------------- router ---------------- */
   async function openGame(id) {
     G.current = id;
@@ -262,6 +455,13 @@
       xoMount();
       G.render = xoRender;
       xoRender(row.state);
+    } else if (id === 'draw') {
+      DG.st = null;
+      dgMount();
+      G.render = null;
+    } else if (id === 'million') {
+      mqMount();
+      G.render = null;
     } else if (id === 'rps') {
       if (!row) row = await loadRow('rps', { round: 1, picks: {}, score: { 1: 0, 2: 0 }, reveal: null });
       rpsMount();
