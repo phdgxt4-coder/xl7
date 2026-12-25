@@ -291,6 +291,8 @@
     var S = c.S;
     playing = true;
     clearTimers();
+    /* الفردي مالوش علاقة بالشبكة: نقفل غرفة اللعب عشان ما تسحبش الجولة */
+    try { if (window.WaslaDgNet && window.WaslaDgNet.close) window.WaslaDgNet.close(); } catch (e) {}
     S.mode = 'solo';
     S.level = level || 'normal';
     S.round = 0;
