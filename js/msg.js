@@ -98,6 +98,7 @@
 
   M.decorate = function (row, bubble, m) {
     row.dataset.id = m.id;
+    if (!S) return row;
     if (m.kind === 'sticker') row.classList.add('sticker-row');
     if (m.deleted_all) {
       bubble.classList.add('is-deleted');
