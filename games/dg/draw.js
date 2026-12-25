@@ -1026,6 +1026,7 @@
       dismissTut();
       if (ui.netBox) ui.netBox.classList.toggle('hidden');
       if (ui.netNote) ui.netNote.textContent = '';
+      if (window.WaslaDgNet) window.WaslaDgNet.open();
     };
     if (ui.codeIn) ui.codeIn.addEventListener('input', () => {
       ui.codeIn.value = ui.codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);

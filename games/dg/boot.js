@@ -43,8 +43,9 @@
     var b = document.getElementById('dgBoot');
     if (b) b.classList.add('hidden');
     if (window.WaslaDraw && window.WaslaDraw.open) {
+      /* الغرفة بتتفتح لما اللاعب يختار «العب مع أصحابك»، مش قبل كده،
+         عشان وضع الفردي ما يتلخبطش بجولة شبكة بتفتح لوحدها */
       await window.WaslaDraw.open();
-      window.WaslaDgNet.open();
     } else {
       fail('اللعبة مش حملت، جرّب تقفل وتفتح.');
     }
