@@ -297,7 +297,7 @@
       e.preventDefault();
       var p = pos(e);
       seg(DG.last, p, curColor);
-      sendStroke([DG.last, p], curColor);
+      DG.sendStroke([DG.last, p], curColor);
       DG.last = p;
     }
     function end() { DG.drawing = false; DG.last = null; }
