@@ -56,8 +56,8 @@
 
   function tidyTools() {
     var custom = document.querySelector('#dgTools .dg-custom');
-    var row2 = document.querySelector('#dgTools .dg-row2');
-    if (custom && row2 && custom.parentNode !== row2) row2.appendChild(custom);
+    var row1 = document.querySelector('#dgTools .dg-row');
+    if (custom && row1 && custom.parentNode !== row1) row1.appendChild(custom);
   }
 
   function tick() {
