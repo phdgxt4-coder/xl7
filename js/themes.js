@@ -113,6 +113,53 @@
       compBg: 'rgba(6,36,46,.62)', compBorder: '1px solid rgba(150,240,255,.2)', compRadius: '26px',
       chipBg: 'rgba(4,28,36,.5)', chipFg: 'rgba(232,251,255,.55)',
       deco: 'waves', decoTint: 'rgba(140,230,245,.35)', weight: 500
+    },
+    {
+      id: 'paper', name: 'ورق', hint: 'دفتر وقلم',
+      wall: 'linear-gradient(180deg,#fbf8f1 0%,#f4efe3 60%,#ece5d5 100%)',
+      ink: '#2b2b33', inkDim: 'rgba(43,43,51,.58)',
+      headBg: 'rgba(255,255,255,.72)', headBorder: '1px solid rgba(0,0,0,.09)', logo: '#2f6f6a',
+      meBg: '#2f6f6a', meFg: '#f6fbfa', meBorder: '1px solid rgba(0,0,0,.12)',
+      meRadius: '14px 14px 4px 14px', meShadow: '0 6px 14px -10px rgba(47,111,106,.7)',
+      themBg: '#fffdf8', themFg: '#2b2b33', themBorder: '1px solid rgba(0,0,0,.11)',
+      themRadius: '14px 14px 14px 4px',
+      sendShape: 'rect', sendBg: '#2f6f6a', sendFg: '#f6fbfa',
+      sendShadow: '0 6px 14px -8px rgba(47,111,106,.6)',
+      compBg: 'rgba(255,255,255,.92)', compBorder: '1px solid rgba(0,0,0,.13)', compRadius: '10px',
+      chipBg: 'rgba(0,0,0,.05)', chipFg: 'rgba(43,43,51,.55)',
+      deco: 'lines', decoTint: 'rgba(47,111,106,.16)', weight: 450,
+      font: "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif"
+    },
+    {
+      id: 'terminal', name: 'ترمينال', hint: 'شاشة خضرا',
+      wall: 'linear-gradient(180deg,#040a06 0%,#020604 100%)',
+      ink: '#b8ffc6', inkDim: 'rgba(184,255,198,.6)',
+      headBg: 'rgba(3,9,5,.86)', headBorder: '1px solid rgba(110,255,150,.24)', logo: '#4dff88',
+      meBg: 'rgba(77,255,136,.14)', meFg: '#dcffe6', meBorder: '1px solid rgba(77,255,136,.5)',
+      meRadius: '2px', meShadow: 'none',
+      themBg: 'rgba(0,0,0,.42)', themFg: '#b8ffc6', themBorder: '1px solid rgba(110,255,150,.2)',
+      themRadius: '2px',
+      sendShape: 'rect', sendBg: '#4dff88', sendFg: '#04140a',
+      sendShadow: '0 0 18px -6px rgba(77,255,136,.8)',
+      compBg: 'rgba(2,9,4,.92)', compBorder: '1px solid rgba(110,255,150,.28)', compRadius: '3px',
+      chipBg: 'rgba(0,0,0,.5)', chipFg: 'rgba(184,255,198,.6)',
+      deco: 'scan', decoTint: 'rgba(77,255,136,.07)', weight: 400,
+      font: "ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace"
+    },
+    {
+      id: 'brutal', name: 'بوتقة', hint: 'جرافيك صريح',
+      wall: 'linear-gradient(160deg,#f5f0e2 0%,#efe8d6 100%)',
+      ink: '#12100c', inkDim: 'rgba(18,16,12,.62)',
+      headBg: '#ffe14d', headBorder: '2px solid #12100c', logo: '#12100c',
+      meBg: '#12100c', meFg: '#fff8e1', meBorder: '2px solid #12100c',
+      meRadius: '4px', meShadow: '4px 4px 0 #ffe14d',
+      themBg: '#ffffff', themFg: '#12100c', themBorder: '2px solid #12100c',
+      themRadius: '4px',
+      sendShape: 'rect', sendBg: '#ff5d3b', sendFg: '#12100c',
+      sendShadow: '4px 4px 0 #12100c',
+      compBg: '#ffffff', compBorder: '2px solid #12100c', compRadius: '6px',
+      chipBg: 'rgba(18,16,12,.08)', chipFg: 'rgba(18,16,12,.62)',
+      deco: 'dots', decoTint: 'rgba(18,16,12,.16)', weight: 600
     }
   ];
 
@@ -174,6 +221,17 @@
   function grain(tint) {
     return '<i class="d d-grain" style="opacity:1"></i>';
   }
+  function lines(tint) {
+    return '<i class="d d-lines" style="background-image:repeating-linear-gradient(180deg,transparent 0 27px,' +
+      tint + ' 27px 28px)"></i><i class="d d-margin" style="background:' + tint + '"></i>';
+  }
+  function scan(tint) {
+    return '<i class="d d-scan" style="background-image:repeating-linear-gradient(180deg,' + tint +
+      ' 0 1px,transparent 1px 3px)"></i>';
+  }
+  function dots(tint) {
+    return '<i class="d d-dots" style="background-image:radial-gradient(' + tint + ' 1.4px,transparent 1.5px)"></i>';
+  }
 
   T.deco = function (kind, tint) {
     switch (kind) {
@@ -184,6 +242,9 @@
       case 'waves': return waves(tint);
       case 'grid': return grid(tint);
       case 'grain': return grain(tint);
+      case 'lines': return lines(tint);
+      case 'scan': return scan(tint);
+      case 'dots': return dots(tint);
       default: return '';
     }
   };
@@ -210,7 +271,8 @@
       '--send-bg': t.sendBg, '--send-fg': t.sendFg, '--send-shadow': t.sendShadow || 'none',
       '--comp-bg': t.compBg, '--comp-border': t.compBorder, '--comp-radius': t.compRadius,
       '--chip-bg': t.chipBg, '--chip-fg': t.chipFg,
-      '--wall': t.wall, '--bubble-weight': String(t.weight || 500)
+      '--wall': t.wall, '--bubble-weight': String(t.weight || 500),
+      '--font-chat': t.font || 'inherit'
     };
     for (var k in vars) if (vars.hasOwnProperty(k)) root.style.setProperty(k, vars[k]);
     chat.setAttribute('data-theme', t.id || 'photo');
