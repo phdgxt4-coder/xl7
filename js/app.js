@@ -585,6 +585,22 @@
     if (!window.XL7Themes) return;
     var t = await resolveTheme(S.wall);
     THEMES.apply(t);
+    cacheTheme(t);
+  }
+
+  /* the theme must be on screen before the lock: cache it on this device */
+  function cacheTheme(t) {
+    try {
+      localStorage.setItem('xl7.theme.cache', JSON.stringify({ id: t.id || 'midnight', t: (t.id === 'photo' ? null : t) }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function applyCachedTheme() {
+    if (!window.XL7Themes) return;
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem('xl7.theme.cache') || 'null'); } catch (e) { c = null; }
+    var t = (c && (c.t || THEMES.byId(c.id))) || THEMES.byId('midnight');
+    if (t) THEMES.apply(t);
   }
 
   async function loadWallpaper() {
@@ -792,6 +808,7 @@
   };
 
   document.addEventListener('DOMContentLoaded', function () {
+    applyCachedTheme();
     wire();
     boot();
   });

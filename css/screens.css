@@ -1,0 +1,117 @@
+/* Xl7 — the theme reaches every screen.
+   One token set (set by js/themes.js) drives the lock screen, the chat, the
+   sheets, the gallery, the sticker picker, the settings grid and the games.
+   Each screen keeps its own layout and gets its own treatment of the theme. */
+
+/* ---------------- lock screen: a card floating in the world ---------------- */
+#gate{
+  overflow:hidden;isolation:isolate;
+  background-color:var(--bg);
+  background-image:var(--wall);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+#gate .deco{z-index:0;opacity:.7}
+#gate::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.06) 0%,rgba(0,0,0,.22) 60%,rgba(0,0,0,.4) 100%);
+}
+#gate .gate-card{
+  position:relative;z-index:2;overflow:hidden;
+  background:var(--comp-bg);border:1px solid var(--head-border);border-radius:28px;
+  color:var(--ink);
+  -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+  box-shadow:0 34px 80px -44px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07);
+}
+#gate .gate-card::before{
+  content:"";position:absolute;inset-inline:0;top:0;height:3px;background:var(--send-bg);opacity:.95;
+}
+#gate .brand-mark{color:var(--logo)}
+#gate .brand-mark .l svg path{stroke:var(--logo)}
+#gate .gate-sub{color:var(--ink-dim)}
+#gate .gate-note,#gate .gate-locked{color:var(--ink)}
+#gate .field-label{color:var(--ink-dim)}
+#gate .field input{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+#gate .field input::placeholder{color:var(--ink-dim)}
+#gate .field input:focus{border-color:var(--logo);box-shadow:0 0 0 3px rgba(127,127,127,.18);background:var(--chip-bg)}
+#gate .btn.primary{background:var(--send-bg);color:var(--send-fg);box-shadow:var(--send-shadow)}
+#gate .btn.ghost{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+#gate .msg-error{color:var(--err-fg)}
+#gate .gate-credit{color:var(--ink-dim)}
+#gate .gate-credit .mora{color:var(--logo)}
+
+/* ---------------- every sheet ---------------- */
+.sheet{background:var(--scrim,rgba(4,5,8,.62))}
+.sheet-inner.glass{
+  background:var(--comp-bg);border:1px solid var(--head-border);color:var(--ink);
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -26px 70px -44px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+}
+.sheet-head h2{color:var(--ink);display:flex;align-items:center;gap:9px}
+.sheet-head h2::before{
+  content:"";width:7px;height:7px;border-radius:50%;flex:0 0 auto;
+  background:var(--logo);box-shadow:0 0 10px var(--logo);
+}
+.sheet .icon-btn{color:var(--ink);background:var(--chip-bg);border:1px solid var(--head-border)}
+.sheet .btn.primary,.pick-sheet .btn.primary{background:var(--send-bg);color:var(--send-fg);box-shadow:var(--send-shadow)}
+.sheet .btn.ghost,.pick-sheet .btn.ghost{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.sheet .search-input{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.sheet .search-input::placeholder{color:var(--ink-dim)}
+.strip-label{color:var(--ink-dim)}
+
+/* ---------------- settings (المزيد): accent icon tiles ---------------- */
+.more-tile{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.more-tile:active{background:var(--me-bg);color:var(--me-fg);border-color:transparent}
+.more-ico{
+  background:var(--me-bg);color:var(--me-fg);
+  border:1px solid var(--head-border);
+  box-shadow:0 6px 18px -14px rgba(0,0,0,.9);
+}
+
+/* ---------------- gallery: framed tiles ---------------- */
+.gal-tile{border-radius:14px;background:var(--chip-bg);border:1px solid var(--head-border);overflow:hidden}
+.gal-tile:active{border-color:var(--logo)}
+#gallery-grid{position:relative}
+
+/* ---------------- sticker picker ---------------- */
+.pick-sheet{
+  background:var(--comp-bg);border:1px solid var(--head-border);border-radius:22px 22px 0 0;
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:0 -20px 50px -34px rgba(0,0,0,.9);
+}
+.pick-head{color:var(--ink-dim)}
+.pick-head .sheet-title{color:var(--ink)}
+.st-cell{background:var(--chip-bg);border:1px solid var(--head-border)}
+.st-cell.fav{border-color:var(--logo);box-shadow:0 0 0 1px var(--logo) inset}
+.st-pack-name{color:var(--ink-dim)}
+.st-pack-del{color:var(--ink-dim)}
+.st-search{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.st-search::placeholder{color:var(--ink-dim)}
+
+/* ---------------- games: the world shows through ---------------- */
+#games{
+  isolation:isolate;
+  background-color:var(--bg);
+  background-image:var(--wall);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+#games .deco{z-index:0;opacity:.6}
+#games .topbar,#games-hub,#game-stage{position:relative;z-index:2}
+.game-card{
+  background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink);
+  border-inline-start:3px solid var(--logo);
+  box-shadow:0 10px 30px -26px rgba(0,0,0,.9);
+}
+.game-card:active{background:var(--me-bg);color:var(--me-fg);border-color:transparent}
+.game-card .gc-title,.game-card h3{color:inherit}
+.game-stage{background:transparent;color:var(--ink)}
+
+/* ---------------- call surfaces ---------------- */
+.choose-card{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.choose-card:active{background:var(--me-bg);color:var(--me-fg)}
+.choose-t{color:inherit}
+.ring-card{background:var(--comp-bg);border:1px solid var(--head-border);color:var(--ink)}
+.call-toast{background:var(--comp-bg);color:var(--ink);border:1px solid var(--head-border)}
+.toast{background:var(--comp-bg);color:var(--ink);border:1px solid var(--head-border)}
+
+/* the live call stage stays dark on purpose: video needs a neutral room */

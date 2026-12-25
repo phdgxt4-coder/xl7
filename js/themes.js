@@ -392,6 +392,14 @@
     rect: 'border-radius:12px;width:60px;height:46px;'
   };
 
+  function isLightInk(ink) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(ink || ''));
+    if (!m) return false;
+    var n = parseInt(m[1], 16);
+    var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55;
+  }
+
   function strongDim(ink, dim) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(ink || ''));
     if (!m) return dim;
@@ -404,6 +412,7 @@
     var box = document.getElementById('messages');
     var root = document.documentElement;
     if (!chat) return;
+    var light = isLightInk(t.ink);
     var vars = {
       '--ink': t.ink, '--ink-dim': t.inkDim,
       '--head-bg': t.headBg, '--head-border': t.headBorder, '--logo': t.logo,
@@ -415,15 +424,21 @@
       '--chip-bg': t.chipBg, '--chip-fg': t.chipFg,
       '--wall': t.wall, '--bubble-weight': String(t.weight || 500),
       '--font-chat': t.font || 'inherit',
-      '--ink-dim2': strongDim(t.ink, t.inkDim)
+      '--ink-dim2': strongDim(t.ink, t.inkDim),
+      '--scrim': light ? 'rgba(250,246,238,.55)' : 'rgba(4,5,8,.62)',
+      '--err-fg': light ? '#8d1422' : '#ff9aa4',
+      '--ok-fg': light ? '#0d6a3c' : '#57e2a0'
     };
     for (var k in vars) if (vars.hasOwnProperty(k)) root.style.setProperty(k, vars[k]);
     chat.setAttribute('data-theme', t.id || 'photo');
     chat.setAttribute('data-send', t.sendShape || 'circle');
     var send = document.getElementById('btn-send');
     if (send) send.setAttribute('style', SHAPES[t.sendShape] || SHAPES.circle);
-    var deco = document.getElementById('deco');
-    if (deco) deco.innerHTML = T.deco(t.deco, t.decoTint || 'rgba(255,255,255,.4)');
+    var decoHtml = T.deco(t.deco, t.decoTint || 'rgba(255,255,255,.4)');
+    ['deco', 'gate-deco', 'games-deco'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.innerHTML = decoHtml;
+    });
     if (box) {
       box.style.backgroundImage = '';
       box.style.backgroundColor = 'transparent';
