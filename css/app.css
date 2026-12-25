@@ -284,3 +284,6 @@ body{
   .mq-opts{grid-template-columns:1fr 1fr}
   .mq-q{padding:8px}
 }
+.mq-last{font-size:12px;color:var(--ink-dim);text-align:center;min-height:18px;line-height:1.6}
+.mq-last .ok{color:var(--ok)}
+.mq-last .no{color:var(--err)}
