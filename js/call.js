@@ -139,6 +139,8 @@
       var sender = pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
       if (sender) await sender.replaceTrack(nt);
       paintLocal();
+      var lv = $('call-local');
+      if (lv) { lv.classList.toggle('mirrored', facing === 'user'); lv.classList.toggle('no-mirror', facing !== 'user'); }
     } catch (e) {
       facing = facing === 'user' ? 'environment' : 'user';
     }
@@ -209,7 +211,10 @@
 
   function paintLocal() {
     var lv = $('call-local');
-    if (lv) lv.classList.toggle('mirrored', facing === 'user');
+    if (lv) {
+      lv.classList.toggle('mirrored', facing === 'user');
+      lv.classList.toggle('no-mirror', facing !== 'user');
+    }
     var v = $('call-local');
     if (v && local) {
       v.srcObject = local;

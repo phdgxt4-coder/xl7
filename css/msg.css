@@ -365,3 +365,7 @@
 .choose-t{font-size:13px}
 .call-local.mirrored{transform:scaleX(-1)}
 .call-local.mirrored:active{transform:scaleX(-1) scale(.98)}
+
+/* self preview mirrors like every camera app; the back camera does not */
+.call-stage.video .call-local{transform:scaleX(-1)}
+.call-stage.video .call-local.no-mirror{transform:none}
