@@ -32,6 +32,16 @@
     for (var k in both) if (both[k] === n) return Number(k);
     return n === me().name ? me().seat : 0;
   }
+  function mapHistory(hist) {
+    return (hist || []).map(function (h) {
+      return {
+        round: h.round, word: h.word,
+        drawerName: nameOf(h.drawer),
+        guessers: (h.guessed || []).map(function (s) { return { name: nameOf(s) }; })
+      };
+    });
+  }
+
   function playersFrom(view) {
     var out = [];
     var seats = window.XL7_SEATS || {};
@@ -153,7 +163,7 @@
           scores: playersFrom(v).map(function (p) { return { username: p.username, score: p.score }; }), gains: [] });
       } else if (v.phase === 'over') {
         msgs.push({ type: 'dg:over', scores: playersFrom(v).map(function (p) { return { username: p.username, score: p.score }; }),
-          rounds: v.rounds, history: v.history || [] });
+          rounds: v.rounds, history: mapHistory(v.history) });
       }
     } else {
       if (v.phase === 'draw') {
