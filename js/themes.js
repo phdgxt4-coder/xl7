@@ -455,7 +455,7 @@
       '--wall': t.wall, '--bubble-weight': String(t.weight || 500),
       '--font-chat': t.font || 'inherit',
       '--ink-dim2': strongDim(t.ink, t.inkDim),
-      '--scrim': light ? 'rgba(250,246,238,.55)' : 'rgba(4,5,8,.62)',
+      '--scrim': light ? 'rgba(250,246,238,.36)' : 'rgba(4,5,8,.58)',
       '--err-fg': light ? '#8d1422' : '#ff9aa4',
       '--ok-fg': light ? '#0d6a3c' : '#57e2a0'
     };
