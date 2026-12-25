@@ -37,9 +37,13 @@
   }
 
   function wire() {
-    var a = $('btn-call-audio'), v = $('btn-call-video');
-    if (a) a.addEventListener('click', function () { start('audio'); });
-    if (v) v.addEventListener('click', function () { start('video'); });
+    var one = $('btn-call');
+    if (one) one.addEventListener('click', function () { openChooser(); });
+    var ca = $('choose-audio'), cv = $('choose-video'), cc = $('choose-close'), csh = $('call-choose');
+    if (ca) ca.addEventListener('click', function () { closeChooser(); start('audio'); });
+    if (cv) cv.addEventListener('click', function () { closeChooser(); start('video'); });
+    if (cc) cc.addEventListener('click', closeChooser);
+    if (csh) csh.addEventListener('click', function (e) { if (e.target === csh) closeChooser(); });
     var hang = $('call-hang');
     if (hang) hang.addEventListener('click', function () { end(true); });
     var acc = $('ring-accept'), dec = $('ring-decline');
@@ -69,6 +73,28 @@
     if (rem) rem.addEventListener('dblclick', swapFocus);
     var localV = $('call-local');
     if (localV) localV.addEventListener('click', swapFocus);
+  }
+
+  function openChooser() {
+    var s = $('call-choose');
+    if (!s) { start('audio'); return; }
+    s.classList.remove('hidden');
+  }
+  function closeChooser() {
+    var s = $('call-choose');
+    if (s) s.classList.add('hidden');
+  }
+
+  function mediaError(e) {
+    var n = (e && e.name) || '';
+    if (n === 'NotAllowedError' || n === 'SecurityError') {
+      return 'الميكروفون/الكاميرا مرفوضين. افتح إعدادات المتصفح للموقع واسمح بالوصول، وبعدين جرّب تاني.';
+    }
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') {
+      return kind === 'video' ? 'مفيش كاميرا متاحة على الجهاز ده. جرّب مكالمة صوت.' : 'مفيش ميكروفون متاح على الجهاز ده.';
+    }
+    if (n === 'NotReadableError') return 'الكاميرا/المايك مشغولين في تطبيق تاني. اقفله وجرّب تاني.';
+    return 'مش قادر أفتح الميكروفون/الكاميرا. جرّب تاني.';
   }
 
   function getVideoTracks() {
@@ -129,7 +155,7 @@
       local = await getMedia(k);
     } catch (e) {
       hideStage();
-      alertBox('مش قادر أوصل للمايك/الكاميرا. اسمح بالوصول وجرّب تاني.');
+      alertBox(mediaError(e));
       return;
     }
     send({ t: 'ring', kind: k });
@@ -182,6 +208,8 @@
   }
 
   function paintLocal() {
+    var lv = $('call-local');
+    if (lv) lv.classList.toggle('mirrored', facing === 'user');
     var v = $('call-local');
     if (v && local) {
       v.srcObject = local;

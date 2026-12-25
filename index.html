@@ -14,11 +14,11 @@
 <title>Xl7</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0b10'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23e6c37a' text-anchor='middle'%3EXl7%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=61">
-<link rel="stylesheet" href="css/theme.css?v=61">
-<link rel="stylesheet" href="css/msg.css?v=61">
-<link rel="stylesheet" href="css/theme-polish.css?v=61">
-<link rel="stylesheet" href="css/instant.css?v=61">
+<link rel="stylesheet" href="css/app.css?v=62">
+<link rel="stylesheet" href="css/theme.css?v=62">
+<link rel="stylesheet" href="css/msg.css?v=62">
+<link rel="stylesheet" href="css/theme-polish.css?v=62">
+<link rel="stylesheet" href="css/instant.css?v=62">
 </head>
 <body>
 <div id="glow" aria-hidden="true"></div>
@@ -72,8 +72,7 @@
     </div>
     <div class="topbar-actions">
       <button id="btn-search" class="icon-btn" title="بحث" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-      <button id="btn-call-audio" class="icon-btn" title="مكالمة صوتية" aria-label="مكالمة صوتية"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></button>
-      <button id="btn-call-video" class="icon-btn" title="مكالمة فيديو" aria-label="مكالمة فيديو"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg></button>
+      <button id="btn-call" class="icon-btn" title="مكالمة" aria-label="مكالمة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></button>
       <button id="btn-more" class="icon-btn" title="المزيد" aria-label="المزيد"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
     </div>
   </header>
@@ -97,6 +96,21 @@
 </section>
 <div id="wall-sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-inner glass compact"><div class="sheet-head"><h2>شكل الشات</h2><button id="wall-close" class="icon-btn" aria-label="إغلاق">✕</button></div><div class="wall-strip" id="wall-grid"></div><div class="strip-label">خلفياتي</div><div class="wall-strip" id="my-walls"></div><div class="sheet-row"><button id="wall-upload" class="btn primary wide">صورة من الاستوديو</button></div><input id="wall-input" type="file" accept="image/*" hidden><button id="wall-reset" class="btn ghost wide">رجوع للافتراضي</button></div></div>
 <div id="search-sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-inner glass search-inner"><div class="sheet-head"><h2>بحث</h2><button id="search-close" class="icon-btn" aria-label="إغلاق">✕</button></div><input id="search-input" class="search-input" type="search" placeholder="دوّر على كلمة…" autocomplete="off"><div id="search-results" class="search-results"></div></div></div>
+<div id="call-choose" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner glass call-choose-inner">
+    <div class="sheet-head"><h2>مكالمة</h2><button id="choose-close" class="icon-btn" aria-label="إغلاق">✕</button></div>
+    <div class="call-choose-row">
+      <button id="choose-audio" class="choose-card" type="button">
+        <span class="choose-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></span>
+        <span class="choose-t">صوت</span>
+      </button>
+      <button id="choose-video" class="choose-card" type="button">
+        <span class="choose-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg></span>
+        <span class="choose-t">فيديو</span>
+      </button>
+    </div>
+  </div>
+</div>
 <div id="call-stage" class="call-stage hidden">
   <video id="call-remote" class="call-remote" playsinline autoplay></video>
   <video id="call-local" class="call-local" playsinline autoplay muted></video>
@@ -143,15 +157,15 @@
   <main id="games-hub" class="games-hub"></main>
   <div id="game-stage" class="game-stage hidden"></div>
 </section>
-<script src="js/supabase.js?v=61"></script>
-<script src="js/themes.js?v=61"></script>
-<script src="js/push.js?v=61"></script>
-<script src="js/progress.js?v=61"></script>
-<script src="js/call.js?v=61"></script>
-<script src="js/msg.js?v=61"></script>
-<script src="js/app.js?v=61"></script>
-<script src="js/instant-send.js?v=61"></script>
-<script src="js/games.js?v=61"></script>
+<script src="js/supabase.js?v=62"></script>
+<script src="js/themes.js?v=62"></script>
+<script src="js/push.js?v=62"></script>
+<script src="js/progress.js?v=62"></script>
+<script src="js/call.js?v=62"></script>
+<script src="js/msg.js?v=62"></script>
+<script src="js/app.js?v=62"></script>
+<script src="js/instant-send.js?v=62"></script>
+<script src="js/games.js?v=62"></script>
 <script>
 (function(){
   function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
