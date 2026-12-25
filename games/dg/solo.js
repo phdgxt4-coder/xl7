@@ -165,7 +165,8 @@
       if (core().S.phase !== 'draw') { clearInterval(id); return; }
       cur.pts.push(pts[i]);
       i++;
-      c.kick();
+      /* redraw كامل بعد كل نقطة: الخطوط بتيجي من بره حلقة الرسم العادية */
+      if (c.redraw) c.redraw(); else c.kick();
       if (i >= pts.length) {
         clearInterval(id);
         if (done) done();
