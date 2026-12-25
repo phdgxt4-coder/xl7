@@ -16,12 +16,10 @@
   function patchMenu() {
     var menu = document.getElementById('dgMenu');
     if (!menu) return;
-    ['dgSolo', 'dgLevel', 'dgBoardBtn', 'dgNetBox', 'dgBest'].forEach(function (id) {
+    ['dgSolo', 'dgLevel', 'dgBoardBtn', 'dgNetBox', 'dgBest', 'dgOnline'].forEach(function (id) {
       var n = document.getElementById(id);
-      if (n) n.classList.add('hidden');
+      if (n) { n.classList.add('hidden'); n.style.display = 'none'; }
     });
-    var online = document.getElementById('dgOnline');
-    if (online) online.classList.add('hidden');
     var rules = document.getElementById('dgRules');
     if (rules) rules.textContent = 'واحد يرسم والتاني يخمّن. اللي يخمّن أسرع ياخد نقط أكتر، والراسم بياخد نقط على كل جولة حد عرفها. أربع جولات والدور بيتبدل.';
     if (!document.getElementById('dgX7Start')) {
@@ -39,7 +37,7 @@
   function patchLobby() {
     ['dgCode', 'dgShare', 'dgReady'].forEach(function (id) {
       var n = document.getElementById(id);
-      if (n) n.classList.add('hidden');
+      if (n) { n.classList.add('hidden'); n.style.display = 'none'; }
     });
     var note = document.getElementById('dgLobbyNote');
     if (note) note.textContent = 'لما تدوس ابدأ، الدور بيبدأ فورًا والتاني بيشوف نفس الشاشة.';
