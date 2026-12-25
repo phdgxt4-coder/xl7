@@ -111,10 +111,12 @@
   function xoMount() {
     var stage = $('game-stage');
     stage.innerHTML = '<div class="xo-wrap">' +
+      '<div class="xo-side">' +
       '<div class="game-head"><div class="gh-title">إكس أو</div><div class="gh-score" id="xo-score"></div></div>' +
       '<div class="gh-turn" id="xo-turn"></div>' +
-      '<div class="xo-board" id="xo-board"></div>' +
       '<button class="btn ghost wide" id="xo-reset">جولة جديدة</button>' +
+      '</div>' +
+      '<div class="xo-board" id="xo-board"></div>' +
       '</div>';
     var board = $('xo-board');
     for (var i = 0; i < 9; i++) {
@@ -182,11 +184,13 @@
   function rpsMount() {
     var stage = $('game-stage');
     stage.innerHTML = '<div class="rps-wrap">' +
+      '<div class="rps-side">' +
       '<div class="game-head"><div class="gh-title">حجرة ورقة مقص</div><div class="gh-score" id="rps-score"></div></div>' +
       '<div class="gh-turn" id="rps-turn"></div>' +
       '<div class="rps-reveal" id="rps-reveal"></div>' +
-      '<div class="rps-picks" id="rps-picks"></div>' +
       '<button class="btn ghost wide" id="rps-reset">تصفير النقط</button>' +
+      '</div>' +
+      '<div class="rps-picks" id="rps-picks"></div>' +
       '</div>';
     var picks = $('rps-picks');
     MOVES.forEach(function (m) {
