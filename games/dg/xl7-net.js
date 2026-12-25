@@ -189,7 +189,9 @@
       if (!v || !v.ok) { window.XL7_DG_LAST = 'view bad ' + JSON.stringify(v && v.error); return; }
       var list = view2msgs(v, !!force);
       window.XL7_DG_LAST = 'phase=' + v.phase + ' msgs=' + list.length;
-      for (var i = 0; i < list.length; i++) route(list[i]);
+      for (var i = 0; i < list.length; i++) {
+        try { route(list[i]); } catch (e) { (window.XL7_DG_ERRS = window.XL7_DG_ERRS || []).push(list[i].type + ': ' + String(e && e.message || e)); }
+      }
       NET.phase = v.phase;
     }).catch(function (e) { NET.busy = false; window.XL7_DG_LAST = 'err ' + String(e && e.message || e); });
   }
