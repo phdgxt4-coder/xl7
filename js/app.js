@@ -673,78 +673,19 @@
     t.style.height = Math.min(120, t.scrollHeight) + 'px';
   }
 
-  var EMOJI_GROUPS = [
-    { name: 'وشوش', keys: '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 😵 🤯 🤠 🥳 😎 🤓 🧐 🥺 😢 😭 😤 😠 😡 🤬 😱 😨 😰 😥 😓 🫠 🫡'.split(' ') },
-    { name: 'إيد', keys: '👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 🙏 💪 🦾 ✍️ 💅 👏 🙌 👐 🤲 🫶 🫰 🤌'.split(' ') },
-    { name: 'قلوب', keys: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 🫀'.split(' ') },
-    { name: 'حاجات', keys: '🔥 ✨ 💫 ⭐ 🌟 ⚡ 💥 💦 💨 🎉 🎊 🎁 🎈 🎀 🏆 🥇 🎯 🎵 🎶 🔔 📌 📎 ✂️ 🔑 💡 💰 💎 🧿 🪬 🕯️ 🎬 📸'.split(' ') },
-    { name: 'أكل', keys: '☕ 🍵 🥤 🧃 🍺 🍷 🥂 🍕 🍔 🍟 🌮 🍣 🍩 🍪 🍰 🎂 🍫 🍬 🍭 🍎 🍌 🍉 🍓 🥑 🌶️ 🥐 🧆 🍞 🧀 🥗'.split(' ') },
-    { name: 'طبيعة', keys: '🌙 ⭐ ☀️ 🌤️ ⛅ 🌧️ ⛈️ ❄️ 🌈 🌊 🌸 🌺 🌻 🌹 🌷 🌼 🍀 🌿 🌴 🌵 🐱 🐶 🐼 🦋 🐝 🐢 🐬 🦅 🕊️ 🌍'.split(' ') },
-    { name: 'رموز', keys: '✅ ❌ ❗ ❓ ⚠️ 💯 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🔺 🔻 ♥️ ♦️ ♣️ ♠️'.split(' ') },
-    { name: 'سفر', keys: '🚀 🛸 🚗 🚕 🚙 🚲 🛵 ✈️ 🚂 ⏰ ⌛ 📱 💻 ⌨️ 🖥️ 📷 🎧 🎤 🎮 🕹️ 📚 ✏️ 📝 📅 📍 🧭 🔍 🔒 🔓'.split(' ') }
-  ];
-
-  function buildEmojiPicker() {
-    var body = $('emoji-body');
-    if (!body || body.dataset.built) return;
-    body.dataset.built = '1';
-    EMOJI_GROUPS.forEach(function (g) {
-      body.appendChild(el('div', 'emoji-group-label', g.name));
-      var row = el('div', 'emoji-row');
-      g.keys.forEach(function (k) {
-        var b = el('button', 'emoji-cell native');
-        b.type = 'button';
-        b.textContent = k;
-        b.addEventListener('click', function () {
-          var t = $('msg-input');
-          t.value += k;
-          t.focus();
-          autoGrow(t);
-        });
-        row.appendChild(b);
-      });
-      body.appendChild(row);
-    });
-  }
-
   function wire() {
-    var emojiBtn = $('btn-emoji');
-    var tabEmoji = $('tab-emoji');
-    var tabSticker = $('tab-sticker');
-    var emojiBody = $('emoji-body');
+    var stickerBtn = $('btn-sticker');
     var stickerBody = $('sticker-body');
-
-    function showEmojiTab() {
-      if (tabEmoji) tabEmoji.classList.add('on');
-      if (tabSticker) tabSticker.classList.remove('on');
-      if (emojiBody) emojiBody.classList.remove('hidden');
-      if (stickerBody) stickerBody.classList.add('hidden');
+    function openStickers() {
+      var sheet = $('sticker-sheet');
+      if (!sheet) return;
+      var willOpen = sheet.classList.contains('hidden');
+      sheet.classList.toggle('hidden');
+      if (willOpen && stickerBody && window.XL7Msg) XL7Msg.buildStickers(stickerBody);
     }
-    function showStickerTab() {
-      if (tabSticker) tabSticker.classList.add('on');
-      if (tabEmoji) tabEmoji.classList.remove('on');
-      if (stickerBody) {
-        stickerBody.classList.remove('hidden');
-        if (window.XL7Msg) XL7Msg.buildStickers(stickerBody);
-      }
-      if (emojiBody) emojiBody.classList.add('hidden');
-    }
-    function openEmojiSheet(stickers) {
-      buildEmojiPicker();
-      if (stickers) showStickerTab(); else showEmojiTab();
-      var sheet = $('emoji-sheet');
-      if (sheet) sheet.classList.toggle('hidden');
-    }
-    if (emojiBtn) emojiBtn.addEventListener('click', function () { openEmojiSheet(false); });
-    if (emojiBtn) emojiBtn.addEventListener('xl7:stickers', function () {
-      buildEmojiPicker();
-      showStickerTab();
-      $('emoji-sheet').classList.remove('hidden');
-    });
-    if (tabEmoji) tabEmoji.addEventListener('click', showEmojiTab);
-    if (tabSticker) tabSticker.addEventListener('click', showStickerTab);
-    var emojiClose = $('emoji-close');
-    if (emojiClose) emojiClose.addEventListener('click', function () { $('emoji-sheet').classList.add('hidden'); });
+    if (stickerBtn) stickerBtn.addEventListener('click', openStickers);
+    var stickerClose = $('sticker-close');
+    if (stickerClose) stickerClose.addEventListener('click', function () { $('sticker-sheet').classList.add('hidden'); });
     $('pass-btn').addEventListener('click', submitPass);
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
     $('reg-btn').addEventListener('click', register);

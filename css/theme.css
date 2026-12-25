@@ -241,11 +241,11 @@
 .file-row .dl-btn{position:static;width:36px;height:36px;flex:0 0 auto;background:rgba(127,127,127,.2);color:inherit;border-color:var(--head-border)}
 .file-row .dl-btn.busy{background:conic-gradient(currentColor var(--p,2%), rgba(127,127,127,.25) 0)}
 
-/* ---------- custom emoji ---------- */
+/* ---------- stickers sheet ---------- */
 .xl7-emo-wrap{display:inline-block;line-height:0;vertical-align:-.2em;margin:0 .06em}
 .xl7-emo{width:1.34em;height:1.34em;display:inline-block;vertical-align:middle;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
 .bubble .body-text{white-space:pre-wrap}
-.emoji-sheet{
+.pick-sheet{
   position:absolute;inset-inline:10px;bottom:calc(74px + var(--safe-b));z-index:12;max-height:46vh;overflow:hidden;
   display:flex;flex-direction:column;border-radius:20px;
   background:var(--comp-bg);border:1px solid var(--comp-border);
@@ -254,21 +254,9 @@
   animation:sheetUp .24s cubic-bezier(.22,.9,.3,1);
 }
 @keyframes sheetUp{from{transform:translateY(16px);opacity:.5}to{transform:none;opacity:1}}
-.emoji-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;font-size:12px;color:var(--ink-dim);gap:8px}
-.emoji-tabs{display:flex;gap:4px;background:rgba(127,127,127,.14);border-radius:12px;padding:3px}
-.emoji-tab{
-  border:0;background:transparent;color:var(--ink-dim);font:inherit;font-size:12.5px;font-weight:600;
-  padding:6px 16px;border-radius:10px;cursor:pointer;transition:background .18s,color .18s,transform .12s;
-}
-.emoji-tab.on{background:var(--send-bg);color:var(--send-fg);box-shadow:0 4px 12px -6px rgba(0,0,0,.5)}
-.emoji-tab:active{transform:scale(.94)}
-.emoji-body{overflow-y:auto;padding:0 8px 10px;-webkit-overflow-scrolling:touch}
-.emoji-body .st-add{margin:12px 4px 4px}
-.emoji-group-label{font-size:10.5px;color:var(--ink-dim);margin:8px 4px 4px}
-.emoji-row{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
-.emoji-cell{background:transparent;border:0;padding:2px;border-radius:10px;cursor:pointer;display:grid;place-items:center;font-size:0;transition:background .12s}
-.emoji-cell .xl7-emo{width:30px;height:30px}
-.emoji-cell:active{background:rgba(127,127,127,.22)}
+.pick-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;font-size:12px;color:var(--ink-dim);gap:8px}
+.pick-body{overflow-y:auto;padding:0 8px 10px;-webkit-overflow-scrolling:touch}
+.pick-body .st-add{margin:12px 4px 4px}
 
 /* ---------- structural themes (paper / terminal / brutal) ---------- */
 .d-lines{position:absolute;inset:0;opacity:.75}
@@ -325,6 +313,4 @@
 #chat[data-theme="paper"] .day-sep{background:rgba(255,255,255,.9);color:#2f6f6a;border:1px solid rgba(47,111,106,.25)}
 
 
-/* native emoji picker (system glyphs, not drawn) */
-.emoji-cell.native{font-size:23px;line-height:1;padding:3px;background:none;border:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .body-text{white-space:pre-wrap;word-break:break-word}
