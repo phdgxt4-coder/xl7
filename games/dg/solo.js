@@ -289,6 +289,8 @@
       var left = Math.max(0, S.deadline - Date.now());
       var pts = 6 + Math.round(left / 10000);
       S.scores['أنت'] = (S.scores['أنت'] || 0) + pts;
+      if (S.players && S.players[0]) S.players[0].score = S.scores['أنت'];
+      if (S.players && S.players[1]) S.players[1].score = S.scores['البوت'] || 0;
       c.renderPlayers();
       reveal(true);
       return true;
@@ -308,6 +310,8 @@
     var S = c.S;
     /* ممكن يتنادى من زرار اللعبة ومن الزرار بتاعنا: مرة واحدة بس */
     if (Date.now() - lastStart < 900) return;
+    /* جولة شغالة بالفعل؟ ما نبدأش واحدة تانية */
+    if (playing && S.phase === 'draw' && S.round > 0) return;
     lastStart = Date.now();
     playing = true;
     clearTimers();
