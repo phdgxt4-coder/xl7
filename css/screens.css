@@ -253,3 +253,7 @@
 .g-sound-btn{display:inline-flex;align-items:center;gap:7px}
 .g-sound-btn svg{width:17px;height:17px;display:block}
 .games-ctrl-title{color:var(--ink-dim2)}
+
+/* thumb-sized controls in the games hub */
+#games-back{min-width:44px;min-height:44px}
+.g-sound-btn{min-height:44px;padding:0 12px;display:inline-flex;align-items:center;gap:7px}
