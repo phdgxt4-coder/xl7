@@ -6,8 +6,8 @@
 #dgOverlay { overflow-x: hidden; }
 
 @media (max-width: 430px) {
-  #dgOverlay .dg-row { gap: 4px; }
-  #dgOverlay .dg-sw { width: 21px; height: 21px; }
+  #dgOverlay .dg-row { gap: 5px; }
+  #dgOverlay .dg-sw { width: 20px; height: 20px; box-sizing: border-box; }
   #dgOverlay .dg-size { width: 30px; height: 30px; border-radius: 9px; }
   #dgOverlay .dg-ico { width: 30px; height: 30px; border-radius: 9px; }
   #dgOverlay .dg-tools { padding: 6px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
