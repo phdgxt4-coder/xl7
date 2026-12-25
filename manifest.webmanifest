@@ -1,0 +1,10 @@
+{
+  "name": "Xl7",
+  "short_name": "Xl7",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07080c",
+  "theme_color": "#07080c",
+  "dir": "rtl",
+  "lang": "ar"
+}
