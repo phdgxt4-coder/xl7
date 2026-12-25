@@ -149,6 +149,20 @@
     S.category = SKETCH[word].cat;
   }
 
+  /* الراسم بينعّم الخطوط: نغذّيه نقاط كثيرة على كل ضلع عشان الشكل يفضل حاد */
+  function densify(pts) {
+    var out = [];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var len = Math.sqrt(dx * dx + dy * dy);
+      var n = Math.max(1, Math.round(len / 0.012));
+      for (var k = 0; k < n; k++) out.push([a[0] + dx * (k / n), a[1] + dy * (k / n)]);
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+
   function drawStroke(op, done) {
     var c = core(); if (!c) return done && done();
     var S = c.S;
@@ -158,9 +172,9 @@
     var cur = { t: 's', w: op.w, c: op.c, e: false, pts: [] };
     strokes.push(cur);
     c.setStrokes(strokes);
-    var pts = op.pts;
+    var pts = densify(op.pts);
     var i = 0;
-    var per = Math.max(12, Math.round(900 / Math.max(6, pts.length)));
+    var per = Math.max(4, Math.round(1100 / Math.max(8, pts.length)));
     var id = setInterval(function () {
       if (core().S.phase !== 'draw') { clearInterval(id); return; }
       cur.pts.push(pts[i]);
