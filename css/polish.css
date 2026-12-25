@@ -137,3 +137,29 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
   z-index:20;
 }
 #chat.hdr-up .topbar{box-shadow:0 14px 36px -20px rgba(0,0,0,.62)}
+
+/* ---------- a voice call and a video call must not look alike ---------- */
+.call-stage .call-center::before{
+  content:"مكالمة صوتية";
+  display:block;margin-bottom:10px;font-size:11.5px;letter-spacing:.6px;
+  color:var(--logo);opacity:.95;
+}
+.call-stage.video .call-center::before{content:"مكالمة فيديو"}
+.call-stage:not(.video) .call-avatar{
+  position:relative;
+  box-shadow:0 0 0 1px var(--head-border),0 24px 60px -30px rgba(0,0,0,.9);
+}
+.call-stage:not(.video) .call-avatar::after{
+  content:"";position:absolute;inset:-14px;border-radius:inherit;
+  border:1px solid var(--logo);opacity:.35;
+  animation:ringPulse 2.6s ease-in-out infinite;
+}
+.call-stage.connected:not(.video) .call-avatar::after{animation:none;opacity:.22}
+@keyframes ringPulse{0%,100%{transform:scale(1);opacity:.35}50%{transform:scale(1.06);opacity:.12}}
+/* the video stage carries a quiet badge so the kind is readable at a glance */
+.call-stage.video::after{
+  content:"فيديو";position:absolute;top:calc(10px + var(--safe-t));left:50%;transform:translateX(-50%);
+  z-index:4;padding:4px 11px;border-radius:999px;font-size:11px;letter-spacing:.4px;
+  background:rgba(8,10,16,.55);color:var(--ink);border:1px solid var(--head-border);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;
+}
