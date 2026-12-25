@@ -1,0 +1,21 @@
+/* Xl7 toolbar fit: Wasla's tool rows scroll sideways on a phone, which leaves a half
+   swatch clipped at the edge. Here the rows wrap instead, so nothing is cut off. */
+#dgOverlay .dg-tools { overflow: visible; }
+#dgOverlay .dg-row { flex-wrap: wrap; overflow: visible; justify-content: center; row-gap: 7px; }
+#dgOverlay .dg-row::-webkit-scrollbar { display: none; }
+#dgOverlay { overflow-x: hidden; }
+
+@media (max-width: 430px) {
+  #dgOverlay .dg-row { gap: 6px; }
+  #dgOverlay .dg-sw { width: 24px; height: 24px; }
+  #dgOverlay .dg-size { width: 30px; height: 30px; border-radius: 9px; }
+  #dgOverlay .dg-ico { width: 30px; height: 30px; border-radius: 9px; }
+  #dgOverlay .dg-tools { padding: 6px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #dgOverlay .dg-row { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
+  #dgOverlay .dg-sw { width: 20px; height: 20px; }
+  #dgOverlay .dg-size, #dgOverlay .dg-ico { width: 26px; height: 26px; border-radius: 8px; }
+  #dgOverlay .dg-tools { padding: 4px 8px 6px; }
+}
