@@ -204,3 +204,32 @@
 .prog.stalled .prog-card{border-color:rgba(255,160,120,.45)}
 .prog.stalled .prog-label{color:#ffc4a8}
 .prog.done .prog-card{border-color:rgba(120,230,170,.4)}
+
+/* ---------- calls ---------- */
+.call-stage{position:fixed;inset:0;z-index:90;background:rgba(4,5,9,.94);display:flex;align-items:center;justify-content:center}
+.call-remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#05060a}
+.call-local{position:absolute;top:calc(14px + var(--safe-t));inset-inline-end:14px;width:104px;height:150px;object-fit:cover;border-radius:16px;border:1px solid rgba(255,255,255,.22);z-index:2;background:#0b0d14}
+.call-stage:not(.video) .call-local{display:none}
+.call-stage:not(.video) .call-remote{display:none}
+.call-stage:not(.video)::before{content:"مكالمة صوتية";color:#eef1f7;font-size:15px;opacity:.8}
+.call-top{position:absolute;top:calc(16px + var(--safe-t));inset-inline-start:16px;z-index:2;display:flex;flex-direction:column;gap:4px;max-width:60%}
+.call-status{font-size:12px;color:#eef1f7;opacity:.85}
+.call-note{font-size:10px;color:#ffc9a8;opacity:.9;line-height:1.5}
+.call-actions{position:absolute;bottom:calc(26px + var(--safe-b));inset-inline:0;display:flex;justify-content:center;gap:14px;z-index:2}
+.call-btn{
+  width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;cursor:pointer;
+}
+.call-btn:active{transform:scale(.94)}
+.call-btn.hang{background:#e0455b;border-color:#e0455b}
+.call-btn.ok{background:#28c07a;border-color:#28c07a}
+.call-btn.off{opacity:.45}
+.ring-sheet{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(4,5,9,.7)}
+.ring-card{background:#12141d;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 26px;text-align:center;color:#eef1f7}
+.ring-card p{margin:0 0 16px;font-size:14px}
+.ring-row{display:flex;gap:22px;justify-content:center}
+.call-toast{
+  position:fixed;bottom:calc(96px + var(--safe-b));inset-inline:24px;z-index:96;text-align:center;
+  background:rgba(20,22,32,.95);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12.5px;
+  padding:10px 14px;border-radius:14px;
+}
