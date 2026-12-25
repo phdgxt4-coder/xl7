@@ -392,6 +392,7 @@
     stage.innerHTML = '<div class="mq-wrap">' +
       '<div class="game-head"><div class="gh-title">تحدي المليون</div><div class="gh-score" id="mq-score"></div></div>' +
       '<div class="gh-turn" id="mq-turn"></div>' +
+      '<div class="mq-last" id="mq-last"></div>' +
       '<div class="mq-q" id="mq-q">…</div>' +
       '<div class="mq-opts" id="mq-opts"></div>' +
       '<button class="btn ghost wide" id="mq-start">لعبة جديدة</button>' +
@@ -425,15 +426,22 @@
     turnEl.textContent = myTurn ? 'دورك' : 'دور الطرف التاني';
     turnEl.className = 'gh-turn' + (myTurn ? ' mine' : '');
     qEl.textContent = st.q || '';
+    var lastEl = $('mq-last');
+    if (lastEl) {
+      if (st.last && st.last.opts) {
+        var who = st.last.by === seat() ? 'انت' : 'الطرف التاني';
+        var right = st.last.right ? 'جاوب صح' : 'جاوب غلط';
+        lastEl.innerHTML = '<span class="' + (st.last.right ? 'ok' : 'no') + '">' + who + ' ' + right + '</span>' +
+          ' — الصح: <b>' + esc((st.last.opts || [])[st.last.correct] || '') + '</b>';
+      } else {
+        lastEl.textContent = '';
+      }
+    }
     optsEl.innerHTML = '';
     (st.opts || []).forEach(function (o, i) {
       var b = el('button', 'mq-opt');
       b.textContent = o;
-      if (st.answered) {
-        if (i === st.answered.correct) b.classList.add('right');
-        else if (i === st.answered.choice) b.classList.add('wrong');
-      }
-      b.disabled = !myTurn || !!st.answered;
+      b.disabled = !myTurn;
       b.addEventListener('click', async function () {
         b.disabled = true;
         var r = await sb().rpc('mq_answer', { p_choice: i });
