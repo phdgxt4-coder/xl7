@@ -1,0 +1,30 @@
+/* launch micro-polish layered on theme */
+.topbar.glass{
+  box-shadow:0 10px 28px -18px rgba(0,0,0,.65);
+}
+.composer.glass{
+  box-shadow:0 -12px 32px -20px rgba(0,0,0,.7);
+}
+.bubble{
+  transition:transform .12s ease,box-shadow .18s ease;
+}
+.row:active .bubble{transform:scale(.985)}
+.icon-btn{
+  transition:background .16s,color .16s,transform .12s,border-color .16s,box-shadow .16s;
+}
+.icon-btn:active{box-shadow:0 0 0 3px rgba(230,195,122,.12)}
+.day-sep{
+  letter-spacing:.4px;text-transform:none;
+}
+.typing{
+  letter-spacing:.2px;
+}
+#gate .gate-sub{opacity:.75;letter-spacing:.3px}
+.loader{
+  width:28px;height:28px;border-radius:50%;
+  border:2px solid rgba(230,195,122,.2);
+  border-top-color:#e6c37a;
+  animation:spin .7s linear infinite;
+  margin-top:18px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
