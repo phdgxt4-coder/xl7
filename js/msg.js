@@ -32,7 +32,6 @@
     wireComposerModes();
     wireJump();
     wireSearch();
-    wireStickers();
     wireVoice();
     var gb = $('btn-gallery');
     if (gb) gb.addEventListener('click', M.openGallery);
@@ -558,41 +557,8 @@
     localStorage.setItem('xl7.stickers', JSON.stringify(a.slice(0, 40)));
   }
 
-  function wireStickers() {
-    var btn = $('btn-sticker');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      buildStickerSheet();
-      $('sticker-sheet').classList.remove('hidden');
-    });
-    $('sticker-close').addEventListener('click', function () { $('sticker-sheet').classList.add('hidden'); });
-    $('sticker-add').addEventListener('click', function () { $('sticker-input').click(); });
-    $('sticker-input').addEventListener('change', async function (e) {
-      var f = e.target.files && e.target.files[0];
-      e.target.value = '';
-      if (!f) return;
-      toast('جارٍ رفع الستيكر…');
-      var blob = f;
-      try {
-        var bmp = await createImageBitmap(f);
-        var max = 320, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
-        var c = document.createElement('canvas');
-        c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
-        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-        var out = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.9); });
-        if (out) blob = new File([out], 'sticker.webp', { type: 'image/webp' });
-      } catch (err) { /* keep original */ }
-      var path = 'stickers/' + Date.now() + '.webp';
-      var up = await S.sb.storage.from('media').upload(path, blob, { upsert: true });
-      if (up.error) { toast('الرفع فشل'); return; }
-      saveOwnSticker({ id: 'own.' + Date.now(), path: path });
-      buildStickerSheet();
-      toast('اتضاف للستيكرات');
-    });
-  }
-
-  function buildStickerSheet() {
-    var body = $('sticker-body');
+  /* sticker UI lives inside the shared emoji sheet (sticker tab) */
+  M.buildStickers = function (body) {
     if (!body) return;
     body.innerHTML = '';
     var own = ownStickers();
@@ -623,10 +589,45 @@
       });
       body.appendChild(g);
     });
-  }
+    var add = el('button', 'btn ghost wide st-add');
+    add.type = 'button';
+    add.textContent = 'ضيف ستيكر من جهازك';
+    add.addEventListener('click', function () {
+      var inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.hidden = true;
+      document.body.appendChild(inp);
+      inp.addEventListener('change', async function (e) {
+        var f = e.target.files && e.target.files[0];
+        inp.remove();
+        if (!f) return;
+        toast('جارٍ رفع الستيكر…');
+        var blob = f;
+        try {
+          var bmp = await createImageBitmap(f);
+          var max = 320, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+          var out = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.9); });
+          if (out) blob = new File([out], 'sticker.webp', { type: 'image/webp' });
+        } catch (err) { /* keep original */ }
+        var path = 'stickers/' + Date.now() + '.webp';
+        var up = await S.sb.storage.from('media').upload(path, blob, { upsert: true });
+        if (up.error) { toast('الرفع فشل'); return; }
+        saveOwnSticker({ id: 'own.' + Date.now(), path: path });
+        M.buildStickers(body);
+        toast('اتضاف للستيكرات');
+      });
+      inp.click();
+    });
+    body.appendChild(add);
+  };
 
   async function sendSticker(id) {
-    $('sticker-sheet').classList.add('hidden');
+    var sh = $('emoji-sheet');
+    if (sh) sh.classList.add('hidden');
     var r = await S.sb.from('messages').insert({
       seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker', body: id
     });
@@ -634,7 +635,8 @@
     scrollLatest();
   }
   async function sendOwnSticker(s) {
-    $('sticker-sheet').classList.add('hidden');
+    var sh = $('emoji-sheet');
+    if (sh) sh.classList.add('hidden');
     var r = await S.sb.from('messages').insert({
       seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker',
       body: 'own', media_path: s.path, media_type: 'image/webp'
@@ -835,3 +837,4 @@
 
   window.XL7Msg = M;
 })();
+

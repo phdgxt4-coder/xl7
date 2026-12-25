@@ -1,14 +1,18 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v40';
+var CACHE = 'xl7-shell-v60';
 var PRECACHE = [
   './',
   './index.html',
-  './css/app.css?v=40',
-  './css/theme.css?v=40',
-  './css/msg.css?v=40',
-  './css/call-filters.css?v=1',
-  './js/call.js?v=30',
-  './js/app.js?v=40',
+  './css/app.css?v=60',
+  './css/theme.css?v=60',
+  './css/theme-polish.css?v=60',
+  './css/instant.css?v=60',
+  './css/msg.css?v=60',
+  './js/call.js?v=60',
+  './js/app.js?v=60',
+  './js/emoji.js?v=60',
+  './js/themes.js?v=60',
+  './js/msg.js?v=60',
   './manifest.webmanifest'
 ];
 
@@ -82,3 +86,4 @@ self.addEventListener('notificationclick', function (event) {
     return self.clients.openWindow(url);
   }));
 });
+

@@ -160,6 +160,96 @@
       compBg: '#ffffff', compBorder: '2px solid #12100c', compRadius: '6px',
       chipBg: 'rgba(18,16,12,.08)', chipFg: 'rgba(18,16,12,.62)',
       deco: 'dots', decoTint: 'rgba(18,16,12,.16)', weight: 600
+    },
+    {
+      id: 'aurora', name: 'شفق زجاجي', hint: 'زجاج وألوان الشمال',
+      wall: 'linear-gradient(165deg,#04101d 0%,#07233a 38%,#0b1a2e 62%,#050a14 100%)',
+      ink: '#eafcff', inkDim: 'rgba(234,252,255,.55)',
+      headBg: 'rgba(7,22,36,.42)', headBorder: '1px solid rgba(140,255,235,.16)', logo: '#7dfcd8',
+      meBg: 'rgba(125,252,216,.13)', meFg: '#effffa', meBorder: '1px solid rgba(125,252,216,.32)',
+      meRadius: '20px 20px 6px 20px', meShadow: '0 0 24px -8px rgba(125,252,216,.45)',
+      themBg: 'rgba(255,255,255,.06)', themFg: '#e8fbff', themBorder: '1px solid rgba(140,255,235,.14)',
+      themRadius: '20px 20px 20px 6px',
+      sendShape: 'circle', sendBg: 'linear-gradient(140deg,#7dfcd8,#3ba7ff)', sendFg: '#04222b',
+      sendShadow: '0 0 26px -6px rgba(59,167,255,.75)',
+      compBg: 'rgba(6,18,30,.5)', compBorder: '1px solid rgba(140,255,235,.18)', compRadius: '26px',
+      chipBg: 'rgba(4,12,20,.5)', chipFg: 'rgba(234,252,255,.55)',
+      deco: 'aurora', decoTint: 'rgba(96,240,220,.28)', weight: 450
+    },
+    {
+      id: 'sky', name: 'سماء', hint: 'نهار وسحاب',
+      wall: 'linear-gradient(180deg,#aee3ff 0%,#cdeeff 55%,#e8f8ff 100%)',
+      ink: '#123247', inkDim: 'rgba(18,50,71,.6)',
+      headBg: 'rgba(255,255,255,.55)', headBorder: '1px solid rgba(30,90,130,.14)', logo: '#1c6fa8',
+      meBg: 'linear-gradient(140deg,#2b8fd8,#1668a8)', meFg: '#f2fbff', meBorder: '1px solid rgba(255,255,255,.3)',
+      meRadius: '18px 18px 6px 18px', meShadow: '0 8px 18px -10px rgba(22,104,168,.65)',
+      themBg: 'rgba(255,255,255,.78)', themFg: '#123247', themBorder: '1px solid rgba(30,90,130,.15)',
+      themRadius: '18px 18px 18px 6px',
+      sendShape: 'circle', sendBg: 'linear-gradient(140deg,#3ba2e8,#1a6fb0)', sendFg: '#fff',
+      sendShadow: '0 8px 20px -8px rgba(26,111,176,.7)',
+      compBg: 'rgba(255,255,255,.72)', compBorder: '1px solid rgba(30,90,130,.16)', compRadius: '24px',
+      chipBg: 'rgba(255,255,255,.6)', chipFg: 'rgba(18,50,71,.55)',
+      deco: 'clouds', decoTint: 'rgba(255,255,255,.85)', weight: 500
+    },
+    {
+      id: 'lilac', name: 'زجاج ليلكي', hint: 'بنفسجي شفاف',
+      wall: 'linear-gradient(160deg,#1c1030 0%,#2a1650 45%,#120a20 100%)',
+      ink: '#f3ecff', inkDim: 'rgba(243,236,255,.55)',
+      headBg: 'rgba(26,14,46,.44)', headBorder: '1px solid rgba(200,160,255,.18)', logo: '#c9a6ff',
+      meBg: 'rgba(201,166,255,.14)', meFg: '#f7f1ff', meBorder: '1px solid rgba(201,166,255,.34)',
+      meRadius: '20px 20px 6px 20px', meShadow: '0 0 24px -8px rgba(201,166,255,.5)',
+      themBg: 'rgba(255,255,255,.06)', themFg: '#f3ecff', themBorder: '1px solid rgba(200,160,255,.15)',
+      themRadius: '20px 20px 20px 6px',
+      sendShape: 'squircle', sendBg: 'linear-gradient(140deg,#c9a6ff,#7d4dff)', sendFg: '#150a26',
+      sendShadow: '0 0 26px -6px rgba(125,77,255,.75)',
+      compBg: 'rgba(20,10,36,.52)', compBorder: '1px solid rgba(200,160,255,.2)', compRadius: '26px',
+      chipBg: 'rgba(12,6,22,.5)', chipFg: 'rgba(243,236,255,.55)',
+      deco: 'nebula', decoTint: 'rgba(180,130,255,.22)', weight: 450
+    },
+    {
+      id: 'coffee', name: 'قهوة', hint: 'دافي وترابي',
+      wall: 'linear-gradient(170deg,#241611 0%,#332018 48%,#170d09 100%)',
+      ink: '#f5e9dc', inkDim: 'rgba(245,233,220,.55)',
+      headBg: 'rgba(32,19,13,.55)', headBorder: '1px solid rgba(220,170,120,.16)', logo: '#e0a96d',
+      meBg: 'linear-gradient(140deg,#b9805a,#8a5533)', meFg: '#fff7ec', meBorder: '1px solid rgba(255,255,255,.14)',
+      meRadius: '16px 16px 5px 16px', meShadow: '0 8px 18px -10px rgba(138,85,51,.7)',
+      themBg: 'rgba(255,244,232,.07)', themFg: '#f5e9dc', themBorder: '1px solid rgba(220,170,120,.15)',
+      themRadius: '16px 16px 16px 5px',
+      sendShape: 'pill', sendBg: 'linear-gradient(140deg,#c98d5f,#8a5533)', sendFg: '#fff6ea',
+      sendShadow: '0 8px 20px -8px rgba(160,100,60,.7)',
+      compBg: 'rgba(26,15,10,.6)', compBorder: '1px solid rgba(220,170,120,.18)', compRadius: '22px',
+      chipBg: 'rgba(18,10,6,.5)', chipFg: 'rgba(245,233,220,.55)',
+      deco: 'steam', decoTint: 'rgba(224,169,109,.3)', weight: 500
+    },
+    {
+      id: 'mint', name: 'نعناع', hint: 'فاتح ومنعش',
+      wall: 'linear-gradient(170deg,#e7fbf2 0%,#d2f4e5 55%,#c2ecdb 100%)',
+      ink: '#0e3a2d', inkDim: 'rgba(14,58,45,.58)',
+      headBg: 'rgba(255,255,255,.66)', headBorder: '1px solid rgba(16,110,80,.15)', logo: '#0f8a62',
+      meBg: 'linear-gradient(140deg,#17b586,#0b7a55)', meFg: '#f2fffa', meBorder: '1px solid rgba(255,255,255,.25)',
+      meRadius: '18px 18px 6px 18px', meShadow: '0 8px 18px -10px rgba(11,122,85,.65)',
+      themBg: 'rgba(255,255,255,.8)', themFg: '#0e3a2d', themBorder: '1px solid rgba(16,110,80,.16)',
+      themRadius: '18px 18px 18px 6px',
+      sendShape: 'circle', sendBg: 'linear-gradient(140deg,#1cc98f,#0b7a55)', sendFg: '#fff',
+      sendShadow: '0 8px 20px -8px rgba(11,150,105,.7)',
+      compBg: 'rgba(255,255,255,.78)', compBorder: '1px solid rgba(16,110,80,.17)', compRadius: '24px',
+      chipBg: 'rgba(255,255,255,.62)', chipFg: 'rgba(14,58,45,.55)',
+      deco: 'bubbles', decoTint: 'rgba(28,201,143,.3)', weight: 500
+    },
+    {
+      id: 'galaxy', name: 'مجرة', hint: 'زجاج ونجوم بعيدة',
+      wall: 'radial-gradient(120% 90% at 75% -10%, #2b1055 0%, #160a33 42%, #070312 78%, #030109 100%)',
+      ink: '#f1ebff', inkDim: 'rgba(241,235,255,.52)',
+      headBg: 'rgba(18,8,40,.42)', headBorder: '1px solid rgba(190,150,255,.16)', logo: '#d0b3ff',
+      meBg: 'rgba(208,179,255,.13)', meFg: '#f8f4ff', meBorder: '1px solid rgba(208,179,255,.3)',
+      meRadius: '20px 20px 6px 20px', meShadow: '0 0 26px -8px rgba(208,179,255,.5)',
+      themBg: 'rgba(255,255,255,.055)', themFg: '#f1ebff', themBorder: '1px solid rgba(190,150,255,.14)',
+      themRadius: '20px 20px 20px 6px',
+      sendShape: 'circle', sendBg: 'linear-gradient(140deg,#d0b3ff,#7d4dff)', sendFg: '#14082b',
+      sendShadow: '0 0 26px -6px rgba(125,77,255,.8)',
+      compBg: 'rgba(14,6,32,.5)', compBorder: '1px solid rgba(190,150,255,.18)', compRadius: '26px',
+      chipBg: 'rgba(8,3,20,.5)', chipFg: 'rgba(241,235,255,.55)',
+      deco: 'nebula', decoTint: 'rgba(150,110,255,.2)', weight: 450
     }
   ];
 
@@ -232,6 +322,46 @@
   function dots(tint) {
     return '<i class="d d-dots" style="background-image:radial-gradient(' + tint + ' 1.4px,transparent 1.5px)"></i>';
   }
+  function aurora(tint) {
+    return '<i class="d d-aurora d-aurora1" style="background:linear-gradient(115deg,transparent,' + tint + ',transparent)"></i>' +
+      '<i class="d d-aurora d-aurora2" style="background:linear-gradient(245deg,transparent,' + tint + ',transparent)"></i>' +
+      '<i class="d d-aurora d-aurora3" style="background:linear-gradient(180deg,transparent,' + tint + ',transparent)"></i>';
+  }
+  function clouds(tint) {
+    var s = '', i;
+    for (i = 0; i < 5; i++) {
+      var w = 120 + (i * 47) % 140;
+      s += '<i class="d d-cloud" style="left:' + ((i * 41) % 90 - 15) + '%;top:' + (6 + (i * 23) % 55) +
+        '%;width:' + w + 'px;height:' + Math.round(w * 0.34) + 'px;background:' + tint +
+        ';animation-duration:' + (46 + (i % 4) * 14) + 's;animation-delay:' + (i * -9) + 's"></i>';
+    }
+    return s;
+  }
+  function nebula(tint) {
+    return '<i class="d d-neb d-neb1" style="background:radial-gradient(circle,' + tint + ',transparent 70%)"></i>' +
+      '<i class="d d-neb d-neb2" style="background:radial-gradient(circle,' + tint + ',transparent 70%)"></i>' +
+      '<i class="d d-neb d-neb3" style="background:radial-gradient(circle,' + tint + ',transparent 70%)"></i>' +
+      stars('rgba(255,255,255,.8)');
+  }
+  function steam(tint) {
+    var s = '', i;
+    for (i = 0; i < 7; i++) {
+      s += '<i class="d d-steam" style="left:' + (8 + (i * 15) % 84) + '%;bottom:-8%;width:8px;height:52px;' +
+        'background:linear-gradient(180deg,transparent,' + tint + ',transparent);animation-delay:' + (i * 2.1) +
+        's;animation-duration:' + (9 + (i % 3) * 3) + 's"></i>';
+    }
+    return s;
+  }
+  function bubbles(tint) {
+    var s = '', i;
+    for (i = 0; i < 10; i++) {
+      var sz = 10 + (i * 13) % 34;
+      s += '<i class="d d-bubble" style="left:' + ((i * 37) % 94) + '%;bottom:-6%;width:' + sz + 'px;height:' + sz +
+        'px;border:1.5px solid ' + tint + ';animation-delay:' + (i * 1.4) + 's;animation-duration:' +
+        (12 + (i % 4) * 4) + 's"></i>';
+    }
+    return s;
+  }
 
   T.deco = function (kind, tint) {
     switch (kind) {
@@ -245,6 +375,11 @@
       case 'lines': return lines(tint);
       case 'scan': return scan(tint);
       case 'dots': return dots(tint);
+      case 'aurora': return aurora(tint);
+      case 'clouds': return clouds(tint);
+      case 'nebula': return nebula(tint);
+      case 'steam': return steam(tint);
+      case 'bubbles': return bubbles(tint);
       default: return '';
     }
   };
@@ -398,3 +533,4 @@
 
   window.XL7Themes = T;
 })();
+

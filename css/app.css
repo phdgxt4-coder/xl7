@@ -126,7 +126,7 @@ body{overflow:hidden}
   border-radius:20px 20px 0 0;z-index:5}
 #msg-input{
   flex:1;min-height:42px;max-height:120px;resize:none;border:0;background:rgba(255,255,255,.06);
-  border-radius:16px;padding:11px 14px;color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;outline:none}
+  border-radius:16px;padding:11px 14px;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;outline:none}
 .send-btn{
   width:44px;height:44px;border-radius:14px;border:0;cursor:pointer;flex:0 0 auto;
   background:linear-gradient(145deg,#f0d493,#c9a25a);color:#1a150c;
@@ -206,3 +206,4 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   .composer{padding:8px 16px calc(10px + var(--safe-b))}
   .messages{padding:18px 20px 12px}
 }
+

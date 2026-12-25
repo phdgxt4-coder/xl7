@@ -300,7 +300,22 @@
     return s ? '<span class="xl7-emo-wrap">' + s + '</span>' : null;
   }
 
-  /* replace known emoji in a text node, leaving the rest untouched */
+  /* replace known emoji in a text node, leaving the rest untouched.
+     URLs inside the text become tappable links that open in a new tab. */
+  var URL_RE = /((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?"'«»\u060C)\]}])/gi;
+
+  function linkify(escText) {
+    if (escText.indexOf('http') < 0 && escText.indexOf('www.') < 0) return escText;
+    return escText.replace(URL_RE, function (u) {
+      var href = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+      href = href.replace(/&amp;/g, '&').replace(/"/g, '%22');
+      var label = u;
+      return '<a class="chat-link" href="' + href + '" target="_blank" rel="noopener noreferrer nofollow" dir="ltr">' +
+        '<span class="cl-text">' + label + '</span>' +
+        '<svg class="cl-go" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>';
+    });
+  }
+
   function renderText(text) {
     if (!text) return '';
     var out = '', last = 0, m;
@@ -308,10 +323,10 @@
     while ((m = RE.exec(text))) {
       var rep = html(m[1]);
       if (!rep) continue;
-      out += escape(text.slice(last, m.index)) + rep;
+      out += linkify(escape(text.slice(last, m.index))) + rep;
       last = m.index + m[1].length;
     }
-    out += escape(text.slice(last));
+    out += linkify(escape(text.slice(last)));
     return out;
   }
 
@@ -326,3 +341,4 @@
     html: html, renderText: renderText, escape: escape
   };
 })();
+
