@@ -13,7 +13,8 @@
 
   C.init = function (state) {
     S = state;
-    chan = S.sb.channel('xl7-calls', { config: { broadcast: { self: false } } });
+    var chName = 'xl7-calls' + (/[?&]callchan=([a-z0-9]+)/.test(location.search) ? '-' + RegExp.$1 : '');
+    chan = S.sb.channel(chName, { config: { broadcast: { self: false } } });
     chan.on('broadcast', { event: 'sig' }, function (p) { onSig(p.payload || {}); }).subscribe();
     wire();
     loadTurn();
