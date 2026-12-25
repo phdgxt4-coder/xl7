@@ -34,6 +34,10 @@
     wireSearch();
     wireStickers();
     wireVoice();
+    var gb = $('btn-gallery');
+    if (gb) gb.addEventListener('click', M.openGallery);
+    var gc = $('gallery-close');
+    if (gc) gc.addEventListener('click', function () { $('gallery-sheet').classList.add('hidden'); });
     loadReads();
     watchReads();
     watchScroll();
@@ -776,6 +780,56 @@
   function fmt(s) {
     s = Math.max(0, Math.round(s));
     return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+
+  /* ---------------- media gallery ---------------- */
+  M.openGallery = function () {
+    var sheet = $('gallery-sheet');
+    if (!sheet) return;
+    sheet.classList.remove('hidden');
+    var grid = $('gallery-grid');
+    grid.innerHTML = '<p class="sr-empty">جارٍ التحميل…</p>';
+    loadGallery(grid);
+  };
+
+  async function loadGallery(grid) {
+    var r = await S.sb.from('messages')
+      .select('id,seat,kind,media_path,media_name,media_type,media_size,created_at,deleted_all,hidden_for,author_name')
+      .in('kind', ['image', 'video'])
+      .order('created_at', { ascending: false })
+      .limit(300);
+    if (r.error) { grid.innerHTML = '<p class="sr-empty">مش قادر أجيب الصور</p>'; return; }
+    var rows = (r.data || []).filter(function (m) {
+      return !m.deleted_all && !((m.hidden_for || []).indexOf(S.seat) >= 0) && m.media_path;
+    });
+    if (!rows.length) { grid.innerHTML = '<p class="sr-empty">لسه مفيش صور ولا فيديوهات</p>'; return; }
+    grid.innerHTML = '';
+    rows.forEach(function (m) {
+      var tile = el('div', 'gal-tile');
+      tile.innerHTML = '<span class="gal-ph">…</span>';
+      grid.appendChild(tile);
+      app().signedUrl(m.media_path).then(function (u) {
+        if (!u) { tile.innerHTML = '<span class="gal-ph">تعذر</span>'; return; }
+        tile.innerHTML = '';
+        if (m.kind === 'video') {
+          var v = document.createElement('video');
+          v.src = u; v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+          tile.appendChild(v);
+          tile.appendChild(el('span', 'gal-play', '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'));
+        } else {
+          var img = new Image();
+          img.src = u; img.loading = 'lazy'; img.alt = '';
+          tile.appendChild(img);
+        }
+        var open = function () { window.open(u, '_blank'); };
+        tile.addEventListener('click', open);
+        var dl = app().dlButton(u, app().dlName ? app().dlName(m, u) : (m.media_name || 'file'), m);
+        dl.classList.add('gal-dl');
+        dl.addEventListener('click', function (e) { e.stopPropagation(); });
+        tile.appendChild(dl);
+        tile.appendChild(el('span', 'gal-meta', new Date(m.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })));
+      });
+    });
   }
 
   window.XL7Msg = M;
