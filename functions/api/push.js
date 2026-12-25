@@ -126,7 +126,16 @@ export async function onRequestPost(context) {
   if (!cfg) {
     return new Response(JSON.stringify({ ok: false, error: 'bad_token' }), { status: 403, headers: { 'content-type': 'application/json' } });
   }
-  const vapid = cfg.vapid || {};
+  /* the Cloudflare dashboard copy wins when it is set; the database stays the fallback */
+  const cf = context.env || {};
+  let vapid = cfg.vapid || {};
+  if (cf.VAPID_PUBLIC && cf.VAPID_PRIVATE) {
+    vapid = {
+      public: cf.VAPID_PUBLIC,
+      private: cf.VAPID_PRIVATE,
+      subject: cf.VAPID_SUBJECT || vapid.subject || 'https://xl7.pages.dev'
+    };
+  }
   if (!vapid.public || !vapid.private) {
     return new Response(JSON.stringify({ ok: false, error: 'no_vapid' }), { status: 500, headers: { 'content-type': 'application/json' } });
   }
