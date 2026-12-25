@@ -534,8 +534,8 @@ begin
   n := coalesce(jsonb_array_length(s.redo), 0);
   if n = 0 then return jsonb_build_object('ok', false, 'error', 'nothing'); end if;
   op := s.redo->(n - 1);
-  select coalesce(jsonb_agg(o), '[]'::jsonb) into rest from jsonb_array_elements(s.redo) o
-   with ordinality t(o, i) where i < n;
+  select coalesce(jsonb_agg(t.o), '[]'::jsonb) into rest
+    from jsonb_array_elements(s.redo) with ordinality t(o, i) where t.i < n;
   update public.dg2 set ops = coalesce(s.ops, '[]'::jsonb) || op, redo = rest, updated_at = now() where id = 1;
   return jsonb_build_object('ok', true);
 end $$;
