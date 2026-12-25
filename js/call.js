@@ -1,4 +1,6 @@
-/* Xl7 — voice & video calls (clean, unfiltered WebRTC, mobile-perfect camera). */
+/* Xl7 — world-class voice & video calls (pure unfiltered WebRTC, orientation-aware
+   camera constraints, draggable PiP with single-tap swap, auto-hide controls,
+   soft Web Audio ringtones, and automatic ICE restart). */
 (function () {
   'use strict';
   var C = {};
@@ -6,6 +8,7 @@
   var pc = null, local = null, remote = null, kind = 'audio';
   var pending = null, ringing = false, outbound = false;
   var iceQ = [], timer = null, timerStart = 0, ringTimer = null, vibTimer = null;
+  var toneTimer = null, toneCtx = null, hideTimer = null, restartTimer = null;
   var facing = 'user';
   var camEnabled = true;
   var micEnabled = true;
@@ -48,6 +51,55 @@
     } catch (e) {}
   }
 
+  /* ---------------- soft Web Audio ringback / incoming chime ---------------- */
+  function startRingTone(incoming) {
+    stopRingTone();
+    function playChime() {
+      try {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!toneCtx) toneCtx = new Ctx();
+        if (toneCtx.state === 'suspended') toneCtx.resume().catch(function () {});
+        var now = toneCtx.currentTime;
+        var notes = incoming ? [587.33, 783.99] : [440, 480];
+        notes.forEach(function (freq, idx) {
+          var o = toneCtx.createOscillator();
+          var g = toneCtx.createGain();
+          o.type = 'sine';
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0.0001, now);
+          var t0 = now + (incoming ? idx * 0.16 : 0);
+          g.gain.exponentialRampToValueAtTime(incoming ? 0.055 : 0.025, t0 + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + (incoming ? 0.42 : 0.65));
+          o.connect(g);
+          g.connect(toneCtx.destination);
+          o.start(t0);
+          o.stop(t0 + (incoming ? 0.46 : 0.7));
+        });
+      } catch (e) {}
+    }
+    playChime();
+    toneTimer = setInterval(playChime, incoming ? 1900 : 2800);
+  }
+  function stopRingTone() {
+    if (toneTimer) { clearInterval(toneTimer); toneTimer = null; }
+  }
+
+  /* ---------------- auto-hide video controls on tap ---------------- */
+  function bumpChrome() {
+    var stage = $('call-stage');
+    if (!stage) return;
+    stage.classList.remove('chrome-hidden');
+    clearTimeout(hideTimer);
+    if (kind === 'video' && stage.classList.contains('connected')) {
+      hideTimer = setTimeout(function () {
+        if (kind === 'video' && stage.classList.contains('connected')) {
+          stage.classList.add('chrome-hidden');
+        }
+      }, 4200);
+    }
+  }
+
   function wire() {
     var one = $('btn-call');
     if (one) one.addEventListener('click', function () { openChooser(); });
@@ -62,6 +114,19 @@
     if (acc) acc.addEventListener('click', function () { accept(); });
     if (dec) dec.addEventListener('click', function () { decline(); });
 
+    var stage = $('call-stage');
+    if (stage) stage.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.call-btn, .call-local')) return;
+      if (kind !== 'video' || !stage.classList.contains('connected')) return;
+      if (stage.classList.contains('swapped') && e.target && e.target.id === 'call-remote') {
+        swapFocus();
+        bumpChrome();
+        return;
+      }
+      if (stage.classList.contains('chrome-hidden')) bumpChrome();
+      else { clearTimeout(hideTimer); stage.classList.add('chrome-hidden'); }
+    });
+
     var mute = $('call-mute');
     if (mute) mute.addEventListener('click', function () {
       if (!local) return;
@@ -72,6 +137,7 @@
       mute.classList.toggle('off', !micEnabled);
       mute.innerHTML = micEnabled ? MIC_ON : MIC_OFF;
       mute.setAttribute('aria-label', micEnabled ? 'كتم' : 'إلغاء الكتم');
+      bumpChrome();
     });
 
     var cam = $('call-cam');
@@ -82,15 +148,18 @@
       cam.classList.toggle('off', !camEnabled);
       cam.innerHTML = camEnabled ? CAM_ON : CAM_OFF;
       cam.setAttribute('aria-label', camEnabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا');
-      var stage = $('call-stage');
       if (stage) stage.classList.toggle('local-cam-off', !camEnabled);
+      bumpChrome();
     });
 
     var flip = $('call-flip');
-    if (flip) flip.addEventListener('click', function () { flipCamera(); });
+    if (flip) flip.addEventListener('click', function () { flipCamera(); bumpChrome(); });
 
     var rem = $('call-remote');
-    if (rem) rem.addEventListener('dblclick', swapFocus);
+    if (rem) rem.addEventListener('click', function () {
+      var st = $('call-stage');
+      if (st && st.classList.contains('swapped')) { swapFocus(); bumpChrome(); }
+    });
   }
 
   /* Draggable PiP with smooth corner snapping on touch & mouse */
@@ -129,10 +198,8 @@
       if (!moved) return;
       var maxL = window.innerWidth - pip.offsetWidth - 10;
       var maxT = window.innerHeight - pip.offsetHeight - 108;
-      var nl = Math.max(10, Math.min(maxL, origL + dx));
-      var nt = Math.max(14, Math.min(maxT, origT + dy));
-      pip.style.left = nl + 'px';
-      pip.style.top = nt + 'px';
+      pip.style.left = Math.max(10, Math.min(maxL, origL + dx)) + 'px';
+      pip.style.top = Math.max(14, Math.min(maxT, origT + dy)) + 'px';
     });
 
     function finish() {
@@ -141,21 +208,21 @@
       pip.style.transition = 'left .26s cubic-bezier(.16,1,.3,1), top .26s cubic-bezier(.16,1,.3,1), transform .2s ease';
       if (!moved) {
         swapFocus();
+        bumpChrome();
         return;
       }
       var r = pip.getBoundingClientRect();
-      var cx = r.left + r.width / 2;
-      var cy = r.top + r.height / 2;
-      var snapLeft = cx < window.innerWidth / 2;
-      var snapTop = cy < window.innerHeight / 2;
+      var snapLeft = (r.left + r.width / 2) < window.innerWidth / 2;
+      var snapTop = (r.top + r.height / 2) < window.innerHeight / 2;
       pip.style.left = (snapLeft ? 14 : window.innerWidth - pip.offsetWidth - 14) + 'px';
       pip.style.top = (snapTop ? 18 : window.innerHeight - pip.offsetHeight - 122) + 'px';
+      bumpChrome();
     }
     pip.addEventListener('pointerup', finish);
     pip.addEventListener('pointercancel', finish);
     pip.addEventListener('click', function () {
       var stage = $('call-stage');
-      if (stage && stage.classList.contains('swapped')) swapFocus();
+      if (stage && stage.classList.contains('swapped')) { swapFocus(); bumpChrome(); }
     });
   }
 
@@ -204,14 +271,25 @@
     try { chan.send({ type: 'broadcast', event: 'sig', payload: obj }); } catch (e) {}
   }
 
-  /* Robust resolution fallback chain so camera works on EVERY phone & laptop */
+  /* Orientation-aware camera constraints so faces look crisp & never over-cropped */
+  function preferredVideoConstraints(fm) {
+    var portrait = window.innerHeight >= window.innerWidth;
+    return {
+      facingMode: { ideal: fm },
+      width: { ideal: portrait ? 720 : 1280 },
+      height: { ideal: portrait ? 1280 : 720 },
+      aspectRatio: { ideal: portrait ? (9 / 16) : (16 / 9) },
+      frameRate: { ideal: 30, max: 30 }
+    };
+  }
+
   async function getMedia(k) {
     var audioCfg = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     if (k !== 'video') {
       return navigator.mediaDevices.getUserMedia({ audio: audioCfg, video: false });
     }
     var tries = [
-      { audio: audioCfg, video: { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 30, max: 30 } } },
+      { audio: audioCfg, video: preferredVideoConstraints(facing) },
       { audio: audioCfg, video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 } } },
       { audio: audioCfg, video: true }
     ];
@@ -258,12 +336,10 @@
     var nextFacing = facing === 'user' ? 'environment' : 'user';
     var stream = null;
     try {
-      // Acquire NEW track BEFORE stopping old track so camera never goes blank if flip fails
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { exact: nextFacing }, width: { ideal: 720 }, height: { ideal: 1280 } },
-          audio: false
-        });
+        var exact = preferredVideoConstraints(nextFacing);
+        exact.facingMode = { exact: nextFacing };
+        stream = await navigator.mediaDevices.getUserMedia({ video: exact, audio: false });
       } catch (e1) {
         if (videoDevices.length > 1) {
           deviceIdx = (deviceIdx + 1) % videoDevices.length;
@@ -298,7 +374,7 @@
       alertBox('مفيش كاميرا تانية متاحة على الجهاز ده');
     } finally {
       flipping = false;
-      if (flipBtn) setTimeout(function () { flipBtn.classList.remove('spinning'); }, 260);
+      if (flipBtn) setTimeout(function () { flipBtn.classList.remove('spinning'); }, 280);
     }
   }
 
@@ -319,6 +395,7 @@
       alertBox(mediaError(e));
       return;
     }
+    startRingTone(false);
     send({ t: 'ring', kind: k });
     await makePc();
     local.getTracks().forEach(function (t) { pc.addTrack(t, local); });
@@ -327,6 +404,24 @@
     send({ t: 'offer', kind: k, sdp: pc.localDescription });
     paintLocal();
     startRingTimeout();
+  }
+
+  async function tryIceRestart() {
+    if (!pc || !outbound) return;
+    try {
+      var off = await pc.createOffer({ iceRestart: true });
+      await pc.setLocalDescription(off);
+      send({ t: 'offer', kind: kind, sdp: pc.localDescription, restart: true });
+    } catch (e) {}
+  }
+
+  function setConnState(cls, label) {
+    var stage = $('call-stage');
+    if (stage) {
+      stage.classList.remove('conn-weak', 'conn-fail');
+      if (cls) stage.classList.add(cls);
+    }
+    if (label) setStageText(label);
   }
 
   async function makePc() {
@@ -352,25 +447,32 @@
     pc.onconnectionstatechange = function () {
       if (!pc) return;
       var st = pc.connectionState;
-      if (st === 'connected') onConnected();
-      else if (st === 'failed') setStageText('فشل الاتصال');
-      else if (st === 'disconnected') setStageText('الاتصال ضعيف…');
+      clearTimeout(restartTimer);
+      if (st === 'connected') { setConnState('', 'متصل'); onConnected(); }
+      else if (st === 'failed') { setConnState('conn-fail', 'إعادة الاتصال…'); tryIceRestart(); }
+      else if (st === 'disconnected') {
+        setConnState('conn-weak', 'الاتصال ضعيف…');
+        restartTimer = setTimeout(tryIceRestart, 2600);
+      }
     };
     pc.oniceconnectionstatechange = function () {
       if (!pc) return;
       var st = pc.iceConnectionState;
-      if (st === 'failed') setStageText('فشل الاتصال');
-      if (st === 'disconnected') setStageText('الاتصال ضعيف…');
+      if (st === 'connected' || st === 'completed') setConnState('', 'متصل');
+      else if (st === 'failed') { setConnState('conn-fail', 'فشل الاتصال'); tryIceRestart(); }
+      else if (st === 'disconnected') setConnState('conn-weak', 'الاتصال ضعيف…');
     };
   }
 
   function onConnected() {
     clearRingTimeout();
-    setStageText('متصل');
+    stopRingTone();
+    setConnState('', 'متصل');
     setCallAvatar(false);
     startTimer();
     var stage = $('call-stage');
     if (stage) stage.classList.add('connected');
+    bumpChrome();
   }
 
   function paintLocal(track) {
@@ -404,6 +506,16 @@
       return;
     }
     if (p.t === 'offer') {
+      if (p.restart && pc) {
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
+          await flushIce();
+          var ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          send({ t: 'answer', sdp: pc.localDescription });
+        } catch (e) {}
+        return;
+      }
       pending = p;
       kind = p.kind || kind;
       if (!ringing) {
@@ -441,6 +553,7 @@
 
   async function accept() {
     hideRing();
+    stopRingTone();
     ringing = false;
     camEnabled = true;
     micEnabled = true;
@@ -478,6 +591,7 @@
   function decline() {
     send({ t: 'hangup' });
     hideRing();
+    stopRingTone();
     ringing = false;
     pending = null;
     clearRingTimeout();
@@ -486,6 +600,9 @@
   function end(notify) {
     if (notify) send({ t: 'hangup' });
     clearRingTimeout();
+    clearTimeout(hideTimer);
+    clearTimeout(restartTimer);
+    stopRingTone();
     stopTimer();
     stopVib();
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
@@ -506,7 +623,7 @@
     if (cam) { cam.classList.remove('off'); cam.innerHTML = CAM_ON; }
     var stage = $('call-stage');
     if (stage) {
-      stage.classList.remove('connected', 'swapped', 'local-cam-off');
+      stage.classList.remove('connected', 'swapped', 'local-cam-off', 'chrome-hidden', 'conn-weak', 'conn-fail');
     }
     resetPipPosition();
     hideStage();
@@ -563,11 +680,13 @@
     r.classList.remove('hidden');
     r.classList.add('ringing');
     startVib();
+    startRingTone(true);
   }
   function hideRing() {
     var r = $('ring-sheet');
     if (r) { r.classList.add('hidden'); r.classList.remove('ringing'); }
     stopVib();
+    stopRingTone();
   }
   function startVib() {
     stopVib();
@@ -585,7 +704,7 @@
   function showStage(txt) {
     var s = $('call-stage');
     if (!s) return;
-    s.classList.remove('hidden');
+    s.classList.remove('hidden', 'chrome-hidden');
     s.classList.toggle('video', kind === 'video');
     s.classList.toggle('audio-only', kind !== 'video');
     var cam = $('call-cam'), flip = $('call-flip');
