@@ -40,9 +40,14 @@ body{
 
 /* ---------- boot ---------- */
 #boot{gap:18px;background:var(--bg)}
-.brand-mark{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:44px;letter-spacing:.5px;
+.brand-mark{font-family:var(--font);font-weight:700;font-size:44px;letter-spacing:-.5px;
+  display:inline-flex;align-items:baseline;
   background:linear-gradient(180deg,#fff8e6,var(--gold) 55%,var(--gold-deep));
   -webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-mark .l,.logo .l{position:relative;display:inline-block;font-weight:600}
+.brand-mark .l::after,.logo .l::after{content:"";position:absolute;inset-inline-start:.02em;bottom:.09em;
+  width:.40em;height:.055em;border-radius:2px;background:var(--gold)}
+.logo .l::after{background:currentColor;opacity:.85}
 .loader{width:26px;height:26px;border-radius:50%;border:2px solid rgba(230,195,122,.22);border-top-color:var(--gold);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -101,7 +106,7 @@ body{
   padding:calc(10px + var(--safe-t)) 14px 10px;border-radius:0 0 20px 20px;border-top:0;z-index:5;
 }
 .topbar-main{display:flex;align-items:center;gap:10px;min-width:0}
-.topbar .logo{font-family:Georgia,serif;font-weight:700;font-size:21px;
+.topbar .logo{font-family:var(--font);font-weight:700;font-size:21px;letter-spacing:-.2px;
   background:linear-gradient(180deg,#fff8e6,var(--gold) 60%,var(--gold-deep));
   -webkit-background-clip:text;background-clip:text;color:transparent}
 .topbar-sub{font-size:12px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
