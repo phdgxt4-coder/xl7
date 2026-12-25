@@ -165,3 +165,21 @@
   position:absolute;inset:auto 0 0 0;font-size:11px;text-align:center;padding:7px 4px;
   background:linear-gradient(180deg,transparent,rgba(0,0,0,.42));font-weight:600;
 }
+
+/* ---------- media + download ---------- */
+.media-wrap{position:relative;display:block;margin:-2px 0 4px}
+.media-wrap img,.media-wrap video{margin:0;display:block;border-radius:14px}
+.file-row{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.file-row .file-chip{margin-bottom:0;flex:1;min-width:0}
+.dl-btn{
+  position:absolute;inset-block-end:8px;inset-inline-start:8px;
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  border:1px solid rgba(255,255,255,.35);color:#fff;
+  background:rgba(12,14,20,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 6px 16px -8px rgba(0,0,0,.8);transition:transform .12s,background .2s;
+}
+.dl-btn:active{transform:scale(.92)}
+.dl-btn.busy{background:conic-gradient(rgba(255,255,255,.95) var(--p,2%), rgba(255,255,255,.22) 0);color:#111}
+.dl-btn.done{background:rgba(87,217,163,.9);color:#062018;border-color:transparent}
+.file-row .dl-btn{position:static;width:36px;height:36px;flex:0 0 auto;background:rgba(127,127,127,.2);color:inherit;border-color:var(--head-border)}
+.file-row .dl-btn.busy{background:conic-gradient(currentColor var(--p,2%), rgba(127,127,127,.25) 0)}
