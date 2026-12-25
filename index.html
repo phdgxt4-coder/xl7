@@ -93,6 +93,9 @@
       <div class="topbar-sub" id="members-line">…</div>
     </div>
     <div class="topbar-actions">
+      <button id="btn-gallery" class="icon-btn" title="الصور والفيديوهات" aria-label="الصور والفيديوهات">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="M16.5 10.5l4.5-3v9l-4.5-3z"/></svg>
+      </button>
       <button id="btn-search" class="icon-btn" title="بحث" aria-label="بحث">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       </button>
@@ -176,6 +179,17 @@
   </div>
 </div>
 
+<!-- ============ GALLERY ============ -->
+<div id="gallery-sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner glass">
+    <div class="sheet-head">
+      <h2>الصور والفيديوهات</h2>
+      <button id="gallery-close" class="icon-btn" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="gallery-grid" class="gal-grid"></div>
+  </div>
+</div>
+
 <!-- ============ STICKERS ============ -->
 <div id="sticker-sheet" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-inner glass">
@@ -207,7 +221,7 @@
 <script src="js/supabase.js?v=4"></script>
 <script src="js/emoji.js?v=1"></script>
 <script src="js/themes.js?v=6"></script>
-<script src="js/msg.js?v=1"></script>
+<script src="js/msg.js?v=2"></script>
 <script src="js/app.js?v=7"></script>
 <script src="js/games.js?v=13"></script>
 </body>
