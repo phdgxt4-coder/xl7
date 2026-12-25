@@ -188,10 +188,10 @@
     var me = S.members.filter(function (m) { return m.seat === S.seat; })[0];
     if (me && me.name) S.name = me.name;
     renderMembers();
+    if (window.XL7Msg) XL7Msg.init(S);
     await loadWallpaper();
     await loadMessages();
     subscribeRealtime();
-    if (window.XL7Msg) XL7Msg.init(S);
     S.ready = true;
     show('chat');
     scrollBottom(true);
