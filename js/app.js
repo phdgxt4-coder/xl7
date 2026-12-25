@@ -591,7 +591,14 @@
   /* the theme must be on screen before the lock: cache it on this device */
   function cacheTheme(t) {
     try {
-      localStorage.setItem('xl7.theme.cache', JSON.stringify({ id: t.id || 'midnight', t: (t.id === 'photo' ? null : t) }));
+      var copy = t;
+      if (t.id === 'photo') {
+        /* keep the palette the photo gave us, drop the signed url that will expire */
+        copy = JSON.parse(JSON.stringify(t));
+        copy.wall = String(copy.wall || '').replace(/url\("[^"]*"\)/g, '').replace(/,\s*\)/g, ')');
+        copy.id = 'photo';
+      }
+      localStorage.setItem('xl7.theme.cache', JSON.stringify({ id: copy.id || 'midnight', t: copy }));
     } catch (e) { /* ignore */ }
   }
 
