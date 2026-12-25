@@ -257,6 +257,13 @@
     rect: 'border-radius:12px;width:60px;height:46px;'
   };
 
+  function strongDim(ink, dim) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(ink || ''));
+    if (!m) return dim;
+    var n = parseInt(m[1], 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',.86)';
+  }
+
   T.apply = function (t) {
     var chat = document.getElementById('chat');
     var box = document.getElementById('messages');
@@ -272,7 +279,8 @@
       '--comp-bg': t.compBg, '--comp-border': t.compBorder, '--comp-radius': t.compRadius,
       '--chip-bg': t.chipBg, '--chip-fg': t.chipFg,
       '--wall': t.wall, '--bubble-weight': String(t.weight || 500),
-      '--font-chat': t.font || 'inherit'
+      '--font-chat': t.font || 'inherit',
+      '--ink-dim2': strongDim(t.ink, t.inkDim)
     };
     for (var k in vars) if (vars.hasOwnProperty(k)) root.style.setProperty(k, vars[k]);
     chat.setAttribute('data-theme', t.id || 'photo');
