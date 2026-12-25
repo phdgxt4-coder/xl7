@@ -7,7 +7,8 @@
 <title>Xl7</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0b10'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23e6c37a' text-anchor='middle'%3EXl7%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=13">
+<link rel="stylesheet" href="css/theme.css?v=1">
 </head>
 <body>
 
@@ -84,6 +85,7 @@
 
 <!-- ============ CHAT ============ -->
 <section id="chat" class="screen hidden">
+  <div id="deco" class="deco" aria-hidden="true"></div>
   <header class="topbar glass">
     <div class="topbar-main">
       <div class="logo" dir="ltr">X<span class="l"><svg viewBox="0 0 12 34" aria-hidden="true"><path d="M4 2 V30 H11" fill="none" stroke="#e6c37a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>7</div>
@@ -119,15 +121,16 @@
 <div id="wall-sheet" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-inner glass">
     <div class="sheet-head">
-      <h2>خلفية الشات</h2>
+      <h2>شكل الشات</h2>
       <button id="wall-close" class="icon-btn" aria-label="إغلاق">✕</button>
     </div>
     <div class="wall-grid" id="wall-grid"></div>
+    <p class="sheet-note" id="theme-note">كل خلفية ليها فقاعاتها وزرار إرسالها وزخارفها.</p>
     <div class="sheet-row">
-      <button id="wall-upload" class="btn primary wide">من صور الموبايل</button>
+      <button id="wall-upload" class="btn primary wide">صورة من الاستوديو</button>
     </div>
-    <input id="wall-input" type="file" accept="image/*" capture="environment" hidden>
-    <button id="wall-reset" class="btn ghost wide">رجوع للخلفية الافتراضية</button>
+    <input id="wall-input" type="file" accept="image/*" hidden>
+    <button id="wall-reset" class="btn ghost wide">رجوع للشكل الافتراضي</button>
   </div>
 </div>
 
@@ -145,7 +148,8 @@
 </section>
 
 <script src="js/supabase.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/themes.js?v=1"></script>
+<script src="js/app.js?v=5"></script>
 <script src="js/games.js?v=13"></script>
 </body>
 </html>
