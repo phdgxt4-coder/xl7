@@ -220,6 +220,82 @@
     channel = null;
   }
 
+  function errText(code) {
+    const t = T();
+    const map = {
+      no_room: t.noRoom, full: t.roomFull, busy: t.netErr, not_host: t.hostOnly,
+      need_players: t.needPlayers, already_started: t.alreadyStarted, not_drawer: t.notDrawer,
+      bad_word: t.badWord, not_now: t.notNow, already_right: t.alreadyRight, drawer_cannot_guess: t.drawerCantGuess,
+      rate_limited: t.slowDown, no_word: t.noWord,
+    };
+    return map[code] || t.netErr;
+  }
+
+  function updateScores(list) {
+    if (!Array.isArray(list)) return;
+    const S = C().S;
+    for (const row of list) {
+      const p = S.players.find(x => x.username === row.username);
+      if (p) p.score = row.score;
+      S.scores[row.username] = row.score;
+    }
+    C().renderPlayers();
+  }
+
+  function renderLobby() {
+    const S = C().S, ui = C().ui(), t = T();
+    if (ui.code) ui.code.textContent = S.code || '';
+    if (ui.lobbyList) {
+      ui.lobbyList.replaceChildren(...(S.players || []).map(p => C().h('div', { class: 'dg-lobby-row' }, [
+        C().h('span', { class: 'dg-av', style: 'background:' + C().avatarFor(p.name || p.username), text: String(p.name || p.username).slice(0, 1) }),
+        C().h('span', { text: (p.name || p.username) + (p.mine ? ' (' + t.you + ')' : '') }),
+        C().h('span', {
+          class: 'dg-tag' + (p.username === S.host ? ' host' : p.ready ? '' : ' wait'),
+          text: p.username === S.host ? t.host : (p.ready ? t.ready : t.notReady),
+        }),
+      ])));
+    }
+    const mine = (S.players || []).find(p => p.mine);
+    const isHost = S.host === NET.me;
+    if (ui.ready) ui.ready.textContent = mine && mine.ready ? t.notReady : t.ready;
+    if (ui.start) {
+      ui.start.classList.toggle('hidden', !isHost);
+      ui.start.disabled = (S.players || []).length < 2;
+    }
+    if (ui.lobbyNote) ui.lobbyNote.textContent = isHost ? (S.players.length < 2 ? t.needPlayers : '') : t.waitingStart;
+  }
+
+  function showResults(list, rounds, history) {
+    const C0 = C(), ui = C0.ui(), t = T(), S = C0.S;
+    S.phase = 'over';
+    C0.setPhase('over');
+    C0.veil(null);
+    if (ui.resRows) {
+      ui.resRows.replaceChildren(...(list || []).map((r, i) => C0.h('div', { class: 'dg-result-row' + (r.username === NET.me && i === 0 ? ' win' : '') }, [
+        C0.h('span', { class: 'dg-place', text: String(i + 1) }),
+        C0.h('span', { text: (r.name || r.username) + (r.username === NET.me ? ' (' + t.you + ')' : '') }),
+        C0.h('span', { class: 'dg-pts', text: String(r.score) }),
+      ])));
+    }
+    // مين رسم إيه ومين عرفها، جولة جولة
+    if (ui.resRows && Array.isArray(history) && history.length) {
+      const box = C0.h('div', { class: 'dg-hist' }, [C0.h('h4', { text: t.history })]);
+      for (const h of history) {
+        box.appendChild(C0.h('div', { class: 'dg-hrow' }, [
+          C0.h('span', { text: String(h.round) }),
+          C0.h('b', { text: h.word || '' }),
+          C0.h('i', { text: t.drewIt + ': ' + (h.drawerName || h.drawer || '') }),
+          C0.h('i', { text: t.knewIt + ': ' + ((h.guessers || []).map(g => g.name || g.username).join('، ') || t.nobody) }),
+        ]));
+      }
+      ui.resRows.appendChild(box);
+    }
+    const first = (list || [])[0];
+    if (ui.resTitle) ui.resTitle.textContent = first && first.username === NET.me ? t.won : t.results;
+    if (ui.again) ui.again.classList.toggle('hidden', S.host !== NET.me);
+    if (ui.resNote) ui.resNote.textContent = rounds ? (t.round + ' ' + rounds + ' ' + t.of + ' ' + rounds) : '';
+  }
+
   function route(m) {
     const C0 = C(), S = C0.S, ui = C0.ui(), t = T();
     switch (m.type) {
