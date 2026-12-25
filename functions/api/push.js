@@ -1,7 +1,9 @@
 /* Xl7 — Cloudflare Pages Function: sends a Web Push to the other seat when a
-   message arrives. Needs these environment variables on the Pages project:
-     SUPABASE_URL, SUPABASE_SERVICE_KEY, VAPID_PUBLIC, VAPID_PRIVATE,
-     VAPID_SUBJECT (mailto:...), PUSH_TOKEN (shared secret with the DB webhook) */
+   message arrives. Configuration lives in Supabase (push_config); the only
+   things here are the public project URL and the public anon key. */
+
+const SUPABASE_URL = 'https://tmxvjezrydvuncpgeidg.supabase.co';
+const ANON = 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
 
 const enc = new TextEncoder();
 
@@ -89,13 +91,30 @@ function kindLabel(kind) {
   return ({ image: 'صورة', video: 'فيديو', voice: 'رسالة صوتية', sticker: 'ستيكر', file: 'ملف' })[kind] || 'رسالة جديدة';
 }
 
+async function dispatch(token) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/push_dispatch', {
+    method: 'POST',
+    headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_token: token })
+  });
+  if (!r.ok) return null;
+  const j = await r.json();
+  return j && j.ok ? j : null;
+}
+
+async function dropSub(endpoint) {
+  await fetch(SUPABASE_URL + '/rest/v1/rpc/push_drop', {
+    method: 'POST',
+    headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_endpoint: endpoint })
+  });
+}
+
 export async function onRequestPost(context) {
-  const { request, env } = context;
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || !env.VAPID_PUBLIC || !env.VAPID_PRIVATE) {
-    return new Response(JSON.stringify({ ok: false, error: 'not_configured' }), { status: 500, headers: { 'content-type': 'application/json' } });
-  }
-  if (env.PUSH_TOKEN && request.headers.get('x-xl7-token') !== env.PUSH_TOKEN) {
-    return new Response(JSON.stringify({ ok: false, error: 'forbidden' }), { status: 403, headers: { 'content-type': 'application/json' } });
+  const { request } = context;
+  const token = request.headers.get('x-xl7-token') || '';
+  if (!token) {
+    return new Response(JSON.stringify({ ok: false, error: 'no_token' }), { status: 403, headers: { 'content-type': 'application/json' } });
   }
   let hook = {};
   try { hook = await request.json(); } catch (e) { hook = {}; }
@@ -103,25 +122,19 @@ export async function onRequestPost(context) {
   if (!rec || !rec.seat) {
     return new Response(JSON.stringify({ ok: false, error: 'no_record' }), { status: 400, headers: { 'content-type': 'application/json' } });
   }
-  const body = rec.body && String(rec.body).trim() ? String(rec.body).slice(0, 140) : kindLabel(rec.kind);
-  const payload = {
-    title: (rec.author_name || 'Xl7'),
-    body: body,
-    tag: 'xl7-' + (rec.id || Date.now()),
-    url: '/'
-  };
-
-  const headers = {
-    apikey: env.SUPABASE_SERVICE_KEY,
-    Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY,
-    'content-type': 'application/json'
-  };
-  const url = env.SUPABASE_URL + '/rest/v1/push_subs?select=endpoint,p256dh,auth,seat&seat=neq.' + encodeURIComponent(rec.seat);
-  const res = await fetch(url, { headers: headers });
-  if (!res.ok) {
-    return new Response(JSON.stringify({ ok: false, error: 'subs_read_failed', status: res.status }), { status: 502, headers: { 'content-type': 'application/json' } });
+  const cfg = await dispatch(token);
+  if (!cfg) {
+    return new Response(JSON.stringify({ ok: false, error: 'bad_token' }), { status: 403, headers: { 'content-type': 'application/json' } });
   }
-  const subs = await res.json();
+  const vapid = cfg.vapid || {};
+  if (!vapid.public || !vapid.private) {
+    return new Response(JSON.stringify({ ok: false, error: 'no_vapid' }), { status: 500, headers: { 'content-type': 'application/json' } });
+  }
+  const env = { VAPID_PUBLIC: vapid.public, VAPID_PRIVATE: vapid.private, VAPID_SUBJECT: vapid.subject };
+  const body = rec.body && String(rec.body).trim() ? String(rec.body).slice(0, 140) : kindLabel(rec.kind);
+  const payload = { title: (rec.author_name || 'Xl7'), body: body, tag: 'xl7-' + (rec.id || Date.now()), url: '/' };
+
+  const subs = (cfg.subs || []).filter(function (s) { return s.seat !== rec.seat; });
   const results = [];
   for (const sub of subs) {
     try {
@@ -139,11 +152,7 @@ export async function onRequestPost(context) {
         body: encBody
       });
       results.push({ seat: sub.seat, status: r.status });
-      if (r.status === 404 || r.status === 410) {
-        await fetch(env.SUPABASE_URL + '/rest/v1/push_subs?endpoint=eq.' + encodeURIComponent(sub.endpoint), {
-          method: 'DELETE', headers: headers
-        });
-      }
+      if (r.status === 404 || r.status === 410) await dropSub(sub.endpoint);
     } catch (e) {
       results.push({ seat: sub.seat, error: String(e).slice(0, 120) });
     }
