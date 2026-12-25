@@ -104,7 +104,9 @@
 .bubble .meta{font-size:9.5px;opacity:.62;color:inherit;margin-top:3px;letter-spacing:.3px}
 .mine .bubble .meta{text-align:start}
 .file-chip{background:rgba(127,127,127,.16);border:1px solid var(--head-border);color:inherit}
-.file-chip .fc-size{color:inherit;opacity:.65}
+.file-chip .fc-size{color:inherit;opacity:.65;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.file-chip .fc-name{max-width:170px}
+.file-chip{flex-direction:row-reverse;justify-content:flex-end}
 .bubble img,.bubble video{border-radius:14px}
 .empty{color:var(--ink-dim)}
 .typing{
