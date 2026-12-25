@@ -263,14 +263,24 @@
       '<div class="game-head"><div class="gh-title">ارسم وخمّن</div><div class="gh-score" id="dg-score"></div></div>' +
       '<div class="gh-turn" id="dg-turn"></div>' +
       '<div class="dg-mask" id="dg-mask"></div>' +
-      '<div class="dg-canvas-box"><canvas id="dg-canvas" width="640" height="640"></canvas></div>' +
+      '<div class="dg-canvas-box"><canvas id="dg-canvas" width="640" height="640"></canvas>' +
+        '<div class="dg-tools">' +
+          '<button class="dg-sw on" data-c="#f6e0ab" style="--c:#f6e0ab"></button>' +
+          '<button class="dg-sw" data-c="#ffffff" style="--c:#ffffff"></button>' +
+          '<button class="dg-sw" data-c="#e8798a" style="--c:#e8798a"></button>' +
+          '<button class="dg-sw" data-c="#6fd0a8" style="--c:#6fd0a8"></button>' +
+          '<button class="dg-tool" id="dg-undo" aria-label="تراجع">↶</button>' +
+          '<button class="dg-tool" id="dg-clear" aria-label="مسح">مسح</button>' +
+        '</div></div>' +
       '<div class="dg-guess" id="dg-guess"><input id="dg-input" type="text" maxlength="40" placeholder="اكتب تخمينك…" autocomplete="off"><button class="btn primary" id="dg-send">خمّن</button></div>' +
       '<div class="dg-list" id="dg-list"></div>' +
       '<button class="btn ghost wide" id="dg-next">ابدأ جولة</button>' +
       '</div>';
     var cv = $('dg-canvas');
     var ctx = cv.getContext('2d');
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#f6e0ab';
+    var curColor = '#f6e0ab';
+    DG.strokes = [];
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = curColor;
     function pos(e) {
       var r = cv.getBoundingClientRect();
       var t = e.touches ? e.touches[0] : e;
@@ -286,12 +296,13 @@
       if (!DG.drawing) return;
       e.preventDefault();
       var p = pos(e);
-      seg(DG.last, p);
-      sendStroke([DG.last, p]);
+      seg(DG.last, p, curColor);
+      sendStroke([DG.last, p], curColor);
       DG.last = p;
     }
     function end() { DG.drawing = false; DG.last = null; }
-    function seg(a, b) {
+    function seg(a, b, color) {
+      ctx.strokeStyle = color || '#f6e0ab';
       ctx.beginPath();
       ctx.moveTo(a.x * cv.width, a.y * cv.height);
       ctx.lineTo(b.x * cv.width, b.y * cv.height);
@@ -303,17 +314,54 @@
     cv.addEventListener('pointerleave', end);
     DG.ctx = ctx; DG.cv = cv;
     DG.seg = seg;
-    DG.sendStroke = function (points) {
+    DG.sendStroke = function (points, color) {
+      DG.strokes.push({ color: color || '#f6e0ab', pts: points });
       if (!DG.ch) return;
-      try { DG.ch.send({ type: 'broadcast', event: 'stroke', payload: { pts: points } }); } catch (e) {}
+      try { DG.ch.send({ type: 'broadcast', event: 'stroke', payload: { pts: points, color: color || '#f6e0ab' } }); } catch (e) {}
+    };
+    DG.replay = function () {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      DG.strokes.forEach(function (st) { if (st && st.pts) seg(st.pts[0], st.pts[1], st.color); });
+    };
+    DG.pushRemote = function (payload) {
+      if (!payload || !payload.pts) return;
+      DG.strokes.push({ color: payload.color || '#f6e0ab', pts: payload.pts });
+    };
+    DG.syncRedraw = function () {
+      if (!DG.ch) return;
+      try { DG.ch.send({ type: 'broadcast', event: 'redraw', payload: { strokes: DG.strokes } }); } catch (e) {}
     };
     if (!DG.ch) {
       DG.ch = sb().channel('xl7-draw', { config: { broadcast: { self: false } } });
       DG.ch.on('broadcast', { event: 'stroke' }, function (p) {
         if (!p.payload || !p.payload.pts) return;
-        seg(p.payload.pts[0], p.payload.pts[1]);
+        seg(p.payload.pts[0], p.payload.pts[1], p.payload.color);
+        DG.pushRemote(p.payload);
+      }).on('broadcast', { event: 'redraw' }, function (p) {
+        if (!p.payload || !p.payload.strokes) return;
+        DG.strokes = p.payload.strokes;
+        DG.replay();
       }).subscribe();
     }
+    [].forEach.call(document.querySelectorAll('.dg-sw'), function (b) {
+      b.addEventListener('click', function () {
+        curColor = b.getAttribute('data-c');
+        [].forEach.call(document.querySelectorAll('.dg-sw'), function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+    });
+    $('dg-undo').addEventListener('click', function () {
+      if (!DG.strokes.length) return;
+      DG.strokes.pop();
+      DG.replay();
+      DG.syncRedraw();
+    });
+    $('dg-clear').addEventListener('click', function () {
+      if (!DG.strokes.length) return;
+      DG.strokes = [];
+      DG.replay();
+      DG.syncRedraw();
+    });
     $('dg-send').addEventListener('click', dgGuess);
     $('dg-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') dgGuess(); });
     $('dg-next').addEventListener('click', async function () {
@@ -327,7 +375,9 @@
 
   function clearCanvas() {
     if (!DG.ctx || !DG.cv) return;
+    DG.strokes = [];
     DG.ctx.clearRect(0, 0, DG.cv.width, DG.cv.height);
+    if (DG.syncRedraw) DG.syncRedraw();
   }
 
   async function dgGuess() {
