@@ -31,8 +31,23 @@
     { id: 'rps', name: 'حجرة ورقة مقص', emoji: '✊', tag: 'أول ٣ نقط' }
   ];
 
+  async function refreshMembers() {
+    try {
+      var m = await sb().rpc('members');
+      if (Array.isArray(m.data)) {
+        window.XL7.members = m.data;
+        var names = m.data.map(function (x) { return x.name; }).filter(Boolean);
+        var g = document.getElementById('games-with');
+        if (g) g.textContent = names.length === 2 ? 'العبوا مع بعض' : 'مستني التاني يسجل';
+        var ml = document.getElementById('members-line');
+        if (ml) ml.textContent = names.join(' · ');
+      }
+    } catch (e) {}
+  }
+
   function openHub() {
     G.current = null;
+    refreshMembers();
     $('game-stage').classList.add('hidden');
     $('games-hub').classList.remove('hidden');
     var hub = $('games-hub');
