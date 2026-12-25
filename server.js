@@ -1,0 +1,73 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { onRequestPost as pushHandler } from './functions/api/push.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = '0.0.0.0';
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '1mb' }));
+
+// Port of the Cloudflare Pages Function at /functions/api/push.js
+app.post('/api/push', async (req, res) => {
+  try {
+    const headers = new Headers({ 'content-type': 'application/json' });
+    const token = req.get('x-xl7-token');
+    if (token) headers.set('x-xl7-token', token);
+
+    const request = new Request(`http://${req.headers.host || `localhost:${PORT}`}${req.originalUrl}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(req.body ?? {})
+    });
+
+    const response = await pushHandler({ request });
+    const text = await response.text();
+    res.status(response.status)
+      .setHeader('Content-Type', response.headers.get('content-type') || 'application/json')
+      .send(text);
+  } catch (err) {
+    console.error('[api/push]', err);
+    res.status(500).json({ ok: false, error: 'push_failed' });
+  }
+});
+
+// Block direct static access to server-only files, SQL scripts, and dotfiles
+const BLOCKED_PREFIXES = ['/functions', '/sql', '/node_modules', '/.'];
+const BLOCKED_FILES = new Set(['/server.js', '/package.json', '/package-lock.json', '/README.md']);
+
+app.use((req, res, next) => {
+  const p = req.path || '';
+  if (BLOCKED_FILES.has(p) || BLOCKED_PREFIXES.some((prefix) => p.startsWith(prefix))) {
+    return res.status(404).end();
+  }
+  next();
+});
+
+app.use(express.static(__dirname, {
+  extensions: ['html'],
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.webmanifest')) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    } else if (filePath.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
+
+// SPA fallback for unmatched non-API GET routes
+app.get('/{*splat}', (req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ ok: false, error: 'not_found' });
+  }
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.listen(PORT, HOST, () => {
+  console.log(`Xl7 running on http://${HOST}:${PORT}`);
+});

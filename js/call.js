@@ -49,6 +49,10 @@
     var acc = $('ring-accept'), dec = $('ring-decline');
     if (acc) acc.addEventListener('click', function () { accept(); });
     if (dec) dec.addEventListener('click', function () { decline(); });
+    var MIC_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg>';
+    var MIC_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a3 3 0 00-3 3v5"/><path d="M15 9.3V6a3 3 0 00-3-3"/><path d="M5.5 11.5a6.5 6.5 0 0011.2 4.5M12 18v3"/><path d="M3 3l18 18"/></svg>';
+    var CAM_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg>';
+    var CAM_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 6H12.5a3 3 0 013 3v2.5"/><path d="M2.5 8.5v6.5a3 3 0 003 3h7"/><path d="M15.5 11l6-3.5v9l-3.2-1.9"/><path d="M3 3l18 18"/></svg>';
     var mute = $('call-mute');
     if (mute) mute.addEventListener('click', function () {
       if (!local) return;
@@ -56,6 +60,7 @@
       if (!t) return;
       t.enabled = !t.enabled;
       mute.classList.toggle('off', !t.enabled);
+      mute.innerHTML = t.enabled ? MIC_ON : MIC_OFF;
       mute.setAttribute('aria-label', t.enabled ? 'كتم' : 'إلغاء الكتم');
     });
     var cam = $('call-cam');
@@ -65,6 +70,7 @@
       tracks.forEach(function (t) { t.enabled = !t.enabled; });
       var on = tracks.length && tracks[0].enabled;
       cam.classList.toggle('off', !on);
+      cam.innerHTML = on ? CAM_ON : CAM_OFF;
       cam.setAttribute('aria-label', on ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا');
     });
     var flip = $('call-flip');
@@ -335,8 +341,14 @@
     outbound = false;
     facing = 'user';
     var mute = $('call-mute'), cam = $('call-cam');
-    if (mute) mute.classList.remove('off');
-    if (cam) cam.classList.remove('off');
+    if (mute) {
+      mute.classList.remove('off');
+      mute.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg>';
+    }
+    if (cam) {
+      cam.classList.remove('off');
+      cam.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg>';
+    }
     var stage = $('call-stage');
     if (stage) { stage.classList.remove('connected'); stage.classList.remove('swapped'); }
     hideStage();

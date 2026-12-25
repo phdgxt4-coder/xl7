@@ -14,13 +14,13 @@
 <title>Xl7</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0b10'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23e6c37a' text-anchor='middle'%3EXl7%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=77">
-<link rel="stylesheet" href="css/theme.css?v=77">
-<link rel="stylesheet" href="css/msg.css?v=77">
-<link rel="stylesheet" href="css/theme-polish.css?v=77">
-<link rel="stylesheet" href="css/instant.css?v=77">
-<link rel="stylesheet" href="css/polish.css?v=77">
-<link rel="stylesheet" href="css/screens.css?v=77">
+<link rel="stylesheet" href="css/app.css?v=78">
+<link rel="stylesheet" href="css/theme.css?v=78">
+<link rel="stylesheet" href="css/msg.css?v=78">
+<link rel="stylesheet" href="css/theme-polish.css?v=78">
+<link rel="stylesheet" href="css/instant.css?v=78">
+<link rel="stylesheet" href="css/polish.css?v=78">
+<link rel="stylesheet" href="css/screens.css?v=78">
 </head>
 <body>
 <div id="glow" aria-hidden="true"></div>
@@ -39,7 +39,7 @@
       <label class="field"><span class="field-label">كلمة السر</span>
         <input id="pass-input" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="••••••••">
       </label>
-      <button id="pass-btn" class="btn primary wide">دخول</button>
+      <button id="pass-btn" class="btn primary wide" type="button">دخول</button>
       <p id="gate-error" class="msg-error" role="alert"></p>
     </div>
     <div id="gate-step-register" class="hidden">
@@ -47,21 +47,21 @@
       <label class="field"><span class="field-label">اسمك</span><input id="reg-name" type="text" maxlength="24" autocomplete="off" placeholder="الاسم"></label>
       <label class="field"><span class="field-label">كود سري (٦ أرقام أو حروف)</span><input id="reg-code" type="password" inputmode="numeric" maxlength="32" autocomplete="off" placeholder="••••••"></label>
       <label class="field"><span class="field-label">تأكيد الكود</span><input id="reg-code2" type="password" inputmode="numeric" maxlength="32" autocomplete="off" placeholder="••••••"></label>
-      <button id="reg-btn" class="btn primary wide">احجز مقعدي</button>
-      <button id="reg-switch" class="btn ghost wide">عندي مقعد بالفعل على جهاز تاني</button>
+      <button id="reg-btn" class="btn primary wide" type="button">احجز مقعدي</button>
+      <button id="reg-switch" class="btn ghost wide" type="button">عندي مقعد بالفعل على جهاز تاني</button>
       <p id="reg-error" class="msg-error" role="alert"></p>
     </div>
     <div id="gate-step-reclaim" class="hidden">
       <p class="gate-note">اكتب نفس الاسم والكود اللي سجلت بيهم قبل كده.</p>
       <label class="field"><span class="field-label">اسمك</span><input id="rc-name" type="text" maxlength="24" autocomplete="off" placeholder="الاسم"></label>
       <label class="field"><span class="field-label">الكود السري</span><input id="rc-code" type="password" inputmode="numeric" maxlength="32" autocomplete="off" placeholder="••••••"></label>
-      <button id="rc-btn" class="btn primary wide">ادخل</button>
-      <button id="rc-switch" class="btn ghost wide">رجوع</button>
+      <button id="rc-btn" class="btn primary wide" type="button">ادخل</button>
+      <button id="rc-switch" class="btn ghost wide" type="button">رجوع</button>
       <p id="rc-error" class="msg-error" role="alert"></p>
     </div>
     <div id="gate-step-locked" class="hidden">
       <p class="gate-locked">المكانين اتملوا والموقع قفل.<br>مفيش دخول لحد تاني.</p>
-      <button id="locked-retry" class="btn ghost wide">لو انت من الاتنين، ادخل بكودك</button>
+      <button id="locked-retry" class="btn ghost wide" type="button">لو انت من الاتنين، ادخل بكودك</button>
     </div>
     <div class="gate-credit"><span>من صنع</span><span class="mora">𝓜𝓞𝓡𝓐</span></div>
   </div>
@@ -74,34 +74,60 @@
       <div class="topbar-sub" id="members-line">…</div>
     </div>
     <div class="topbar-actions">
-      <button id="btn-search" class="icon-btn" title="بحث" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-      <button id="btn-call" class="icon-btn" title="مكالمة" aria-label="مكالمة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></button>
-      <button id="btn-more" class="icon-btn" title="المزيد" aria-label="المزيد"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+      <button id="btn-search" class="icon-btn" type="button" title="بحث" aria-label="بحث"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+      <button id="btn-call" class="icon-btn" type="button" title="مكالمة" aria-label="مكالمة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></button>
+      <button id="btn-more" class="icon-btn" type="button" title="المزيد" aria-label="المزيد"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
     </div>
   </header>
   <div id="pin-bar" class="pin-bar hidden"></div>
   <main id="messages" class="messages"></main>
-  <button id="jump-btn" class="jump-btn hidden" aria-label="آخر الرسائل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14m0 0l-6-6m6 6l6-6"/></svg></button>
+  <button id="jump-btn" class="jump-btn hidden" type="button" aria-label="آخر الرسائل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0l-6-6m6 6l6-6"/></svg></button>
   <div id="typing" class="typing hidden"></div>
-  <div id="push-bar" class="push-bar hidden"><span>فعّل الإشعارات عشان تعرف لما رسالة توصلك والموقع مقفول</span><div class="push-row"><button id="push-yes" class="btn primary">فعّل</button><button id="push-no" class="btn ghost">بعدين</button></div></div>
+  <div id="push-bar" class="push-bar hidden"><span>فعّل الإشعارات عشان تعرف لما رسالة توصلك والموقع مقفول</span><div class="push-row"><button id="push-yes" class="btn primary" type="button">فعّل</button><button id="push-no" class="btn ghost" type="button">بعدين</button></div></div>
   <div id="reply-bar" class="reply-bar hidden"></div>
-  <div id="rec-bar" class="rec-bar hidden"><button id="rec-cancel" class="rec-x" aria-label="إلغاء">✕</button><span class="rec-dot"></span><div id="rec-wave" class="rec-wave"></div><span id="rec-time" class="rec-time">0:00</span><button id="rec-stop" class="rec-send" aria-label="إرسال">إرسال</button></div>
+  <div id="rec-bar" class="rec-bar hidden"><button id="rec-cancel" class="rec-x" type="button" aria-label="إلغاء">✕</button><span class="rec-dot"></span><div id="rec-wave" class="rec-wave"></div><span id="rec-time" class="rec-time">0:00</span><button id="rec-stop" class="rec-send" type="button" aria-label="إرسال">إرسال</button></div>
   <footer class="composer glass">
-    <button id="btn-attach" class="icon-btn" aria-label="إرفاق"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button id="btn-voice" class="icon-btn" aria-label="رسالة صوتية"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></button>
-    <button id="btn-sticker" class="icon-btn" aria-label="ستيكرز"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 10-9 9 9 9 0 009-9z"/><path d="M21 12h-5a4 4 0 00-4 4v5"/></svg></button>
+    <button id="btn-attach" class="icon-btn" type="button" aria-label="إرفاق"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="btn-voice" class="icon-btn" type="button" aria-label="رسالة صوتية"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></button>
+    <button id="btn-sticker" class="icon-btn" type="button" aria-label="ستيكرز" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 10-9 9 9 9 0 009-9z"/><path d="M21 12h-5a4 4 0 00-4 4v5"/></svg></button>
     <input id="file-input" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.apk" hidden>
-    <textarea id="msg-input" rows="1" placeholder="اكتب رسالة…" autocomplete="off"></textarea>
-    <button id="btn-send" class="send-btn" aria-label="إرسال"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3.4 20.4l17.4-8.4a.6.6 0 000-1.1L3.4 2.6c-.5-.2-1 .2-.9.7l1.5 6.3c.1.4.4.6.8.7l8.6 1.6-8.6 1.6c-.4 0-.7.3-.8.7l-1.5 6.3c-.1.5.4.9.9.7z"/></svg></button>
+    <textarea id="msg-input" rows="1" enterkeyhint="send" placeholder="اكتب رسالة…" autocomplete="off"></textarea>
+    <button id="btn-send" class="send-btn" type="button" aria-label="إرسال"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M3.4 20.4l17.4-8.4a.6.6 0 000-1.1L3.4 2.6c-.5-.2-1 .2-.9.7l1.5 6.3c.1.4.4.6.8.7l8.6 1.6-8.6 1.6c-.4 0-.7.3-.8.7l-1.5 6.3c-.1.5.4.9.9.7z"/></svg></button>
   </footer>
-  <div id="sticker-sheet" class="pick-sheet hidden" role="dialog" aria-label="الستيكرز"><div class="pick-head"><span class="sheet-title">ستيكرز</span><button id="sticker-close" class="icon-btn" aria-label="إغلاق">✕</button></div><div class="pick-body" id="sticker-body"></div></div>
+  <div id="sticker-sheet" class="pick-sheet hidden" role="dialog" aria-label="الستيكرز"><div class="pick-head"><span class="sheet-title">ستيكرز</span><button id="sticker-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div><div class="pick-body" id="sticker-body"></div></div>
   <div id="upload-bar" class="upload-bar hidden"><div class="upload-fill" id="upload-fill"></div><span id="upload-label">جارٍ الرفع…</span></div>
 </section>
-<div id="wall-sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-inner glass compact"><div class="sheet-head"><h2>شكل الشات</h2><button id="wall-close" class="icon-btn" aria-label="إغلاق">✕</button></div><div class="wall-strip" id="wall-grid"></div><div class="strip-label">خلفياتي</div><div class="wall-strip" id="my-walls"></div><div class="sheet-row"><button id="wall-upload" class="btn primary wide">صورة من الاستوديو</button></div><input id="wall-input" type="file" accept="image/*" hidden><button id="wall-reset" class="btn ghost wide">رجوع للافتراضي</button></div></div>
-<div id="search-sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-inner glass search-inner"><div class="sheet-head"><h2>بحث</h2><button id="search-close" class="icon-btn" aria-label="إغلاق">✕</button></div><input id="search-input" class="search-input" type="search" placeholder="دوّر على كلمة…" autocomplete="off"><div id="search-results" class="search-results"></div></div></div>
+<div id="wall-sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner glass compact">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2>شكل الشات</h2><button id="wall-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div>
+    <div class="theme-tabs" id="theme-tabs" role="tablist" aria-label="تصفية التصميمات">
+      <button class="theme-tab active" type="button" data-filter="all">الكل</button>
+      <button class="theme-tab" type="button" data-filter="glass">زجاجي</button>
+      <button class="theme-tab" type="button" data-filter="classic">كلاسيك</button>
+      <button class="theme-tab" type="button" data-filter="dark">داكن</button>
+      <button class="theme-tab" type="button" data-filter="light">فاتح</button>
+    </div>
+    <div class="wall-strip" id="wall-grid"></div>
+    <div class="strip-label">خلفياتي</div>
+    <div class="wall-strip" id="my-walls"></div>
+    <div class="sheet-row"><button id="wall-upload" class="btn primary wide" type="button">صورة من الاستوديو</button></div>
+    <input id="wall-input" type="file" accept="image/*" hidden>
+    <button id="wall-reset" class="btn ghost wide" type="button">رجوع للافتراضي</button>
+  </div>
+</div>
+<div id="search-sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner glass search-inner">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2>بحث</h2><button id="search-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div>
+    <input id="search-input" class="search-input" type="search" placeholder="دوّر على كلمة…" autocomplete="off">
+    <div id="search-results" class="search-results"></div>
+  </div>
+</div>
 <div id="call-choose" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-inner glass call-choose-inner">
-    <div class="sheet-head"><h2>مكالمة</h2><button id="choose-close" class="icon-btn" aria-label="إغلاق">✕</button></div>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2>مكالمة</h2><button id="choose-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div>
     <div class="call-choose-row">
       <button id="choose-audio" class="choose-card" type="button">
         <span class="choose-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></span>
@@ -125,10 +151,10 @@
     <span id="call-note" class="call-note"></span>
   </div>
   <div class="call-actions">
-    <button id="call-mute" class="call-btn" aria-label="كتم" title="كتم"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></button>
-    <button id="call-cam" class="call-btn hidden" aria-label="الكاميرا" title="الكاميرا"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg></button>
-    <button id="call-flip" class="call-btn hidden" aria-label="قلب الكاميرا" title="قلب الكاميرا"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4l3 3-3 3"/><path d="M19 7H9a5 5 0 000 10h1"/><path d="M8 20l-3-3 3-3"/><path d="M5 17h10a5 5 0 000-10h-1"/></svg></button>
-    <button id="call-hang" class="call-btn hang" aria-label="إنهاء" title="إنهاء"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z" transform="rotate(135 12 12)"/></svg></button>
+    <button id="call-mute" class="call-btn" type="button" aria-label="كتم" title="كتم"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg></button>
+    <button id="call-cam" class="call-btn hidden" type="button" aria-label="الكاميرا" title="الكاميرا"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg></button>
+    <button id="call-flip" class="call-btn hidden" type="button" aria-label="قلب الكاميرا" title="قلب الكاميرا"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4l3 3-3 3"/><path d="M19 7H9a5 5 0 000 10h1"/><path d="M8 20l-3-3 3-3"/><path d="M5 17h10a5 5 0 000-10h-1"/></svg></button>
+    <button id="call-hang" class="call-btn hang" type="button" aria-label="إنهاء" title="إنهاء"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z" transform="rotate(135 12 12)"/></svg></button>
   </div>
 </div>
 <div id="ring-sheet" class="ring-sheet hidden">
@@ -137,39 +163,56 @@
     <p id="ring-kind">مكالمة</p>
     <p id="ring-from" class="ring-from"></p>
     <div class="ring-row">
-      <button id="ring-decline" class="call-btn hang" aria-label="رفض"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-      <button id="ring-accept" class="call-btn ok" aria-label="قبول"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></button>
+      <button id="ring-decline" class="call-btn hang" type="button" aria-label="رفض"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      <button id="ring-accept" class="call-btn ok" type="button" aria-label="قبول"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg></button>
     </div>
   </div>
 </div>
 <div id="call-toast" class="call-toast hidden"></div>
 <div id="more-sheet" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-inner glass more-inner">
-    <div class="sheet-head"><h2>المزيد</h2><button id="more-close" class="icon-btn" aria-label="إغلاق">✕</button></div>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2>المزيد</h2><button id="more-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div>
     <div class="more-grid">
-      <button id="btn-gallery" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="M16.5 10.5l4.5-3v9l-4.5-3z"/></svg></span><span class="more-label">الصور والفيديوهات</span></button>
-      <button id="btn-wall" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></span><span class="more-label">شكل الشات</span></button>
-      <button id="btn-more-sticker" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a9 9 0 10-9 9 9 9 0 009-9z"/><path d="M21 12h-5a4 4 0 00-4 4v5"/></svg></span><span class="more-label">ستيكرز</span></button>
-      <button id="btn-games" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="7" width="19" height="10" rx="4"/><path d="M7 10.5v3M5.5 12h3M15.5 11.2h.01M18 13.4h.01"/></svg></span><span class="more-label">الألعاب</span></button>
+      <button id="btn-gallery" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="M16.5 10.5l4.5-3v9l-4.5-3z"/></svg></span><span class="more-label">الصور والفيديوهات</span></button>
+      <button id="btn-wall" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg></span><span class="more-label">شكل الشات</span></button>
+      <button id="btn-more-sticker" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 10-9 9 9 9 0 009-9z"/><path d="M21 12h-5a4 4 0 00-4 4v5"/></svg></span><span class="more-label">ستيكرز</span></button>
+      <button id="btn-games" class="more-tile" type="button"><span class="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="7" width="19" height="10" rx="4"/><path d="M7 10.5v3M5.5 12h3M15.5 11.2h.01M18 13.4h.01"/></svg></span><span class="more-label">الألعاب</span></button>
     </div>
   </div>
 </div>
-<div id="gallery-sheet" class="sheet hidden" role="dialog" aria-modal="true"><div class="sheet-inner glass"><div class="sheet-head"><h2>الصور والفيديوهات</h2><button id="gallery-close" class="icon-btn" aria-label="إغلاق">✕</button></div><div id="gallery-grid" class="gal-grid"></div></div></div>
+<div id="gallery-sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-inner glass">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2>الصور والفيديوهات</h2><button id="gallery-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div>
+    <div id="gallery-grid" class="gal-grid"></div>
+  </div>
+</div>
+<div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="عرض الميديا">
+  <div class="lb-top">
+    <button id="lb-close" class="lb-btn" type="button" aria-label="إغلاق">✕</button>
+    <div class="lb-actions">
+      <a id="lb-open" class="lb-btn" href="#" target="_blank" rel="noopener noreferrer">فتح</a>
+      <button id="lb-dl" class="lb-btn" type="button">تحميل</button>
+    </div>
+  </div>
+  <div id="lb-stage" class="lb-stage"></div>
+</div>
 <section id="games" class="screen hidden">
   <div id="games-deco" class="deco" aria-hidden="true"></div>
-  <header class="topbar glass"><div class="topbar-main"><button id="games-back" class="icon-btn" aria-label="رجوع">→</button><div class="logo">الألعاب</div></div><div class="topbar-sub" id="games-with">…</div></header>
+  <header class="topbar glass"><div class="topbar-main"><button id="games-back" class="icon-btn" type="button" aria-label="رجوع">→</button><div class="logo">الألعاب</div></div><div class="topbar-sub" id="games-with">…</div></header>
   <main id="games-hub" class="games-hub"></main>
   <div id="game-stage" class="game-stage hidden"></div>
 </section>
-<script src="js/supabase.js?v=77"></script>
-<script src="js/themes.js?v=77"></script>
-<script src="js/push.js?v=77"></script>
-<script src="js/progress.js?v=77"></script>
-<script src="js/call.js?v=77"></script>
-<script src="js/msg.js?v=77"></script>
-<script src="js/app.js?v=77"></script>
-<script src="js/instant-send.js?v=77"></script>
-<script src="js/games.js?v=77"></script>
+<script src="js/supabase.js?v=78"></script>
+<script src="js/themes.js?v=78"></script>
+<script src="js/push.js?v=78"></script>
+<script src="js/progress.js?v=78"></script>
+<script src="js/call.js?v=78"></script>
+<script src="js/msg.js?v=78"></script>
+<script src="js/app.js?v=78"></script>
+<script src="js/instant-send.js?v=78"></script>
+<script src="js/games.js?v=78"></script>
 <script>
 (function(){
   function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
@@ -204,4 +247,3 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-

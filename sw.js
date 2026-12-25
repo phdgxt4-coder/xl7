@@ -1,17 +1,24 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v77';
+var CACHE = 'xl7-shell-v78';
 var PRECACHE = [
   './',
   './index.html',
-  './css/app.css?v=77',
-  './css/theme.css?v=77',
-  './css/theme-polish.css?v=77',
-  './css/instant.css?v=77',
-  './css/msg.css?v=77',
-  './js/call.js?v=77',
-  './js/app.js?v=77',
-  './js/themes.js?v=77',
-  './js/msg.js?v=77',
+  './css/app.css?v=78',
+  './css/theme.css?v=78',
+  './css/msg.css?v=78',
+  './css/theme-polish.css?v=78',
+  './css/instant.css?v=78',
+  './css/polish.css?v=78',
+  './css/screens.css?v=78',
+  './js/supabase.js?v=78',
+  './js/themes.js?v=78',
+  './js/push.js?v=78',
+  './js/progress.js?v=78',
+  './js/call.js?v=78',
+  './js/msg.js?v=78',
+  './js/app.js?v=78',
+  './js/instant-send.js?v=78',
+  './js/games.js?v=78',
   './manifest.webmanifest'
 ];
 
@@ -34,6 +41,7 @@ self.addEventListener('fetch', function (event) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/' || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(req).then(function (res) {
@@ -65,8 +73,6 @@ self.addEventListener('push', function (event) {
   var body = data.body || 'رسالة جديدة';
   event.waitUntil(self.registration.showNotification(title, {
     body: body,
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
     dir: 'rtl',
     lang: 'ar',
     tag: data.tag || 'xl7-msg',
@@ -85,4 +91,3 @@ self.addEventListener('notificationclick', function (event) {
     return self.clients.openWindow(url);
   }));
 });
-

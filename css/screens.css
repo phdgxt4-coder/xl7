@@ -1,72 +1,146 @@
-/* Xl7 — the theme reaches every screen.
-   One token set (set by js/themes.js) drives the lock screen, the chat, the
-   sheets, the gallery, the sticker picker, the settings grid and the games.
-   Each screen keeps its own layout and gets its own treatment of the theme. */
+/* Xl7 — the theme reaches every screen cleanly.
+   One token set (set by js/themes.js) drives the lock screen, chat, sheets,
+   gallery, sticker picker, theme picker, dialogs, and games. */
 
-/* ---------------- lock screen: a card floating in the world ---------------- */
+/* ---------------- lock screen: glass card floating in the world ---------------- */
 #gate{
   overflow:hidden;isolation:isolate;
   background-color:var(--bg);
   background-image:var(--wall);
   background-size:cover;background-position:center;background-repeat:no-repeat;
 }
-#gate .deco{z-index:0;opacity:.7}
+#gate .deco{z-index:0;opacity:.78}
 #gate::after{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(0,0,0,.06) 0%,rgba(0,0,0,.22) 60%,rgba(0,0,0,.4) 100%);
+  background:radial-gradient(80% 60% at 50% 45%,transparent 0%,rgba(0,0,0,.18) 100%);
 }
 #gate .gate-card{
   position:relative;z-index:2;overflow:hidden;
-  background:var(--comp-bg);border:1px solid var(--head-border);border-radius:28px;
+  background:var(--comp-bg);
+  border:var(--comp-border,1px solid var(--head-border));
+  border-radius:28px;
   color:var(--ink);
-  -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
-  box-shadow:0 34px 80px -44px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07);
+  -webkit-backdrop-filter:blur(var(--glass-blur,26px)) saturate(var(--glass-sat,160%));
+  backdrop-filter:blur(var(--glass-blur,26px)) saturate(var(--glass-sat,160%));
+  box-shadow:0 32px 72px -38px rgba(0,0,0,.62),inset 0 1px 0 var(--glass-sheen,transparent);
 }
 #gate .gate-card::before{
-  content:"";position:absolute;inset-inline:0;top:0;height:3px;background:var(--send-bg);opacity:.95;
+  content:"";position:absolute;inset-inline:0;top:0;height:2px;background:var(--send-bg);opacity:.9;
 }
 #gate .brand-mark{color:var(--logo)}
 #gate .brand-mark .l svg path{stroke:var(--logo)}
 #gate .gate-sub{color:var(--ink-dim2)}
 #gate .gate-note,#gate .gate-locked{color:var(--ink)}
 #gate .field-label{color:var(--ink-dim2)}
-#gate .field input{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+#gate .field input{background:var(--input-bg,var(--chip-bg));border:1px solid var(--head-border);color:var(--ink)}
 #gate .field input::placeholder{color:var(--ink-dim)}
-#gate .field input:focus{border-color:var(--logo);box-shadow:0 0 0 3px rgba(127,127,127,.18);background:var(--chip-bg)}
+#gate .field input:focus{border-color:var(--logo);box-shadow:0 0 0 3px var(--chip-bg);background:var(--chip-bg)}
 #gate .btn.primary{background:var(--send-bg);color:var(--send-fg);box-shadow:var(--send-shadow)}
 #gate .btn.ghost{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
 #gate .msg-error{color:var(--err-fg)}
 #gate .gate-credit{color:var(--ink-dim2)}
 #gate .gate-credit .mora{color:var(--logo)}
 
-/* ---------------- every sheet ---------------- */
-.sheet{background:var(--scrim,rgba(4,5,8,.62))}
-.sheet-inner.glass{
-  background:var(--comp-bg);border:1px solid var(--head-border);color:var(--ink);
-  border-radius:26px 26px 0 0;
-  box-shadow:0 -26px 70px -44px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);
-  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+/* ---------------- prism ambient animation for glass themes ---------------- */
+.d-prism{
+  width:85%;height:55%;border-radius:50%;filter:blur(52px);opacity:.72;
+  animation:prismDrift 18s ease-in-out infinite alternate;
 }
-.sheet-head h2{color:var(--ink);display:flex;align-items:center;gap:9px}
-.sheet-head h2::before{
-  content:"";width:7px;height:7px;border-radius:50%;flex:0 0 auto;
-  background:var(--logo);box-shadow:0 0 10px var(--logo);
+.d-prism1{left:-22%;top:-12%}
+.d-prism2{right:-22%;bottom:-12%;animation-duration:24s;animation-direction:alternate-reverse}
+@keyframes prismDrift{
+  0%{transform:translate3d(-6%,-4%,0) rotate(-8deg) scale(1);opacity:.48}
+  50%{opacity:.82}
+  100%{transform:translate3d(8%,6%,0) rotate(10deg) scale(1.16);opacity:.56}
+}
+
+/* ---------------- every sheet ---------------- */
+.sheet{background:var(--scrim,rgba(4,5,8,.56))}
+.sheet-inner.glass{
+  background:var(--sheet-bg,var(--comp-bg));
+  border:1px solid var(--head-border);
+  color:var(--ink);
+  border-radius:28px 28px 0 0;
+  box-shadow:0 -24px 64px -38px rgba(0,0,0,.55),inset 0 1px 0 var(--glass-sheen,transparent);
+  -webkit-backdrop-filter:blur(var(--glass-blur,24px)) saturate(var(--glass-sat,160%));
+  backdrop-filter:blur(var(--glass-blur,24px)) saturate(var(--glass-sat,160%));
+}
+.sheet-head h2{
+  color:var(--ink);
+  font-size:16px;
+  font-weight:700;
+  letter-spacing:.1px;
 }
 .sheet .icon-btn{color:var(--ink);background:var(--chip-bg);border:1px solid var(--head-border)}
 .sheet .btn.primary,.pick-sheet .btn.primary{background:var(--send-bg);color:var(--send-fg);box-shadow:var(--send-shadow)}
 .sheet .btn.ghost,.pick-sheet .btn.ghost{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
-.sheet .search-input{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
-.sheet .search-input::placeholder{color:var(--ink-dim2)}
-.strip-label{color:var(--ink-dim2)}
+.sheet .search-input{background:var(--input-bg,var(--chip-bg));border:1px solid var(--head-border);color:var(--ink);min-height:44px;font-size:16px}
+.sheet .search-input::placeholder{color:var(--ink-dim)}
+.strip-label{color:var(--ink-dim2);font-weight:600}
+
+/* ---------------- glass bubble specular edge ---------------- */
+#chat[data-style="glass"] .mine .bubble,
+#chat[data-style="glass"] .theirs .bubble{
+  backdrop-filter:blur(16px) saturate(145%);
+  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:var(--me-shadow),inset 0 1px 0 var(--glass-sheen,transparent);
+}
+#chat[data-style="glass"] .theirs .bubble{
+  box-shadow:0 6px 20px -14px rgba(0,0,0,.45),inset 0 1px 0 var(--glass-sheen,transparent);
+}
+
+/* ---------------- context menu & confirm dialogs follow theme ---------------- */
+.ctx-menu{
+  background:var(--menu-bg,rgba(16,19,28,.94));
+  border:1px solid var(--head-border);
+  color:var(--ink);
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+}
+.ctx-item{color:var(--ink);min-height:40px}
+.ctx-item:active{background:var(--chip-bg)}
+.confirm-card{
+  background:var(--sheet-bg,var(--comp-bg));
+  border:1px solid var(--head-border);
+  color:var(--ink);
+  backdrop-filter:blur(24px) saturate(150%);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);
+}
+.react-picker{
+  background:var(--menu-bg,rgba(16,19,28,.94));
+  border:1px solid var(--head-border);
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+}
 
 /* ---------------- settings (المزيد): accent icon tiles ---------------- */
-.more-tile{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
-.more-tile:active{background:var(--me-bg);color:var(--me-fg);border-color:transparent}
-.more-ico{
-  background:var(--me-bg);color:var(--me-fg);
+.more-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.more-tile{
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:18px 10px;
+  gap:10px;
+  border-radius:18px;
+  background:var(--chip-bg);
   border:1px solid var(--head-border);
-  box-shadow:0 6px 18px -14px rgba(0,0,0,.9);
+  color:var(--ink);
+  transition:transform .14s cubic-bezier(.16,1,.3,1),background .16s ease,border-color .16s ease;
 }
+.more-tile:active{background:var(--me-bg);color:var(--me-fg);border-color:transparent;transform:scale(.96)}
+.more-ico{
+  width:48px;height:48px;border-radius:16px;
+  background:var(--send-bg);color:var(--send-fg);
+  border:0;
+  box-shadow:var(--send-shadow);
+  transition:transform .18s cubic-bezier(.16,1,.3,1);
+}
+@media (hover:hover){
+  .more-tile:hover{transform:translateY(-2px);border-color:var(--logo)}
+  .more-tile:hover .more-ico{transform:scale(1.06) rotate(-3deg)}
+}
+.more-label{font-size:13px;font-weight:600}
 
 /* ---------------- gallery: framed tiles ---------------- */
 .gal-tile{border-radius:14px;background:var(--chip-bg);border:1px solid var(--head-border);overflow:hidden}
@@ -75,17 +149,20 @@
 
 /* ---------------- sticker picker ---------------- */
 .pick-sheet{
-  background:var(--comp-bg);border:1px solid var(--head-border);border-radius:22px 22px 0 0;
-  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
-  box-shadow:0 -20px 50px -34px rgba(0,0,0,.9);
+  background:var(--sheet-bg,var(--comp-bg));
+  border:1px solid var(--head-border);
+  border-radius:24px 24px 0 0;
+  -webkit-backdrop-filter:blur(var(--glass-blur,24px)) saturate(var(--glass-sat,160%));
+  backdrop-filter:blur(var(--glass-blur,24px)) saturate(var(--glass-sat,160%));
+  box-shadow:0 -20px 50px -30px rgba(0,0,0,.6);
 }
-.pick-head{color:var(--ink-dim2)}
-.pick-head .sheet-title{color:var(--ink)}
-.st-cell{background:var(--chip-bg);border:1px solid var(--head-border)}
+.pick-head{color:var(--ink-dim2);padding:10px 14px 6px}
+.pick-head .sheet-title{color:var(--ink);font-weight:700;font-size:14.5px}
+.st-cell{background:var(--chip-bg);border:1px solid var(--head-border);min-height:48px}
 .st-cell.fav{border-color:var(--logo);box-shadow:0 0 0 1px var(--logo) inset}
 .st-pack-name{color:var(--ink-dim2)}
-.st-pack-del{color:var(--ink-dim2)}
-.st-search{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.st-pack-del{color:var(--ink-dim2);min-width:34px;min-height:34px}
+.st-search{background:var(--input-bg,var(--chip-bg));border:1px solid var(--head-border);color:var(--ink);min-height:42px;font-size:16px}
 .st-search::placeholder{color:var(--ink-dim)}
 
 /* ---------------- games: the world shows through ---------------- */
@@ -95,23 +172,73 @@
   background-image:var(--wall);
   background-size:cover;background-position:center;background-repeat:no-repeat;
 }
-#games .deco{z-index:0;opacity:.6}
+#games .deco{z-index:0;opacity:.62}
 #games .topbar,#games-hub,#game-stage{position:relative;z-index:2}
-.game-card{
-  background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink);
-  border-inline-start:3px solid var(--logo);
-  box-shadow:0 10px 30px -26px rgba(0,0,0,.9);
+.games-hub{
+  max-width:860px;width:100%;margin-inline:auto;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
 }
-.game-card:active{background:var(--me-bg);color:var(--me-fg);border-color:transparent}
-.game-card .gc-title,.game-card h3{color:inherit}
-.game-stage{background:transparent;color:var(--ink)}
+.game-card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--comp-bg);
+  border:1px solid var(--head-border);
+  color:var(--ink);
+  border-radius:20px;
+  backdrop-filter:blur(var(--glass-blur,18px)) saturate(var(--glass-sat,150%));
+  -webkit-backdrop-filter:blur(var(--glass-blur,18px)) saturate(var(--glass-sat,150%));
+  box-shadow:0 12px 28px -22px rgba(0,0,0,.55),inset 0 1px 0 var(--glass-sheen,transparent);
+  transition:transform .14s cubic-bezier(.16,1,.3,1),border-color .16s ease,background .16s ease;
+}
+.game-card .g-emoji{font-size:28px;line-height:1}
+.game-card .g-name{font-weight:700;font-size:15px}
+.game-card .g-tag{font-size:12px;color:var(--ink-dim2,var(--ink-dim));margin-top:2px}
+.game-card:active{background:var(--me-bg);color:var(--me-fg);border-color:transparent;transform:scale(.97)}
+@media (hover:hover){
+  .game-card:hover{transform:translateY(-2px);border-color:var(--logo)}
+}
+.game-stage{background:transparent;color:var(--ink);max-width:860px;width:100%;margin-inline:auto}
 
 /* ---------------- call surfaces ---------------- */
-.choose-card{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
-.choose-card:active{background:var(--me-bg);color:var(--me-fg)}
-.choose-t{color:inherit}
-.ring-card{background:var(--comp-bg);border:1px solid var(--head-border);color:var(--ink)}
-.call-toast{background:var(--comp-bg);color:var(--ink);border:1px solid var(--head-border)}
-.toast{background:var(--comp-bg);color:var(--ink);border:1px solid var(--head-border)}
+.choose-card{
+  background:var(--chip-bg);
+  border:1px solid var(--head-border);
+  color:var(--ink);
+  border-radius:20px;
+  min-height:112px;
+  transition:transform .14s cubic-bezier(.16,1,.3,1),border-color .16s ease,background .16s ease;
+}
+.choose-card:active{background:var(--me-bg);color:var(--me-fg);transform:scale(.96)}
+@media (hover:hover){
+  .choose-card:hover{border-color:var(--logo);transform:translateY(-2px)}
+}
+.choose-t{color:inherit;font-weight:600;font-size:14px}
+.ring-card{
+  background:var(--sheet-bg,var(--comp-bg));
+  border:1px solid var(--head-border);
+  color:var(--ink);
+  backdrop-filter:blur(26px) saturate(160%);
+  -webkit-backdrop-filter:blur(26px) saturate(160%);
+}
+.call-toast{
+  background:var(--sheet-bg,var(--comp-bg));
+  color:var(--ink);
+  border:1px solid var(--head-border);
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+.toast{
+  background:var(--sheet-bg,var(--comp-bg));
+  color:var(--ink);
+  border:1px solid var(--head-border);
+}
 
-/* the live call stage stays dark on purpose: video needs a neutral room */
+/* Search result items follow active theme */
+.sr-item{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
+.sr-item:active{background:var(--me-bg);color:var(--me-fg)}
+.sr-body mark{background:var(--send-bg);color:var(--send-fg);border-radius:4px;padding:0 3px}
+
+/* Brutal theme sharp styling */
+#chat[data-theme="brutal"] .topbar{border-radius:0;border:0;border-bottom:2px solid #12100c;box-shadow:0 3px 0 rgba(18,16,12,.18)}
+#chat[data-theme="brutal"] .composer{border:2px solid #12100c;border-radius:10px;box-shadow:4px 4px 0 #12100c}
+#chat[data-theme="brutal"] .bubble{border-width:2px;box-shadow:3px 3px 0 rgba(18,16,12,.9)}
+#chat[data-theme="brutal"] .mine .bubble{box-shadow:3px 3px 0 #ffe14d}
