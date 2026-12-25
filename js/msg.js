@@ -1,14 +1,18 @@
-/* Xl7 — messenger layer: reply, edit, delete, reactions, pin, star, copy,
-   forward, search, ticks, unread divider, jump-to-latest, voice notes, stickers. */
+/* Xl7 — messenger layer: WhatsApp-style replies, swipe-to-reply, double-tap heart,
+   expanded emoji reactions, context menu with link actions, search, ticks,
+   unread divider, voice notes, and full WhatsApp-style sticker system + studio. */
 (function () {
   'use strict';
 
   var M = {};
-  var S = null;               // app state (set in init)
-  var replyTo = null;         // message being replied to
-  var editing = null;         // message being edited
-  var reads = {};             // seat -> last_read_at
+  var S = null;
+  var replyTo = null;
+  var editing = null;
+  var reads = {};
   var atBottom = true;
+
+  var LOCAL_REC_KEY = 'xl7.st.recent';
+  var LOCAL_FAV_KEY = 'xl7.st.favs';
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) {
@@ -24,6 +28,36 @@
   }
   function app() { return window.XL7App || {}; }
   function toast(t) { if (app().toast) app().toast(t); }
+  function haptic(ms) { if (app().haptic) app().haptic(ms); }
+
+  function loadJson(k, fallback) {
+    try {
+      var raw = localStorage.getItem(k);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed == null ? fallback : parsed;
+    } catch (e) { return fallback; }
+  }
+  function saveJson(k, val) {
+    try { localStorage.setItem(k, JSON.stringify(val)); } catch (e) {}
+  }
+
+  /* ---------------- URL helper ---------------- */
+  var MSG_LINK_RE = /((?:https?:\/\/|www\.)[^\s<]+|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9-]{2,})+\.(?:com|net|org|io|app|dev|me|ai|co|eg|sa|ae|tv|gg|ly|be|info|edu|gov|xyz|site|online|shop|page|link)(?:\/[^\s<]*)?|\b(?:github\.com|youtu\.be|youtube\.com|google\.com|t\.me|wa\.me|x\.com|twitter\.com|instagram\.com|facebook\.com|tiktok\.com|reddit\.com|discord\.gg|docs\.google\.com|drive\.google\.com|open\.spotify\.com|maps\.google\.com)(?:\/[^\s<]*)?)/i;
+
+  function extractFirstUrl(text) {
+    if (!text) return '';
+    var m = String(text).match(MSG_LINK_RE);
+    if (!m) return '';
+    var raw = m[0].replace(/[)\]}>.,!?;:،؛؟»”’"'…]+$/g, '');
+    if (/^www\./i.test(raw)) raw = 'https://' + raw;
+    else if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    try {
+      var u = new URL(raw);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      return u.toString();
+    } catch (e) { return ''; }
+  }
 
   /* ---------------- init ---------------- */
   M.init = function (state) {
@@ -88,11 +122,109 @@
     return n >= 2 ? two : one;
   }
 
+  /* ---------------- message summary ---------------- */
+  function msgSummary(m) {
+    if (!m) return '…';
+    if (m.deleted_all) return 'رسالة متمسوحة';
+    if (m.body && m.kind !== 'sticker') return String(m.body).slice(0, 90);
+    if (m.kind === 'image') return '📷 صورة';
+    if (m.kind === 'video') return '🎬 فيديو';
+    if (m.kind === 'voice') return '🎤 رسالة صوتية';
+    if (m.kind === 'sticker') return '✨ ستيكر';
+    if (m.kind === 'file') return '📎 ' + (m.media_name || 'ملف');
+    return String(m.body || 'رسالة').slice(0, 90);
+  }
+
   /* ---------------- decorate a rendered message ---------------- */
   function findMsg(id) {
     var c = window.XL7 && window.XL7.msgCache ? window.XL7.msgCache : [];
     for (var i = 0; i < c.length; i++) if (c[i].id === id) return c[i];
     return null;
+  }
+
+  function showHeartBurst(row) {
+    var b = el('div', 'heart-burst', '❤️');
+    row.appendChild(b);
+    setTimeout(function () { b.remove(); }, 760);
+  }
+
+  function attachSwipeToReply(row, bubble, m) {
+    if (m.deleted_all) return;
+    var startX = 0, startY = 0, dx = 0, active = false, locked = false, crossed = false;
+    var indicator = null;
+    var THRESHOLD = 52;
+    var MAX_PULL = 78;
+
+    function cleanup() {
+      bubble.style.transition = 'transform .2s cubic-bezier(.16,1,.3,1)';
+      bubble.style.transform = '';
+      if (indicator) {
+        indicator.classList.remove('ready');
+        var ind = indicator;
+        ind.style.opacity = '0';
+        ind.style.transform = 'scale(.5)';
+        setTimeout(function () { ind.remove(); }, 180);
+        indicator = null;
+      }
+      active = false; locked = false; crossed = false; dx = 0;
+    }
+
+    bubble.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (e.target && e.target.closest && e.target.closest('a,button,video,audio,input,textarea')) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      active = true;
+      locked = false;
+      crossed = false;
+      dx = 0;
+    }, { passive: true });
+
+    bubble.addEventListener('touchmove', function (e) {
+      if (!active || !e.touches || e.touches.length !== 1) return;
+      var cx = e.touches[0].clientX;
+      var cy = e.touches[0].clientY;
+      var mx = cx - startX;
+      var my = cy - startY;
+
+      if (!locked) {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { active = false; return; }
+        if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) {
+          locked = true;
+          bubble.style.transition = 'none';
+          indicator = el('div', 'swipe-reply-ind', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>');
+          row.appendChild(indicator);
+        } else {
+          return;
+        }
+      }
+      // Allow pulling toward center (either left or right works comfortably for RTL/LTR)
+      var raw = Math.abs(mx);
+      var sign = mx >= 0 ? 1 : -1;
+      dx = Math.min(MAX_PULL, raw * 0.72) * sign;
+      bubble.style.transform = 'translateX(' + dx + 'px)';
+      if (indicator) {
+        var progress = Math.min(1, Math.abs(dx) / THRESHOLD);
+        indicator.style.opacity = String(progress);
+        indicator.style.transform = 'translateY(-50%) scale(' + (0.55 + progress * 0.45) + ')';
+        indicator.classList.toggle('ready', progress >= 1);
+        indicator.style.left = sign > 0 ? '-42px' : 'auto';
+        indicator.style.right = sign < 0 ? '-42px' : 'auto';
+      }
+      if (!crossed && Math.abs(dx) >= THRESHOLD) {
+        crossed = true;
+        haptic(12);
+      }
+    }, { passive: true });
+
+    bubble.addEventListener('touchend', function () {
+      if (!active) return;
+      var shouldReply = locked && Math.abs(dx) >= THRESHOLD;
+      cleanup();
+      if (shouldReply) setReply(m);
+    }, { passive: true });
+
+    bubble.addEventListener('touchcancel', cleanup, { passive: true });
   }
 
   M.decorate = function (row, bubble, m) {
@@ -108,21 +240,30 @@
         var qb = el('button', 'quote');
         qb.type = 'button';
         var qname = q ? (q.seat === S.seat ? 'انت' : (q.author_name || 'الطرف التاني')) : 'رسالة';
-        var qtext = q ? (q.deleted_all ? 'رسالة متمسوحة' : (q.body || (q.kind === 'image' ? 'صورة' : q.kind === 'video' ? 'فيديو' : q.kind === 'voice' ? 'رسالة صوتية' : q.kind === 'sticker' ? 'ستيكر' : 'ملف'))) : '…';
+        var qtext = q ? msgSummary(q) : '…';
         qb.innerHTML = '<b>' + esc(qname) + '</b><span>' + esc(String(qtext).slice(0, 90)) + '</span>';
-        if (q) qb.addEventListener('click', function () { jumpTo(m.reply_to); });
+        if (q) qb.addEventListener('click', function (e) { e.stopPropagation(); jumpTo(m.reply_to); });
         bubble.insertBefore(qb, bubble.firstChild);
       }
       if (m.forwarded_from) bubble.insertBefore(el('span', 'fwd-tag', 'محوّلة'), bubble.firstChild);
-      if (m.kind === 'sticker') {
+      if (m.kind === 'sticker' && m.media_type !== 'url' && !m.media_path) {
         var svg = stickerNode(m.body);
         if (svg) {
           var sw = el('div', 'sticker-wrap');
           sw.appendChild(svg);
+          // Hide the raw sticker ID text node if app.js created one
+          var rawText = bubble.querySelector('.body-text');
+          if (rawText) rawText.remove();
           bubble.insertBefore(sw, bubble.firstChild);
+        }
+      } else if (m.kind === 'sticker' && (m.media_path || m.media_type === 'url')) {
+        var rawTxt2 = bubble.querySelector('.body-text');
+        if (rawTxt2 && (rawTxt2.textContent === 'own' || /^https?:\/\//i.test(rawTxt2.textContent))) {
+          rawTxt2.remove();
         }
       }
     }
+
     // reactions
     var rs = m.reactions || {};
     var keys = Object.keys(rs);
@@ -133,18 +274,26 @@
       var seenBy = {};
       keys.forEach(function (k) { seenBy[rs[k]] = (seenBy[rs[k]] || []).concat([Number(k)]); });
       Object.keys(seenBy).forEach(function (emo) {
-        var p = el('button', 'react-pill' + (seenBy[emo].indexOf(S.seat) >= 0 ? ' mine' : ''));
+        var mineReact = seenBy[emo].indexOf(S.seat) >= 0;
+        var p = el('button', 'react-pill' + (mineReact ? ' mine' : ''));
         p.type = 'button';
-        p.innerHTML = '<span>' + emo + '</span><b>' + seenBy[emo].length + '</b>';
-        p.addEventListener('click', function () { act(m.id, 'react', emo); });
+        p.innerHTML = '<span>' + esc(emo) + '</span>' + (seenBy[emo].length > 1 ? '<b>' + seenBy[emo].length + '</b>' : '');
+        p.addEventListener('click', function (e) {
+          e.stopPropagation();
+          haptic(8);
+          act(m.id, 'react', mineReact ? null : emo);
+        });
         bar.appendChild(p);
       });
     }
+
     // ticks + edited + star
     var meta = bubble.querySelector('.meta');
     if (meta) {
-      if (m.edited_at && !m.deleted_all) meta.insertAdjacentHTML('afterbegin', '<span class="edited">اتعدلت</span>');
-      if (m.seat === S.seat) {
+      if (m.edited_at && !m.deleted_all && !meta.querySelector('.edited')) {
+        meta.insertAdjacentHTML('afterbegin', '<span class="edited">اتعدلت</span>');
+      }
+      if (m.seat === S.seat && !meta.querySelector('.ticks')) {
         var t = el('span', 'ticks');
         meta.appendChild(t);
         paintTicks(row, m);
@@ -152,9 +301,39 @@
     }
     if (m.starred_by && m.starred_by.indexOf(S.seat) >= 0) row.classList.add('starred');
     if (m.pinned_at) row.classList.add('pinned-msg');
-    // long press / right click
+
+    // swipe to reply (mobile touch)
+    attachSwipeToReply(row, bubble, m);
+
+    // double-tap to heart react
+    if (!m.deleted_all && !bubble.dataset.xl7Dbl) {
+      bubble.dataset.xl7Dbl = '1';
+      var lastTap = 0;
+      bubble.addEventListener('touchend', function (e) {
+        if (e.target && e.target.closest && e.target.closest('a,button,video,audio,input,textarea')) return;
+        var now = Date.now();
+        if (now - lastTap > 40 && now - lastTap < 280) {
+          lastTap = 0;
+          var cur = (m.reactions || {})[String(S.seat)];
+          haptic(12);
+          showHeartBurst(row);
+          act(m.id, 'react', cur === '❤️' ? null : '❤️');
+        } else {
+          lastTap = now;
+        }
+      }, { passive: true });
+      bubble.addEventListener('dblclick', function (e) {
+        if (e.target && e.target.closest && e.target.closest('a,button,video,audio,input,textarea')) return;
+        var cur = (m.reactions || {})[String(S.seat)];
+        showHeartBurst(row);
+        act(m.id, 'react', cur === '❤️' ? null : '❤️');
+      });
+    }
+
+    // long press / right click -> combined WhatsApp reaction + context popover
     var open = function (e) {
       if (e && e.type === 'contextmenu') e.preventDefault();
+      haptic(14);
       openMenu(m, row);
     };
     var timer = null;
@@ -189,51 +368,163 @@
   }
   M.act = act;
 
-  /* ---------------- context menu ---------------- */
-  var menuEl = null, menuMsg = null;
+  /* ---------------- WhatsApp-style combined reaction + context menu ---------------- */
+  var REACT_QUICK = ['❤️', '😂', '😮', '😢', '👍', '🔥', '🙏'];
+  var REACT_MORE = [
+    '❤️', '🧡', '💛', '💚', '💙', '💜', '🤍', '🖤',
+    '😍', '🥰', '😘', '😂', '🤣', '😅', '😊', '😉',
+    '😎', '🥳', '😮', '🤯', '😢', '😭', '😡', '🤔',
+    '👍', '👎', '👏', '🙌', '🙏', '🤝', '💪', '🔥',
+    '✨', '💯', '🎉', '💔', '🌹', '☕', '👑', '⭐'
+  ];
+
+  var popEl = null;
   function wireMenu() {
     document.addEventListener('click', function (e) {
-      if (menuEl && !menuEl.contains(e.target)) closeMenu();
+      if (popEl && !popEl.contains(e.target)) closeMenu();
     }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && popEl) closeMenu();
+    });
   }
   function closeMenu() {
-    if (menuEl) { menuEl.remove(); menuEl = null; }
+    if (popEl) { popEl.remove(); popEl = null; }
   }
+
   function openMenu(m, row) {
     closeMenu();
-    menuMsg = m;
     var mine = m.seat === S.seat;
+    var linkUrl = (!m.deleted_all && m.kind !== 'sticker') ? extractFirstUrl(m.body) : '';
+    var curReact = (m.reactions || {})[String(S.seat)];
+
+    var wrap = el('div', 'msg-pop-wrap');
+    popEl = wrap;
+
+    // 1. Reaction pill bar directly above the menu (WhatsApp-style)
+    if (!m.deleted_all) {
+      var rbar = el('div', 'react-picker');
+      REACT_QUICK.forEach(function (emo) {
+        var b = el('button', 'rp' + (curReact === emo ? ' active' : ''), emo);
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          haptic(10);
+          act(m.id, 'react', curReact === emo ? null : emo);
+          closeMenu();
+        });
+        rbar.appendChild(b);
+      });
+      var plus = el('button', 'rp rp-more', '+');
+      plus.type = 'button';
+      plus.setAttribute('aria-label', 'تفاعلات أكتر');
+      plus.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenu();
+        openFullEmojiTray(m, row);
+      });
+      rbar.appendChild(plus);
+      wrap.appendChild(rbar);
+    }
+
+    // 2. Context menu card
     var items = [];
-    items.push({ k: 'reply', t: 'رد', i: '↩' });
-    items.push({ k: 'react', t: 'تفاعل', i: '☺' });
-    if (!m.deleted_all && m.body) items.push({ k: 'copy', t: 'نسخ', i: '⧉' });
+    if (!m.deleted_all) items.push({ k: 'reply', t: 'رد', i: '↩' });
+    if (linkUrl) items.push({ k: 'open_link', t: 'فتح الرابط', i: '↗', href: linkUrl });
+    if (linkUrl) items.push({ k: 'copy_link', t: 'نسخ الرابط', i: '🔗', url: linkUrl });
+    if (!m.deleted_all && m.body && m.kind !== 'sticker') items.push({ k: 'copy', t: 'نسخ النص', i: '⧉' });
     if (!m.deleted_all) items.push({ k: 'forward', t: 'تحويل', i: '➦' });
     items.push({ k: 'star', t: (m.starred_by || []).indexOf(S.seat) >= 0 ? 'شيل النجمة' : 'نجمة', i: '★' });
     items.push({ k: 'pin', t: m.pinned_at ? 'شيل التثبيت' : 'ثبّت', i: '📌' });
-    if (mine && !m.deleted_all) items.push({ k: 'edit', t: 'تعديل', i: '✎' });
+    if (mine && !m.deleted_all && m.kind === 'text') items.push({ k: 'edit', t: 'تعديل', i: '✎' });
     items.push({ k: 'hide', t: 'امسح عندي', i: '⌫' });
     if (mine && !m.deleted_all) items.push({ k: 'delete_all', t: 'امسح للطرفين', i: '✕', danger: true });
 
-    menuEl = el('div', 'ctx-menu');
+    var menu = el('div', 'ctx-menu');
     items.forEach(function (it) {
+      if (it.k === 'open_link') {
+        var a = el('a', 'ctx-item', '<i>' + it.i + '</i><span>' + it.t + '</span>');
+        a.href = it.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.addEventListener('click', function () { closeMenu(); });
+        menu.appendChild(a);
+        return;
+      }
       var b = el('button', 'ctx-item' + (it.danger ? ' danger' : ''), '<i>' + it.i + '</i><span>' + it.t + '</span>');
       b.type = 'button';
-      b.addEventListener('click', function () { closeMenu(); run(it.k, m, row); });
-      menuEl.appendChild(b);
+      b.addEventListener('click', function () { closeMenu(); run(it.k, m, row, it.url); });
+      menu.appendChild(b);
     });
-    document.body.appendChild(menuEl);
+    wrap.appendChild(menu);
+
+    // Subtle scrim for focus
+    var scrim = el('div', 'pop-scrim');
+    scrim.addEventListener('click', closeMenu);
+    wrap.insertBefore(scrim, wrap.firstChild);
+
+    document.body.appendChild(wrap);
+
+    // Smart positioning inside viewport
     var r = row.getBoundingClientRect();
-    var w = 176, h = menuEl.offsetHeight;
-    var left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left));
-    var top = r.top - h - 6;
-    if (top < 8) top = Math.min(window.innerHeight - h - 8, r.bottom + 6);
-    menuEl.style.left = left + 'px';
-    menuEl.style.top = top + 'px';
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var rbarH = m.deleted_all ? 0 : 52;
+    var menuW = Math.min(200, vw - 24);
+    menu.style.width = menuW + 'px';
+    var menuH = menu.offsetHeight || 220;
+    var totalH = rbarH + menuH + 10;
+
+    var left = r.left;
+    if (left + menuW > vw - 12) left = vw - menuW - 12;
+    if (left < 12) left = 12;
+    var top = r.top - rbarH - 8;
+    if (top + totalH > vh - 16) top = Math.max(16, vh - totalH - 16);
+    if (top < 16) top = 16;
+
+    var rbarEl = wrap.querySelector('.react-picker');
+    if (rbarEl) {
+      var rw = rbarEl.offsetWidth || 290;
+      var rLeft = Math.max(10, Math.min(vw - rw - 10, r.left + r.width / 2 - rw / 2));
+      rbarEl.style.left = rLeft + 'px';
+      rbarEl.style.top = top + 'px';
+    }
+    menu.style.left = left + 'px';
+    menu.style.top = (top + rbarH + (rbarH ? 6 : 0)) + 'px';
   }
 
-  function run(k, m, row) {
+  function openFullEmojiTray(m, row) {
+    var curReact = (m.reactions || {})[String(S.seat)];
+    var w = el('div', 'confirm-wrap');
+    var card = el('div', 'confirm-card emoji-tray-card');
+    var head = el('div', 'emoji-tray-head');
+    head.innerHTML = '<b>اختار تفاعل</b>';
+    var x = el('button', 'icon-btn', '✕');
+    x.type = 'button';
+    x.addEventListener('click', function () { w.remove(); });
+    head.appendChild(x);
+    card.appendChild(head);
+
+    var grid = el('div', 'emoji-tray-grid');
+    REACT_MORE.forEach(function (emo) {
+      var b = el('button', 'et-btn' + (curReact === emo ? ' active' : ''), emo);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        haptic(10);
+        act(m.id, 'react', curReact === emo ? null : emo);
+        w.remove();
+      });
+      grid.appendChild(b);
+    });
+    card.appendChild(grid);
+    w.appendChild(card);
+    w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
+    document.body.appendChild(w);
+  }
+
+  function run(k, m, row, extraUrl) {
     if (k === 'reply') { setReply(m); return; }
-    if (k === 'react') { openReactPicker(m, row); return; }
+    if (k === 'copy_link' && extraUrl) {
+      if (navigator.clipboard) navigator.clipboard.writeText(extraUrl).then(function () { toast('اتنسخ الرابط'); }, function () { toast('مش قادر أنسخ'); });
+      return;
+    }
     if (k === 'copy') {
       var txt = m.body || '';
       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('اتنسخت'); }, function () { toast('مش قادر أنسخ'); });
@@ -243,30 +534,6 @@
     if (k === 'edit') { startEdit(m); return; }
     if (k === 'delete_all') { confirmDelete(m); return; }
     act(m.id, k);
-  }
-
-  var REACT = ['❤️', '😂', '😮', '😢', '👍', '🔥', '🙏', '💔'];
-  function openReactPicker(m, row) {
-    closeMenu();
-    var p = el('div', 'react-picker');
-    REACT.forEach(function (e) {
-      var b = el('button', 'rp', e);
-      b.type = 'button';
-      b.addEventListener('click', function () {
-        var cur = (m.reactions || {})[String(S.seat)];
-        act(m.id, 'react', cur === e ? null : e);
-        p.remove();
-      });
-      p.appendChild(b);
-    });
-    document.body.appendChild(p);
-    var r = row.getBoundingClientRect();
-    p.style.left = Math.max(8, Math.min(window.innerWidth - 300, r.left)) + 'px';
-    p.style.top = Math.max(8, r.top - 52) + 'px';
-    setTimeout(function () {
-      var off = function (ev) { if (!p.contains(ev.target)) { p.remove(); document.removeEventListener('click', off, true); } };
-      document.addEventListener('click', off, true);
-    }, 40);
   }
 
   async function doForward(m) {
@@ -282,15 +549,8 @@
   }
 
   function confirmDelete(m) {
-    var w = el('div', 'confirm-wrap');
-    w.innerHTML = '<div class="confirm-card"><p>تمسح الرسالة دي للطرفين؟</p>' +
-      '<div class="confirm-row"><button class="btn ghost" data-a="no">لا</button>' +
-      '<button class="btn primary" data-a="yes">امسح</button></div></div>';
-    document.body.appendChild(w);
-    w.addEventListener('click', function (e) {
-      var a = e.target.getAttribute && e.target.getAttribute('data-a');
-      if (a === 'yes') { act(m.id, 'delete_all'); w.remove(); }
-      else if (a === 'no' || e.target === w) w.remove();
+    glassConfirm('تمسح الرسالة دي للطرفين؟', 'امسح').then(function (ok) {
+      if (ok) act(m.id, 'delete_all');
     });
   }
 
@@ -300,21 +560,24 @@
     editing = null;
     var bar = $('reply-bar');
     var who = m.seat === S.seat ? 'نفسك' : (m.author_name || 'الطرف التاني');
-    var txt = m.body || (m.kind === 'image' ? 'صورة' : m.kind === 'video' ? 'فيديو' : m.kind === 'voice' ? 'رسالة صوتية' : m.kind === 'sticker' ? 'ستيكر' : 'ملف');
-    bar.innerHTML = '<div class="rb-main"><b>' + esc(who) + '</b><span>' + esc(String(txt).slice(0, 70)) + '</span></div>';
+    bar.innerHTML = '<div class="rb-main"><b>↩ ' + esc(who) + '</b><span>' + esc(msgSummary(m).slice(0, 75)) + '</span></div>';
     var x = el('button', 'rb-x', '✕');
     x.type = 'button';
+    x.setAttribute('aria-label', 'إلغاء الرد');
     x.addEventListener('click', clearReply);
     bar.appendChild(x);
     bar.classList.remove('hidden');
-    $('msg-input').focus();
-    $('btn-send').classList.add('armed');
+    var input = $('msg-input');
+    if (input) input.focus();
+    var send = $('btn-send');
+    if (send) send.classList.add('armed');
   }
   function clearReply() {
     replyTo = null;
     var bar = $('reply-bar');
     if (bar) { bar.classList.add('hidden'); bar.innerHTML = ''; }
-    $('btn-send').classList.remove('armed');
+    var send = $('btn-send');
+    if (send) send.classList.remove('armed');
   }
   M.setReply = setReply;
   M.replyTarget = function () { return replyTo; };
@@ -325,9 +588,10 @@
     editing = m;
     replyTo = null;
     var bar = $('reply-bar');
-    bar.innerHTML = '<div class="rb-main"><b>تعديل الرسالة</b><span>' + esc(String(m.body || '').slice(0, 70)) + '</span></div>';
+    bar.innerHTML = '<div class="rb-main"><b>✎ تعديل الرسالة</b><span>' + esc(String(m.body || '').slice(0, 70)) + '</span></div>';
     var x = el('button', 'rb-x', '✕');
     x.type = 'button';
+    x.setAttribute('aria-label', 'إلغاء التعديل');
     x.addEventListener('click', cancelEdit);
     bar.appendChild(x);
     bar.classList.remove('hidden');
@@ -359,10 +623,7 @@
     return true;
   };
 
-  function wireComposerModes() {
-    var bar = $('reply-bar');
-    if (!bar) return;
-  }
+  function wireComposerModes() {}
 
   /* ---------------- jump to latest ---------------- */
   function wireJump() {
@@ -393,7 +654,7 @@
     if (!row) { toast('الرسالة دي مش في التحميل الحالي'); return; }
     row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     row.classList.add('flash');
-    setTimeout(function () { row.classList.remove('flash'); }, 1400);
+    setTimeout(function () { row.classList.remove('flash'); }, 1500);
   }
   M.jumpTo = jumpTo;
 
@@ -401,7 +662,6 @@
   M.afterRender = function () {
     var box = $('messages');
     var cache = window.XL7.msgCache || [];
-    // unread divider: first incoming message after my last read
     var myLast = reads[S.seat];
     if (myLast) {
       var firstNew = null;
@@ -434,11 +694,12 @@
     var main = el('button', 'pb-main');
     main.type = 'button';
     main.innerHTML = '<b>📌 ' + esc(m.seat === S.seat ? 'انت' : (m.author_name || '')) + '</b><span>' +
-      esc(String(m.body || (m.kind === 'image' ? 'صورة' : m.kind === 'voice' ? 'رسالة صوتية' : 'ملف')).slice(0, 80)) + '</span>';
+      esc(msgSummary(m).slice(0, 80)) + '</span>';
     main.addEventListener('click', function () { jumpTo(m.id); });
     bar.appendChild(main);
     var x = el('button', 'pb-x', '✕');
     x.type = 'button';
+    x.setAttribute('aria-label', 'إلغاء التثبيت');
     x.addEventListener('click', function () { act(m.id, 'pin'); });
     bar.appendChild(x);
     bar.classList.remove('hidden');
@@ -480,7 +741,7 @@
       var q = e.target.value.trim();
       clearTimeout(t);
       if (q.length < 2) { $('search-results').innerHTML = ''; return; }
-      t = setTimeout(function () { doSearch(q); }, 320);
+      t = setTimeout(function () { doSearch(q); }, 280);
     });
   }
   function appendHighlighted(parent, text, q) {
@@ -512,7 +773,7 @@
       var b = el('button', 'sr-item');
       b.type = 'button';
       var when = new Date(m.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
-      var body = m.deleted_all ? 'رسالة متمسوحة' : (m.body || (m.kind === 'image' ? 'صورة' : m.kind === 'video' ? 'فيديو' : m.kind === 'voice' ? 'رسالة صوتية' : 'ملف'));
+      var body = msgSummary(m);
       var top = el('div', 'sr-top');
       var author = document.createElement('b');
       author.textContent = m.author_name || '';
@@ -532,37 +793,82 @@
     });
   }
 
-  /* ---------------- stickers ---------------- */
+  /* ---------------- WhatsApp-style Sticker Packs ---------------- */
+  function bubbleSticker(bg, fg, text, sub, fs) {
+    return '<rect x="6" y="18" width="88" height="62" rx="22" fill="' + bg + '"/>' +
+      '<path d="M26 78l-6 14 20-12z" fill="' + bg + '"/>' +
+      '<text x="50" y="' + (sub ? 48 : 56) + '" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-weight="800" font-size="' + (fs || 18) + '" fill="' + fg + '">' + text + '</text>' +
+      (sub ? '<text x="50" y="67" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-weight="600" font-size="11" fill="' + fg + '" opacity=".82">' + sub + '</text>' : '');
+  }
+
   var PACKS = [
     {
-      id: 'mood', name: 'مزاج', items: [
-        { id: 'mood.smile', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="37" cy="42" r="5" fill="#3b2b12"/><circle cx="63" cy="42" r="5" fill="#3b2b12"/><path d="M32 60q18 16 36 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
-        { id: 'mood.love', svg: '<path d="M50 86C22 66 12 48 22 34c9-13 26-10 28 4 2-14 19-17 28-4 10 14 0 32-28 52z" fill="#ef476f"/><circle cx="38" cy="42" r="3.4" fill="#fff" opacity=".75"/>' },
-        { id: 'mood.laugh', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><path d="M28 38q8-8 16 0M56 38q8-8 16 0" stroke="#3b2b12" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M30 56h40q-6 24-20 24T30 56z" fill="#3b2b12"/><path d="M38 70q12 6 24 0" stroke="#ef476f" stroke-width="6" fill="none" stroke-linecap="round"/>' },
-        { id: 'mood.sad', svg: '<circle cx="50" cy="50" r="40" fill="#8ecae6"/><circle cx="37" cy="44" r="4.5" fill="#123"/><circle cx="63" cy="44" r="4.5" fill="#123"/><path d="M34 70q16-14 32 0" stroke="#123" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 50q4 12 0 16-6-4 0-16z" fill="#219ebc"/>' },
-        { id: 'mood.angry', svg: '<circle cx="50" cy="50" r="40" fill="#ef476f"/><path d="M28 34l16 8M72 34l-16 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="50" r="4" fill="#fff"/><circle cx="62" cy="50" r="4" fill="#fff"/><path d="M34 70h32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' },
-        { id: 'mood.cool', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><rect x="22" y="40" width="56" height="16" rx="8" fill="#0b0b0b"/><path d="M34 66q16 10 32 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' }
+      id: 'egy', name: 'كلام مصري', icon: '💬', items: [
+        { id: 'egy.ya_lahwi', name: 'يا لهوي', svg: bubbleSticker('#ff5c77', '#fff', 'يا لهوي!', '😱', 19) },
+        { id: 'egy.ok', name: 'أوكي تمام', svg: bubbleSticker('#2ec4b6', '#042420', 'تمام أوي', '👌', 17) },
+        { id: 'egy.malesh', name: 'معلش', svg: bubbleSticker('#5e60ce', '#fff', 'معلش 🥺', 'ولا يهمك', 17) },
+        { id: 'egy.asal', name: 'عسل', svg: bubbleSticker('#ffb703', '#3b2400', 'عسل والله', '🍯', 16) },
+        { id: 'egy.yalla', name: 'يلا بينا', svg: bubbleSticker('#e6c37a', '#1b1408', 'يلا بينا!', '🔥', 18) },
+        { id: 'egy.gn', name: 'تصبح على خير', svg: bubbleSticker('#161b2e', '#e6c37a', 'تصبح ع خير', '🌙✨', 14) },
+        { id: 'egy.love', name: 'بحبك', svg: bubbleSticker('#ef476f', '#fff', 'بحبك أوي', '❤️', 18) },
+        { id: 'egy.haha', name: 'ههههه', svg: bubbleSticker('#ffd166', '#3b2b12', 'هههههه', '😂', 18) }
       ]
     },
     {
-      id: 'hand', name: 'إيد', items: [
-        { id: 'hand.ok', svg: '<circle cx="50" cy="58" r="30" fill="#f4c98a"/><path d="M50 28v-10" stroke="#f4c98a" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="52" r="3" fill="#6b4a1d"/><circle cx="60" cy="52" r="3" fill="#6b4a1d"/><path d="M40 66q10 8 20 0" stroke="#6b4a1d" stroke-width="4" fill="none" stroke-linecap="round"/>' },
-        { id: 'hand.clap', svg: '<path d="M30 62c-6-16 2-30 12-32l4 12 4-16 8 16 6-12c8 8 10 24 2 34-10 12-28 10-36-2z" fill="#f4c98a"/><path d="M18 30l6 6M82 30l-6 6M50 12v8" stroke="#ffb703" stroke-width="4" stroke-linecap="round"/>' },
-        { id: 'hand.pray', svg: '<path d="M50 14c8 14 10 30 6 46l-6 12-6-12c-4-16-2-32 6-46z" fill="#f4c98a"/><path d="M34 40c-6 12-6 24 0 34M66 40c6 12 6 24 0 34" stroke="#e0a76a" stroke-width="6" fill="none" stroke-linecap="round"/>' },
-        { id: 'hand.heart', svg: '<path d="M50 78C30 62 24 48 32 38c6-8 16-6 18 3 2-9 12-11 18-3 8 10 2 24-18 40z" fill="#f4c98a"/><path d="M50 60c-8-6-10-12-7-15 2-2 6-1 7 2 1-3 5-4 7-2 3 3 1 9-7 15z" fill="#ef476f"/>' },
-        { id: 'hand.up', svg: '<path d="M40 84V46c0-4 6-4 6 0v-6c0-4 6-4 6 0v-4c0-4 6-4 6 0v6c0-4 6-4 6 0v22c0 12-8 20-12 20H40z" fill="#f4c98a"/><path d="M34 60c-4 0-6 4-4 8l6 12" stroke="#f4c98a" stroke-width="7" fill="none" stroke-linecap="round"/>' }
+      id: 'mood', name: 'مزاج', icon: '😊', items: [
+        { id: 'mood.smile', name: 'ابتسامة سعيد', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="37" cy="42" r="5" fill="#3b2b12"/><circle cx="63" cy="42" r="5" fill="#3b2b12"/><path d="M32 60q18 16 36 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
+        { id: 'mood.love', name: 'قلب حب', svg: '<path d="M50 86C22 66 12 48 22 34c9-13 26-10 28 4 2-14 19-17 28-4 10 14 0 32-28 52z" fill="#ef476f"/><circle cx="38" cy="42" r="3.4" fill="#fff" opacity=".75"/>' },
+        { id: 'mood.laugh', name: 'ضحك', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><path d="M28 38q8-8 16 0M56 38q8-8 16 0" stroke="#3b2b12" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M30 56h40q-6 24-20 24T30 56z" fill="#3b2b12"/><path d="M38 70q12 6 24 0" stroke="#ef476f" stroke-width="6" fill="none" stroke-linecap="round"/>' },
+        { id: 'mood.sad', name: 'زعلان حزين', svg: '<circle cx="50" cy="50" r="40" fill="#8ecae6"/><circle cx="37" cy="44" r="4.5" fill="#123"/><circle cx="63" cy="44" r="4.5" fill="#123"/><path d="M34 70q16-14 32 0" stroke="#123" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 50q4 12 0 16-6-4 0-16z" fill="#219ebc"/>' },
+        { id: 'mood.angry', name: 'غاضب متعصب', svg: '<circle cx="50" cy="50" r="40" fill="#ef476f"/><path d="M28 34l16 8M72 34l-16 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="50" r="4" fill="#fff"/><circle cx="62" cy="50" r="4" fill="#fff"/><path d="M34 70h32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' },
+        { id: 'mood.cool', name: 'جامد كول', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><rect x="22" y="40" width="56" height="16" rx="8" fill="#0b0b0b"/><path d="M34 66q16 10 32 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
+        { id: 'mood.wink', name: 'غمزة', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="36" cy="42" r="5" fill="#3b2b12"/><path d="M56 43q8-7 15 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M34 62q16 13 32-2" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
+        { id: 'mood.wow', name: 'مصدوم واو', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="36" cy="40" r="5.5" fill="#3b2b12"/><circle cx="64" cy="40" r="5.5" fill="#3b2b12"/><ellipse cx="50" cy="67" rx="10" ry="13" fill="#3b2b12"/>' }
       ]
     },
     {
-      id: 'xl7', name: 'Xl7', items: [
-        { id: 'xl7.heart', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 78C30 62 24 48 32 38c6-8 16-6 18 3 2-9 12-11 18-3 8 10 2 24-18 40z" fill="#e6c37a"/>' },
-        { id: 'xl7.star', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 22l8 18 20 2-15 14 4 20-17-10-17 10 4-20-15-14 20-2z" fill="#e6c37a"/>' },
-        { id: 'xl7.moon', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M62 24a28 28 0 100 52 34 34 0 010-52z" fill="#e6c37a"/>' },
-        { id: 'xl7.fire', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 20c12 16 22 24 22 38a22 22 0 01-44 0c0-10 6-16 12-24 2 8 6 10 10 12-2-10 0-18 0-26z" fill="#e6c37a"/>' },
-        { id: 'xl7.tea', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M28 42h40v18a18 18 0 01-18 18h-4a18 18 0 01-18-18V42z" fill="#e6c37a"/><path d="M68 48h6a8 8 0 010 16h-6" stroke="#e6c37a" stroke-width="5" fill="none"/><path d="M40 30q4-6 0-12M52 30q4-6 0-12" stroke="#e6c37a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>' }
+      id: 'love', name: 'قلوب وحب', icon: '❤️', items: [
+        { id: 'love.spark', name: 'قلب لامع', svg: '<path d="M50 84C20 63 10 45 21 31c10-13 27-9 29 5 2-14 19-18 29-5 11 14 1 32-29 53z" fill="#ff4d6d"/><path d="M74 14l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffd166"/><path d="M22 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd166"/>' },
+        { id: 'love.two', name: 'قلبين', svg: '<path d="M38 72C16 56 10 42 18 32c7-9 20-7 20 4 0-11 13-13 20-4 8 10 2 24-20 40z" fill="#ff758f"/><path d="M62 84C42 69 36 56 44 46c7-9 18-7 18 4 0-11 11-13 18-4 8 10 2 23-18 38z" fill="#e63946"/>' },
+        { id: 'love.kiss', name: 'بوسة', svg: '<path d="M16 50c12-16 24-12 34-4 10-8 22-12 34 4-10 18-24 22-34 22S26 68 16 50z" fill="#e63946"/><path d="M20 50c16 5 44 5 60 0" stroke="#7a111a" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+        { id: 'love.rose', name: 'وردة', svg: '<path d="M50 52v36" stroke="#2d6a4f" stroke-width="7" stroke-linecap="round"/><path d="M50 70c-12-2-16-10-16-16 10 2 16 8 16 16z" fill="#40916c"/><circle cx="50" cy="36" r="20" fill="#d62828"/><path d="M38 36c0-10 24-10 24 0s-20 12-20 2" stroke="#ffccd5" stroke-width="4" fill="none" stroke-linecap="round"/>' }
+      ]
+    },
+    {
+      id: 'hand', name: 'إيد', icon: '👏', items: [
+        { id: 'hand.ok', name: 'موافق أوك', svg: '<circle cx="50" cy="58" r="30" fill="#f4c98a"/><path d="M50 28v-10" stroke="#f4c98a" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="52" r="3" fill="#6b4a1d"/><circle cx="60" cy="52" r="3" fill="#6b4a1d"/><path d="M40 66q10 8 20 0" stroke="#6b4a1d" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+        { id: 'hand.clap', name: 'تصفيق برافو', svg: '<path d="M30 62c-6-16 2-30 12-32l4 12 4-16 8 16 6-12c8 8 10 24 2 34-10 12-28 10-36-2z" fill="#f4c98a"/><path d="M18 30l6 6M82 30l-6 6M50 12v8" stroke="#ffb703" stroke-width="4" stroke-linecap="round"/>' },
+        { id: 'hand.pray', name: 'يارب شكرا', svg: '<path d="M50 14c8 14 10 30 6 46l-6 12-6-12c-4-16-2-32 6-46z" fill="#f4c98a"/><path d="M34 40c-6 12-6 24 0 34M66 40c6 12 6 24 0 34" stroke="#e0a76a" stroke-width="6" fill="none" stroke-linecap="round"/>' },
+        { id: 'hand.heart', name: 'قلب بإيد', svg: '<path d="M50 78C30 62 24 48 32 38c6-8 16-6 18 3 2-9 12-11 18-3 8 10 2 24-18 40z" fill="#f4c98a"/><path d="M50 60c-8-6-10-12-7-15 2-2 6-1 7 2 1-3 5-4 7-2 3 3 1 9-7 15z" fill="#ef476f"/>' },
+        { id: 'hand.up', name: 'لايك ممتاز', svg: '<path d="M40 84V46c0-4 6-4 6 0v-6c0-4 6-4 6 0v-4c0-4 6-4 6 0v6c0-4 6-4 6 0v22c0 12-8 20-12 20H40z" fill="#f4c98a"/><path d="M34 60c-4 0-6 4-4 8l6 12" stroke="#f4c98a" stroke-width="7" fill="none" stroke-linecap="round"/>' }
+      ]
+    },
+    {
+      id: 'xl7', name: 'Xl7 ذهبي', icon: '👑', items: [
+        { id: 'xl7.heart', name: 'قلب ذهبي', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 78C30 62 24 48 32 38c6-8 16-6 18 3 2-9 12-11 18-3 8 10 2 24-18 40z" fill="#e6c37a"/>' },
+        { id: 'xl7.star', name: 'نجمة ذهبي', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 22l8 18 20 2-15 14 4 20-17-10-17 10 4-20-15-14 20-2z" fill="#e6c37a"/>' },
+        { id: 'xl7.moon', name: 'هلال', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M62 24a28 28 0 100 52 34 34 0 010-52z" fill="#e6c37a"/>' },
+        { id: 'xl7.fire', name: 'نار ولعة', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 20c12 16 22 24 22 38a22 22 0 01-44 0c0-10 6-16 12-24 2 8 6 10 10 12-2-10 0-18 0-26z" fill="#e6c37a"/>' },
+        { id: 'xl7.tea', name: 'شاي قهوة', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M28 42h40v18a18 18 0 01-18 18h-4a18 18 0 01-18-18V42z" fill="#e6c37a"/><path d="M68 48h6a8 8 0 010 16h-6" stroke="#e6c37a" stroke-width="5" fill="none"/><path d="M40 30q4-6 0-12M52 30q4-6 0-12" stroke="#e6c37a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>' },
+        { id: 'xl7.crown', name: 'تاج ملك', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M20 68l6-30 16 14 8-22 8 22 16-14 6 30z" fill="#e6c37a"/><rect x="22" y="71" width="56" height="6" rx="3" fill="#e6c37a"/>' }
       ]
     }
   ];
+
+  function builtinAsStorePacks() {
+    return PACKS.map(function (p) {
+      return {
+        id: 'bi-' + p.id,
+        name: p.name,
+        icon: p.icon,
+        kind: 'builtin',
+        mine: false,
+        items: p.items.map(function (it) {
+          return { id: it.id, name: it.name, body: it.id, _pack: p.name };
+        })
+      };
+    });
+  }
 
   function stickerById(id) {
     for (var p = 0; p < PACKS.length; p++) {
@@ -579,17 +885,61 @@
     return d;
   }
 
-  /* ---------- server-backed sticker store ---------- */
-  var stCache = null, stMarks = { recent: [], favs: [] }, stQuery = '';
+  /* ---------- server + local merged sticker store ---------- */
+  var stCache = null;
+  var stMarks = { recent: [], favs: [] };
+  var stQuery = '';
+  var stTab = 'all';
+
+  function mergeLocalMarks(serverMarks) {
+    var lr = loadJson(LOCAL_REC_KEY, []);
+    var lf = loadJson(LOCAL_FAV_KEY, []);
+    var rec = [];
+    (lr || []).concat((serverMarks && serverMarks.recent) || []).forEach(function (id) {
+      if (id && rec.indexOf(id) < 0) rec.push(id);
+    });
+    var favs = [];
+    (lf || []).concat((serverMarks && serverMarks.favs) || []).forEach(function (id) {
+      if (id && favs.indexOf(id) < 0) favs.push(id);
+    });
+    return { recent: rec.slice(0, 24), favs: favs };
+  }
 
   async function loadStickers(force) {
     if (stCache && !force) return stCache;
-    var r = await S.sb.rpc('stickers_all');
-    var m = await S.sb.rpc('sticker_marks');
-    stCache = Array.isArray(r.data) ? r.data : [];
-    stMarks = (m.data && typeof m.data === 'object') ? m.data : { recent: [], favs: [] };
+    var serverPacks = [];
+    var serverMarks = { recent: [], favs: [] };
+    try {
+      var r = await S.sb.rpc('stickers_all');
+      if (Array.isArray(r.data)) serverPacks = r.data;
+    } catch (e) {}
+    try {
+      var m = await S.sb.rpc('sticker_marks');
+      if (m.data && typeof m.data === 'object') serverMarks = m.data;
+    } catch (e) {}
+
+    // Merge rich built-in packs + server custom/imported packs cleanly (avoid duplicates)
+    var seenBuiltin = {};
+    var customPacks = [];
+    serverPacks.forEach(function (p) {
+      if (p.kind === 'builtin') {
+        // Keep any server builtin items not already in our richer packs
+        (p.items || []).forEach(function (it) { if (it.body) seenBuiltin[it.body] = it.id; });
+      } else {
+        customPacks.push(p);
+      }
+    });
+    var bi = builtinAsStorePacks();
+    bi.forEach(function (p) {
+      p.items.forEach(function (it) {
+        if (seenBuiltin[it.body]) it._serverId = seenBuiltin[it.body];
+      });
+    });
+    stCache = customPacks.concat(bi);
+    stMarks = mergeLocalMarks(serverMarks);
     return stCache;
   }
+
   function flatStickers() {
     var out = [];
     (stCache || []).forEach(function (p) {
@@ -599,10 +949,16 @@
   }
   function stById(id) {
     var all = flatStickers();
-    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === id || all[i]._serverId === id || all[i].body === id) return all[i];
+    }
     return null;
   }
-  function isFav(id) { return (stMarks.favs || []).indexOf(id) >= 0; }
+  function isFav(s) {
+    var id = typeof s === 'string' ? s : (s.id || s.body);
+    var sid = typeof s === 'object' ? s._serverId : null;
+    return stMarks.favs.indexOf(id) >= 0 || (sid && stMarks.favs.indexOf(sid) >= 0);
+  }
 
   function fillCell(cell, s) {
     cell.innerHTML = '';
@@ -611,8 +967,9 @@
       if (node) { cell.appendChild(node.firstChild); return; }
     }
     var img = new Image();
-    img.alt = '';
+    img.alt = s.name || '';
     img.className = 'st-img';
+    img.loading = 'lazy';
     cell.appendChild(img);
     if (s.path) app().signedUrl(s.path).then(function (u) { if (u) img.src = u; });
     else if (s.url) img.src = s.url;
@@ -622,7 +979,10 @@
     opts = opts || {};
     if (!list.length && !opts.always) return null;
     var wrap = el('div', 'st-block');
-    var head = el('div', 'st-pack-name', title);
+    var head = el('div', 'st-pack-name');
+    var label = document.createElement('span');
+    label.textContent = title;
+    head.appendChild(label);
     if (opts.mine) {
       var del = el('button', 'st-pack-del', '✕');
       del.type = 'button';
@@ -633,13 +993,23 @@
     wrap.appendChild(head);
     var g = el('div', 'st-grid');
     list.forEach(function (s) {
-      var cell = el('button', 'st-cell' + (isFav(s.id) ? ' fav' : ''));
+      var fav = isFav(s);
+      var cell = el('button', 'st-cell' + (fav ? ' fav' : ''));
       cell.type = 'button';
       cell.title = s.name || '';
       fillCell(cell, s);
-      cell.addEventListener('click', function () { sendSticker(s); });
+      if (fav) {
+        var star = el('span', 'st-fav-dot', '★');
+        cell.appendChild(star);
+      }
+      cell.addEventListener('click', function () {
+        haptic(8);
+        sendSticker(s);
+      });
       var hold = null;
-      cell.addEventListener('touchstart', function () { hold = setTimeout(function () { toggleFav(s); }, 550); }, { passive: true });
+      cell.addEventListener('touchstart', function () {
+        hold = setTimeout(function () { haptic(12); toggleFav(s); }, 520);
+      }, { passive: true });
       ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) {
         cell.addEventListener(ev, function () { clearTimeout(hold); }, { passive: true });
       });
@@ -651,12 +1021,30 @@
   }
 
   async function toggleFav(s) {
-    var on = !isFav(s.id);
-    await S.sb.rpc('sticker_fav', { p_id: s.id, p_on: on });
-    toast(on ? 'اتضاف للمفضلة' : 'اتشال من المفضلة');
-    await loadStickers(true);
+    var key = s._serverId || s.id;
+    var on = !isFav(s);
+    var lf = loadJson(LOCAL_FAV_KEY, []);
+    if (on) {
+      if (lf.indexOf(key) < 0) lf.unshift(key);
+    } else {
+      lf = lf.filter(function (x) { return x !== key && x !== s.id && x !== s._serverId; });
+    }
+    saveJson(LOCAL_FAV_KEY, lf);
+    stMarks.favs = lf.slice();
+    if (s._serverId || (typeof s.id === 'string' && s.id.indexOf('bi-') !== 0 && s.id.indexOf('.') < 0)) {
+      try { await S.sb.rpc('sticker_fav', { p_id: s._serverId || s.id, p_on: on }); } catch (e) {}
+    }
+    toast(on ? 'اتضاف للمفضلة ★' : 'اتشال من المفضلة');
     var body = $('sticker-body');
-    if (body) M.buildStickers(body);
+    if (body) renderStickerBody(body);
+  }
+
+  function recordRecent(s) {
+    var key = s._serverId || s.id;
+    var lr = loadJson(LOCAL_REC_KEY, []);
+    lr = [key].concat(lr.filter(function (x) { return x !== key; })).slice(0, 24);
+    saveJson(LOCAL_REC_KEY, lr);
+    stMarks.recent = lr.slice();
   }
 
   function glassConfirm(text, okLabel) {
@@ -720,7 +1108,7 @@
     await S.sb.rpc('sticker_pack_del', { p_id: pack.id });
     await loadStickers(true);
     var body = $('sticker-body');
-    if (body) M.buildStickers(body);
+    if (body) renderStickerBody(body);
     toast('الباك اتحذف');
   }
 
@@ -730,46 +1118,137 @@
     await loadStickers(true);
     body.innerHTML = '';
 
+    // WhatsApp-style top category/pack tab bar
+    var tabs = el('div', 'st-tabs');
+    var tabDefs = [
+      { id: 'all', label: 'الكل' },
+      { id: 'recent', label: '🕒' },
+      { id: 'favs', label: '★' },
+      { id: 'mine', label: 'بتوعي' }
+    ];
+    (stCache || []).forEach(function (p) {
+      if (p.icon) tabDefs.push({ id: 'pack:' + p.id, label: p.icon, title: p.name });
+    });
+    tabDefs.forEach(function (t) {
+      var b = el('button', 'st-tab' + (stTab === t.id ? ' active' : ''));
+      b.type = 'button';
+      b.textContent = t.label;
+      if (t.title) b.title = t.title;
+      b.addEventListener('click', function () {
+        stTab = t.id;
+        tabs.querySelectorAll('.st-tab').forEach(function (x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        renderStickerBody(body);
+      });
+      tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+
+    // Quick search bar + sticker studio CTA row
+    var bar = el('div', 'st-top-bar');
     var search = el('input', 'st-search');
     search.type = 'search';
-    search.placeholder = 'دوّر على ستيكر…';
+    search.placeholder = 'دوّر على ستيكر أو كلمة…';
     search.value = stQuery;
-    search.addEventListener('input', function () { stQuery = search.value.trim(); renderStickerBody(body, search); });
-    body.appendChild(search);
+    search.addEventListener('input', function () {
+      stQuery = search.value.trim();
+      renderStickerBody(body);
+    });
+    var mkBtn = el('button', 'st-make-btn', '+ اصنع');
+    mkBtn.type = 'button';
+    mkBtn.addEventListener('click', pickForMaker);
+    bar.appendChild(search);
+    bar.appendChild(mkBtn);
+    body.appendChild(bar);
 
-    renderStickerBody(body, search);
+    renderStickerBody(body);
   };
 
-  function renderStickerBody(body, search) {
-    Array.prototype.slice.call(body.querySelectorAll('.st-block, .st-tools')).forEach(function (n) { n.remove(); });
-    var all = flatStickers();
+  function renderStickerBody(body) {
+    Array.prototype.slice.call(body.querySelectorAll('.st-block, .st-tools, .sr-empty, .st-hint')).forEach(function (n) { n.remove(); });
     var q = stQuery.toLowerCase();
 
-    if (!q) {
-      var recents = (stMarks.recent || []).map(stById).filter(Boolean).slice(0, 12);
-      var r1 = stRow('الأحدث', recents);
-      if (r1) body.appendChild(r1);
-      var favs = (stMarks.favs || []).map(stById).filter(Boolean);
-      var r2 = stRow('المفضلة', favs);
-      if (r2) body.appendChild(r2);
+    var addHint = function () {
+      body.appendChild(el('p', 'st-hint', 'دوسة مطوّلة على أي ستيكر تضيفه للمفضلة ★'));
+    };
+
+    if (q) {
+      var hits = [];
+      (stCache || []).forEach(function (p) {
+        (p.items || []).forEach(function (s) {
+          if ((s.name || '').toLowerCase().indexOf(q) >= 0 || (p.name || '').toLowerCase().indexOf(q) >= 0) {
+            hits.push(s);
+          }
+        });
+      });
+      if (hits.length) body.appendChild(stRow('النتائج (' + hits.length + ')', hits));
+      else body.appendChild(el('p', 'sr-empty', 'مفيش ستيكر بالاسم ده'));
+      return;
     }
 
+    if (stTab === 'recent') {
+      var recs = (stMarks.recent || []).map(stById).filter(Boolean);
+      if (recs.length) body.appendChild(stRow('الأحدث استخداماً', recs));
+      else body.appendChild(el('p', 'sr-empty', 'لسه مبعتتش ستيكرات'));
+      return;
+    }
+
+    if (stTab === 'favs') {
+      var favs = (stMarks.favs || []).map(stById).filter(Boolean);
+      if (favs.length) body.appendChild(stRow('المفضلة ★', favs));
+      else body.appendChild(el('p', 'sr-empty', 'اضغط مطوّل على أي ستيكر عشان تضيفه للمفضلة'));
+      return;
+    }
+
+    if (stTab === 'mine') {
+      var minePacks = (stCache || []).filter(function (p) { return p.kind !== 'builtin'; });
+      if (minePacks.length) {
+        minePacks.forEach(function (p) {
+          var row = stRow(p.name, p.items || [], { mine: p.mine, pack: p });
+          if (row) body.appendChild(row);
+        });
+      } else {
+        body.appendChild(el('p', 'sr-empty', 'اصنع ستيكر من أي صورة أو ضيف باك من لينك'));
+      }
+      var tOnly = el('div', 'st-tools');
+      var mk1 = el('button', 'btn primary wide', '✨ استوديو الستيكرز (من صورة)');
+      mk1.type = 'button';
+      mk1.addEventListener('click', pickForMaker);
+      var add1 = el('button', 'btn ghost wide', 'ضيف باك من لينك JSON');
+      add1.type = 'button';
+      add1.addEventListener('click', addPackFromLink);
+      tOnly.appendChild(mk1);
+      tOnly.appendChild(add1);
+      body.appendChild(tOnly);
+      return;
+    }
+
+    if (stTab.indexOf('pack:') === 0) {
+      var pid = stTab.slice(5);
+      var found = (stCache || []).filter(function (p) { return p.id === pid; })[0];
+      if (found) {
+        var prow = stRow(found.name, found.items || [], { mine: found.mine && found.kind !== 'builtin', pack: found });
+        if (prow) body.appendChild(prow);
+      }
+      addHint();
+      return;
+    }
+
+    // All tab
+    var recents = (stMarks.recent || []).map(stById).filter(Boolean).slice(0, 8);
+    if (recents.length) body.appendChild(stRow('الأحدث', recents));
+    var fList = (stMarks.favs || []).map(stById).filter(Boolean).slice(0, 8);
+    if (fList.length) body.appendChild(stRow('المفضلة ★', fList));
+
     (stCache || []).forEach(function (p) {
-      var items = (p.items || []).filter(function (s) {
-        if (!q) return true;
-        return (s.name || '').toLowerCase().indexOf(q) >= 0 || (p.name || '').toLowerCase().indexOf(q) >= 0;
-      });
-      if (!items.length) return;
-      var row = stRow(p.name, items, { mine: p.mine && p.kind !== 'builtin', pack: p });
+      var row = stRow((p.icon ? p.icon + ' ' : '') + p.name, p.items || [], { mine: p.mine && p.kind !== 'builtin', pack: p });
       if (row) body.appendChild(row);
     });
 
-    if (q && !body.querySelector('.st-block')) {
-      body.appendChild(el('p', 'sr-empty', 'مفيش ستيكر بالاسم ده'));
-    }
+    addHint();
 
     var tools = el('div', 'st-tools');
-    var mk = el('button', 'btn primary wide', 'ستيكر من صورة');
+    var mk = el('button', 'btn primary wide', '✨ اصنع ستيكر من صورة');
     mk.type = 'button';
     mk.addEventListener('click', pickForMaker);
     var add = el('button', 'btn ghost wide', 'ضيف باك من لينك');
@@ -780,80 +1259,292 @@
     body.appendChild(tools);
   }
 
-  /* ---------- sticker maker: photo -> transparent sticker ---------- */
+  /* ---------- WhatsApp-Style Sticker Studio (shape, cutout, border, text!) ---------- */
   function pickForMaker() {
     var inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'image/*';
     inp.hidden = true;
     document.body.appendChild(inp);
-    inp.addEventListener('change', async function (e) {
+    inp.addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0];
       inp.remove();
       if (!f) return;
-      toast('بنجهّز الستيكر…');
-      try {
-        var blob = await cutOut(f);
-        var path = 'stickers/' + Date.now() + '.webp';
-        var up = await S.sb.storage.from('media').upload(path, blob, { upsert: true });
-        if (up.error) { toast('الرفع فشل'); return; }
-        var r = await S.sb.rpc('sticker_add', { p_pack: null, p_name: 'ستيكر', p_path: path, p_animated: false });
-        if (r.error || (r.data && r.data.ok === false)) { toast('مش قادر أحفظ الستيكر'); return; }
-        await loadStickers(true);
-        var body = $('sticker-body');
-        if (body) M.buildStickers(body);
-        toast('اتضاف في «بتوعي»');
-      } catch (err) { toast('مش قادر أجهّز الصورة'); }
+      openStickerStudio(f);
     });
     inp.click();
   }
 
-  function cutOut(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var im = new Image();
-      im.onload = function () {
-        var max = 512;
-        var sc = Math.min(1, max / Math.max(im.width, im.height));
-        var w = Math.round(im.width * sc), h = Math.round(im.height * sc);
-        var c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        var x = c.getContext('2d');
-        x.drawImage(im, 0, 0, w, h);
-        var data = x.getImageData(0, 0, w, h);
-        var px = data.data;
-        function at(i, j) { return (j * w + i) * 4; }
-        var corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)];
-        var br = 0, bg = 0, bb = 0;
-        corners.forEach(function (o) { br += px[o]; bg += px[o + 1]; bb += px[o + 2]; });
-        br /= 4; bg /= 4; bb /= 4;
-        var tol = 46;
-        var seen = new Uint8Array(w * h);
-        var stack = [];
-        for (var i = 0; i < w; i++) { stack.push(i, 0); stack.push(i, h - 1); }
-        for (var j = 0; j < h; j++) { stack.push(0, j); stack.push(w - 1, j); }
-        while (stack.length) {
-          var jj = stack.pop(), ii = stack.pop();
-          if (ii < 0 || jj < 0 || ii >= w || jj >= h) continue;
-          var k = jj * w + ii;
-          if (seen[k]) continue;
-          var o = k * 4;
-          var d = Math.abs(px[o] - br) + Math.abs(px[o + 1] - bg) + Math.abs(px[o + 2] - bb);
-          if (d > tol) continue;
-          seen[k] = 1;
-          px[o + 3] = 0;
-          stack.push(ii + 1, jj, ii - 1, jj, ii, jj + 1, ii, jj - 1);
-        }
-        x.putImageData(data, 0, 0);
-        c.toBlob(function (b) {
-          URL.revokeObjectURL(url);
-          if (!b) { reject(new Error('no blob')); return; }
-          resolve(new File([b], 'sticker.webp', { type: 'image/webp' }));
-        }, 'image/webp', 0.92);
+  function openStickerStudio(file) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      toast('مش قادر أفتح الصورة');
+    };
+    img.onload = function () {
+      var state = {
+        cutout: true,
+        tol: 48,
+        shape: 'rounded', // 'full' | 'rounded' | 'circle' | 'heart'
+        border: true,
+        text: '',
+        textColor: '#ffffff',
+        textPos: 'bottom',
+        name: 'ستيكر'
       };
-      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('load')); };
-      im.src = url;
-    });
+
+      var w = el('div', 'confirm-wrap studio-wrap');
+      var card = el('div', 'confirm-card studio-card');
+      card.innerHTML =
+        '<div class="studio-head"><b>استوديو الستيكرز</b><button type="button" class="icon-btn" id="st-x" aria-label="إغلاق">✕</button></div>' +
+        '<div class="studio-preview"><canvas id="st-canvas" width="512" height="512"></canvas></div>' +
+        '<div class="studio-controls">' +
+          '<div class="studio-row" id="st-shapes">' +
+            '<button type="button" class="st-chip" data-shape="full">كامل</button>' +
+            '<button type="button" class="st-chip active" data-shape="rounded">مدوّر</button>' +
+            '<button type="button" class="st-chip" data-shape="circle">دائرة</button>' +
+            '<button type="button" class="st-chip" data-shape="heart">قلب</button>' +
+          '</div>' +
+          '<div class="studio-row">' +
+            '<label class="st-toggle"><input type="checkbox" id="st-cut" checked><span>شيل الخلفية</span></label>' +
+            '<label class="st-toggle"><input type="checkbox" id="st-brd" checked><span>إطار أبيض</span></label>' +
+          '</div>' +
+          '<div class="studio-slider" id="st-tol-row"><span>حساسية القص</span><input type="range" id="st-tol" min="15" max="110" value="48"></div>' +
+          '<input type="text" class="dialog-input st-cap-inp" id="st-text" maxlength="28" placeholder="اكتب جملة على الستيكر (اختياري)…">' +
+          '<div class="studio-row" id="st-colors">' +
+            '<button type="button" class="st-col active" data-col="#ffffff" style="background:#ffffff"></button>' +
+            '<button type="button" class="st-col" data-col="#ffd166" style="background:#ffd166"></button>' +
+            '<button type="button" class="st-col" data-col="#ff5c77" style="background:#ff5c77"></button>' +
+            '<button type="button" class="st-col" data-col="#2ec4b6" style="background:#2ec4b6"></button>' +
+            '<button type="button" class="st-col" data-col="#111111" style="background:#111111"></button>' +
+            '<button type="button" class="st-chip active" id="st-pos">تحت</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="confirm-row">' +
+          '<button type="button" class="btn ghost" id="st-cancel">إلغاء</button>' +
+          '<button type="button" class="btn primary" id="st-save">حفظ وإرسال</button>' +
+        '</div>';
+
+      w.appendChild(card);
+      document.body.appendChild(w);
+
+      var cv = card.querySelector('#st-canvas');
+      var ctx = cv.getContext('2d');
+
+      function applyShapePath(c, size, pad) {
+        c.beginPath();
+        if (state.shape === 'circle') {
+          c.arc(size / 2, size / 2, (size - pad * 2) / 2, 0, Math.PI * 2);
+        } else if (state.shape === 'heart') {
+          var s = size - pad * 2;
+          var cx = size / 2, topY = pad + s * 0.28;
+          c.moveTo(cx, pad + s * 0.94);
+          c.bezierCurveTo(pad, pad + s * 0.65, pad, pad + s * 0.08, cx, topY);
+          c.bezierCurveTo(size - pad, pad + s * 0.08, size - pad, pad + s * 0.65, cx, pad + s * 0.94);
+        } else if (state.shape === 'rounded') {
+          var r = 82, x = pad, y = pad, wh = size - pad * 2;
+          c.moveTo(x + r, y);
+          c.arcTo(x + wh, y, x + wh, y + wh, r);
+          c.arcTo(x + wh, y + wh, x, y + wh, r);
+          c.arcTo(x, y + wh, x, y, r);
+          c.arcTo(x, y, x + wh, y, r);
+        } else {
+          c.rect(pad, pad, size - pad * 2, size - pad * 2);
+        }
+        c.closePath();
+      }
+
+      function renderPreview() {
+        var size = 512, pad = 28;
+        ctx.clearRect(0, 0, size, size);
+
+        // Draw fitted image onto temp canvas so cutout works cleanly
+        var tmp = document.createElement('canvas');
+        tmp.width = size; tmp.height = size;
+        var tx = tmp.getContext('2d');
+
+        var inner = size - pad * 2;
+        var sc = Math.min(inner / img.width, inner / img.height);
+        var dw = Math.round(img.width * sc), dh = Math.round(img.height * sc);
+        var dx = Math.round((size - dw) / 2), dy = Math.round((size - dh) / 2);
+
+        tx.save();
+        if (state.shape !== 'full') {
+          applyShapePath(tx, size, pad);
+          tx.clip();
+        }
+        tx.drawImage(img, dx, dy, dw, dh);
+        tx.restore();
+
+        if (state.cutout) {
+          var data = tx.getImageData(0, 0, size, size);
+          var px = data.data;
+          var corners = [
+            (dy * size + dx) * 4,
+            (dy * size + Math.min(size - 1, dx + dw - 1)) * 4,
+            (Math.min(size - 1, dy + dh - 1) * size + dx) * 4,
+            (Math.min(size - 1, dy + dh - 1) * size + Math.min(size - 1, dx + dw - 1)) * 4
+          ];
+          var br = 0, bg = 0, bb = 0, cnt = 0;
+          corners.forEach(function (o) {
+            if (px[o + 3] > 20) { br += px[o]; bg += px[o + 1]; bb += px[o + 2]; cnt++; }
+          });
+          if (cnt > 0) {
+            br /= cnt; bg /= cnt; bb /= cnt;
+            var tol = state.tol;
+            var seen = new Uint8Array(size * size);
+            var stack = [];
+            for (var i = 0; i < size; i += 1) { stack.push(i, 0); stack.push(i, size - 1); }
+            for (var j = 0; j < size; j += 1) { stack.push(0, j); stack.push(size - 1, j); }
+            while (stack.length) {
+              var jj = stack.pop(), ii = stack.pop();
+              if (ii < 0 || jj < 0 || ii >= size || jj >= size) continue;
+              var k = jj * size + ii;
+              if (seen[k]) continue;
+              var o = k * 4;
+              if (px[o + 3] < 20) {
+                seen[k] = 1;
+                stack.push(ii + 1, jj, ii - 1, jj, ii, jj + 1, ii, jj - 1);
+                continue;
+              }
+              var d = Math.abs(px[o] - br) + Math.abs(px[o + 1] - bg) + Math.abs(px[o + 2] - bb);
+              if (d > tol) continue;
+              seen[k] = 1;
+              px[o + 3] = 0;
+              stack.push(ii + 1, jj, ii - 1, jj, ii, jj + 1, ii, jj - 1);
+            }
+            tx.putImageData(data, 0, 0);
+          }
+        }
+
+        // Classic WhatsApp white sticker border!
+        if (state.border) {
+          var sil = document.createElement('canvas');
+          sil.width = size; sil.height = size;
+          var sx = sil.getContext('2d');
+          sx.drawImage(tmp, 0, 0);
+          sx.globalCompositeOperation = 'source-in';
+          sx.fillStyle = '#ffffff';
+          sx.fillRect(0, 0, size, size);
+          var R = 10;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.28)';
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 4;
+          for (var a = 0; a < 12; a++) {
+            var ang = (a / 12) * Math.PI * 2;
+            ctx.drawImage(sil, Math.cos(ang) * R, Math.sin(ang) * R);
+          }
+          ctx.restore();
+        }
+
+        ctx.drawImage(tmp, 0, 0);
+
+        // Optional bold Arabic/English caption with outline
+        if (state.text.trim()) {
+          var txt = state.text.trim();
+          var y = state.textPos === 'top' ? 76 : size - 54;
+          ctx.save();
+          ctx.font = '800 54px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 14;
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = state.textColor === '#111111' ? '#ffffff' : 'rgba(10,12,18,0.92)';
+          ctx.fillStyle = state.textColor;
+          ctx.strokeText(txt, size / 2, y, size - 48);
+          ctx.fillText(txt, size / 2, y, size - 48);
+          ctx.restore();
+        }
+      }
+
+      renderPreview();
+
+      card.querySelectorAll('[data-shape]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.shape = b.getAttribute('data-shape');
+          card.querySelectorAll('[data-shape]').forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          renderPreview();
+        });
+      });
+      var cutEl = card.querySelector('#st-cut');
+      var tolRow = card.querySelector('#st-tol-row');
+      cutEl.addEventListener('change', function () {
+        state.cutout = cutEl.checked;
+        tolRow.style.opacity = state.cutout ? '1' : '.4';
+        renderPreview();
+      });
+      var brdEl = card.querySelector('#st-brd');
+      brdEl.addEventListener('change', function () {
+        state.border = brdEl.checked;
+        renderPreview();
+      });
+      var tolEl = card.querySelector('#st-tol');
+      tolEl.addEventListener('input', function () {
+        state.tol = Number(tolEl.value);
+        renderPreview();
+      });
+      var txtEl = card.querySelector('#st-text');
+      txtEl.addEventListener('input', function () {
+        state.text = txtEl.value;
+        state.name = state.text.trim() || 'ستيكر';
+        renderPreview();
+      });
+      card.querySelectorAll('[data-col]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.textColor = b.getAttribute('data-col');
+          card.querySelectorAll('[data-col]').forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+          renderPreview();
+        });
+      });
+      var posEl = card.querySelector('#st-pos');
+      posEl.addEventListener('click', function () {
+        state.textPos = state.textPos === 'bottom' ? 'top' : 'bottom';
+        posEl.textContent = state.textPos === 'bottom' ? 'تحت' : 'فوق';
+        renderPreview();
+      });
+
+      var close = function () { URL.revokeObjectURL(url); w.remove(); };
+      card.querySelector('#st-x').addEventListener('click', close);
+      card.querySelector('#st-cancel').addEventListener('click', close);
+      w.addEventListener('click', function (e) { if (e.target === w) close(); });
+
+      var saveBtn = card.querySelector('#st-save');
+      saveBtn.addEventListener('click', function () {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'بنجهّز…';
+        cv.toBlob(async function (blob) {
+          if (!blob) { toast('مش قادر أحفظ الستيكر'); saveBtn.disabled = false; saveBtn.textContent = 'حفظ وإرسال'; return; }
+          try {
+            var fileObj = new File([blob], 'sticker.webp', { type: 'image/webp' });
+            var path = 'stickers/' + Date.now() + '.webp';
+            var up = await S.sb.storage.from('media').upload(path, fileObj, { upsert: true, contentType: 'image/webp' });
+            if (up.error) throw new Error('upload');
+            var r = await S.sb.rpc('sticker_add', { p_pack: null, p_name: state.name.slice(0, 24), p_path: path, p_animated: false });
+            if (r.error || (r.data && r.data.ok === false)) throw new Error('rpc');
+            close();
+            // Send immediately to chat like WhatsApp!
+            await S.sb.from('messages').insert({
+              seat: S.seat, author_uid: S.session.user.id, author_name: S.name,
+              kind: 'sticker', body: 'own', media_path: path, media_type: 'image/webp'
+            });
+            var sh = $('sticker-sheet');
+            if (sh) sh.classList.add('hidden');
+            await loadStickers(true);
+            toast('الستيكر اتعمل واتبعت ✨');
+            scrollLatest();
+          } catch (err) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'حفظ وإرسال';
+            toast('الرفع فشل، جرّب تاني');
+          }
+        }, 'image/webp', 0.92);
+      });
+    };
+    img.src = url;
   }
 
   async function addPackFromLink() {
@@ -872,6 +1563,7 @@
       var res = await S.sb.rpc('sticker_pack_new', { p_name: name, p_kind: 'imported', p_items: items, p_source: link });
       if (res.error || (res.data && res.data.ok === false)) { toast('مش قادر أضيف الباك'); return; }
       await loadStickers(true);
+      stTab = 'mine';
       var body = $('sticker-body');
       if (body) M.buildStickers(body);
       toast('الباك اتضاف');
@@ -882,20 +1574,23 @@
     var sh = $('sticker-sheet');
     if (sh) sh.classList.add('hidden');
     var payload = { seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker' };
+    if (replyTo && replyTo.id) payload.reply_to = replyTo.id;
     if (s.body) { payload.body = s.body; }
     else if (s.path) { payload.body = 'own'; payload.media_path = s.path; payload.media_type = 'image/webp'; }
     else if (s.url) { payload.body = s.url; payload.media_type = 'url'; }
     else { toast('الستيكر مش جاهز'); return; }
+    clearReply();
+    recordRecent(s);
     var r = await S.sb.from('messages').insert(payload);
     if (r.error) { toast('الستيكر مبعتش'); return; }
-    S.sb.rpc('sticker_use', { p_id: s.id }).then(function () {
-      loadStickers(true);
-    });
+    if (s._serverId || (typeof s.id === 'string' && s.id.indexOf('bi-') !== 0 && s.id.indexOf('.') < 0)) {
+      S.sb.rpc('sticker_use', { p_id: s._serverId || s.id }).catch ? S.sb.rpc('sticker_use', { p_id: s._serverId || s.id }).catch(function () {}) : null;
+    }
     scrollLatest();
   }
 
   /* ---------------- voice notes ---------------- */
-  var rec = null, recChunks = [], recStream = null, recPeaks = [], recTimer = null, recStart = 0, recCtx = null, analyser = null, rafId = 0;
+  var rec = null, recChunks = [], recStream = null, recPeaks = [], recStart = 0, recCtx = null, analyser = null, rafId = 0;
   var activeAudio = null, activePlayBtn = null, activeAudioTimer = null;
   function wireVoice() {
     var btn = $('btn-voice');
@@ -921,6 +1616,7 @@
     rec.onstop = onRecStop;
     rec.start();
     recStart = Date.now();
+    haptic(10);
     var bar = $('rec-bar');
     bar.classList.remove('hidden');
     $('btn-voice').classList.add('recording');
@@ -956,7 +1652,7 @@
   function stopRec(send) {
     if (!rec) return;
     rec._send = send;
-    try { rec.stop(); } catch (e) { /* ignore */ }
+    try { rec.stop(); } catch (e) {}
     cancelAnimationFrame(rafId);
     analyser = null;
     if (recCtx) { try { recCtx.close(); } catch (e) {} recCtx = null; }
@@ -1110,4 +1806,3 @@
 
   window.XL7Msg = M;
 })();
-

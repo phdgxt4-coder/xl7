@@ -6,11 +6,11 @@
 #dgOverlay { overflow-x: hidden; }
 
 @media (max-width: 430px) {
-  #dgOverlay .dg-row { gap: 5px; }
-  #dgOverlay .dg-sw { width: 20px; height: 20px; box-sizing: border-box; }
-  #dgOverlay .dg-size { width: 30px; height: 30px; border-radius: 9px; }
-  #dgOverlay .dg-ico { width: 30px; height: 30px; border-radius: 9px; }
-  #dgOverlay .dg-tools { padding: 6px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  #dgOverlay .dg-row { gap: 6px; }
+  #dgOverlay .dg-sw { width: 26px; height: 26px; box-sizing: border-box; }
+  #dgOverlay .dg-size { width: 34px; height: 34px; border-radius: 10px; }
+  #dgOverlay .dg-ico { width: 34px; height: 34px; border-radius: 10px; }
+  #dgOverlay .dg-tools { padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
