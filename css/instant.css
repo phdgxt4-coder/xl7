@@ -679,8 +679,8 @@
 /* ================================================================
    Games Hub — Draw & Guess, XO, 3D Flight Simulator, 3D War Shooter
    ================================================================ */
-.games-hub{
-  display:flex !important;
+.games-hub:not(.hidden){
+  display:flex;
   flex-direction:column;
   gap:14px;
   padding:14px 12px calc(24px + var(--safe-b));

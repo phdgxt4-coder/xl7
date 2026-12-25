@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#1e150c">
+<meta name="theme-color" content="#1c130b">
 <title>حرب وضرب نار 3D</title>
 <script type="importmap">
 {
@@ -13,15 +13,42 @@
   }
 }
 </script>
+<script>
+window.__xl7ShowErr = function (msg) {
+  var box = document.getElementById('err-box');
+  if (!box) return;
+  box.style.display = 'flex';
+  var t = document.getElementById('err-msg');
+  if (t) t.textContent = msg;
+};
+window.addEventListener('error', function (e) {
+  window.__xl7ShowErr('حصل خطأ في تشغيل اللعبة: ' + (e.message || 'تأكد من دعم WebGL أو حدّث المتصفح'));
+});
+window.addEventListener('unhandledrejection', function (e) {
+  window.__xl7ShowErr('تعذر تحميل ملفات اللعبة: ' + ((e.reason && e.reason.message) || 'جرّب تحديث الصفحة'));
+});
+</script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   html,body{
     margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;
-    background:#1e150c;color:#f8f5f0;
+    background:#1c130b;color:#f8f5f0;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Noto Kufi Arabic",sans-serif;
     touch-action:none;overscroll-behavior:none;
   }
   #view{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #err-box{
+    position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;
+    padding:20px;background:rgba(16,11,8,.95);text-align:center;
+  }
+  #err-card{
+    max-width:340px;background:#241911;border:1px solid rgba(255,110,90,.45);
+    border-radius:18px;padding:18px;color:#fff;
+  }
+  #err-card button{
+    margin-top:12px;padding:10px 18px;border-radius:12px;border:0;
+    background:#ea580c;color:#fff;font:inherit;font-weight:700;cursor:pointer;
+  }
   #dmg-flash{
     position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;
     background:radial-gradient(circle,transparent 48%,rgba(220,38,38,.72) 100%);
@@ -29,17 +56,15 @@
   }
   #dmg-flash.on{opacity:1}
 
-  /* Sniper ADS scope overlay */
   #scope{
     position:fixed;inset:0;pointer-events:none;z-index:7;display:none;
-    background:radial-gradient(circle at center,transparent 27%,rgba(0,0,0,.92) 31%);
+    background:radial-gradient(circle at center,transparent 27%,rgba(0,0,0,.94) 31%);
   }
   #scope.on{display:block}
-  #scope::before,#scope::after{content:'';position:absolute;background:rgba(255,255,255,.55)}
+  #scope::before,#scope::after{content:'';position:absolute;background:rgba(255,255,255,.6)}
   #scope::before{left:50%;top:18%;bottom:18%;width:1px;transform:translateX(-50%)}
   #scope::after{top:50%;left:18%;right:18%;height:1px;transform:translateY(-50%)}
 
-  /* Dynamic crosshair + hitmarker */
   .crosshair{
     position:fixed;top:50%;left:50%;width:28px;height:28px;transform:translate(-50%,-50%);
     pointer-events:none;z-index:9;
@@ -50,146 +75,143 @@
   .ch-l{height:2px;width:7px;top:13px;left:1px}
   .ch-r{height:2px;width:7px;top:13px;right:1px}
   .ch-dot{position:absolute;width:3px;height:3px;border-radius:50%;background:#ef4444;top:12.5px;left:12.5px}
-  .crosshair.spread .ch-t{top:-3px}
-  .crosshair.spread .ch-b{bottom:-3px}
-  .crosshair.spread .ch-l{left:-3px}
-  .crosshair.spread .ch-r{right:-3px}
+  .crosshair.spread .ch-t{top:-4px}
+  .crosshair.spread .ch-b{bottom:-4px}
+  .crosshair.spread .ch-l{left:-4px}
+  .crosshair.spread .ch-r{right:-4px}
   #hitmark{
-    position:fixed;top:50%;left:50%;width:26px;height:26px;transform:translate(-50%,-50%);
+    position:fixed;top:50%;left:50%;width:28px;height:28px;transform:translate(-50%,-50%);
     pointer-events:none;z-index:10;opacity:0;
   }
   #hitmark.on{opacity:1}
 
-  /* Top HUD (no backdrop-filter over WebGL) */
   .hud-top{
     position:fixed;top:calc(8px + env(safe-area-inset-top));inset-inline:10px;
-    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    display:flex;align-items:center;justify-content:space-between;gap:5px;
     pointer-events:none;z-index:12;flex-wrap:wrap;
   }
-  .hud-group{display:flex;align-items:center;gap:6px;pointer-events:auto}
+  .hud-group{display:flex;align-items:center;gap:5px;pointer-events:auto;flex-wrap:wrap}
   .chip{
-    background:rgba(20,16,12,.82);border:1px solid rgba(255,214,153,.24);
-    border-radius:11px;padding:6px 10px;font-size:12px;font-weight:700;
-    color:#f5ede0;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+    background:rgba(18,14,10,.84);border:1px solid rgba(255,214,153,.24);
+    border-radius:10px;padding:5px 8px;font-size:11.5px;font-weight:700;
+    color:#f5ede0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
   }
   .chip b{color:#fbbf24;font-variant-numeric:tabular-nums}
+  .chip.mp-on{border-color:rgba(74,222,128,.6);color:#bbf7d0}
   .btn-exit{
-    height:38px;padding:0 11px;border-radius:11px;border:1px solid rgba(255,255,255,.2);
-    background:rgba(20,16,12,.85);color:#fff;font:inherit;font-size:12.5px;font-weight:700;
-    display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+    height:36px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(18,14,10,.88);color:#fff;font:inherit;font-size:12px;font-weight:700;
+    display:inline-flex;align-items:center;gap:4px;cursor:pointer;
   }
   .icon-btn{
-    width:38px;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.2);
-    background:rgba(20,16,12,.85);color:#fff;font:inherit;font-size:16px;
+    width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.2);
+    background:rgba(18,14,10,.88);color:#fff;font:inherit;font-size:15px;
     display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
   }
 
   .radar-wrap{
     position:fixed;top:calc(52px + env(safe-area-inset-top));right:10px;
     width:88px;height:88px;border-radius:50%;overflow:hidden;
-    border:1.5px solid rgba(251,191,36,.5);background:rgba(16,14,10,.84);
+    border:1.5px solid rgba(251,191,36,.52);background:rgba(16,13,9,.88);
     pointer-events:none;z-index:11;
   }
   #radar{width:88px;height:88px;display:block}
-
   #feed{
     position:fixed;top:calc(52px + env(safe-area-inset-top));left:10px;
-    display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:11;
-    max-width:210px;
+    display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:11;max-width:210px;
   }
   .feed-item{
-    background:rgba(20,16,12,.8);border-right:3px solid #f97316;
+    background:rgba(20,15,10,.84);border-right:3px solid #f97316;
     border-radius:7px;padding:4px 8px;font-size:11px;font-weight:700;color:#fef3c7;
   }
   #banner{
-    position:fixed;top:22%;left:50%;transform:translateX(-50%);
-    padding:8px 18px;border-radius:12px;background:rgba(24,18,12,.92);
-    border:1px solid rgba(251,191,36,.6);color:#fde68a;font-size:16px;font-weight:900;
+    position:fixed;top:21%;left:50%;transform:translateX(-50%);
+    padding:7px 16px;border-radius:12px;background:rgba(24,17,11,.94);
+    border:1px solid rgba(251,191,36,.6);color:#fde68a;font-size:15px;font-weight:900;
     z-index:14;pointer-events:none;opacity:0;transition:opacity .2s ease;white-space:nowrap;
   }
   #banner.show{opacity:1}
 
-  /* Bottom Status + Weapons + Touch Controls */
   .vitals{
     position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-    display:flex;flex-direction:column;align-items:center;gap:6px;
+    display:flex;flex-direction:column;align-items:center;gap:5px;
     pointer-events:auto;z-index:12;direction:ltr;
   }
-  .hp-ammo-row{display:flex;align-items:center;gap:8px}
+  .hp-ammo-row{display:flex;align-items:center;gap:6px}
   .hp-box{
-    display:flex;align-items:center;gap:6px;background:rgba(20,16,12,.84);
-    border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:6px 10px;
+    display:flex;flex-direction:column;gap:3px;background:rgba(18,14,10,.88);
+    border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:5px 9px;min-width:116px;
   }
-  .hp-track{width:88px;height:8px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+  .bar-row{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800}
+  .bar-track{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
   #hp-fill{width:100%;height:100%;background:linear-gradient(90deg,#22c55e,#86efac)}
-  #hp-num{font-size:12px;font-weight:800;min-width:26px;font-variant-numeric:tabular-nums}
+  #sh-fill{width:50%;height:100%;background:linear-gradient(90deg,#0284c7,#7dd3fc)}
   .ammo-box{
-    background:rgba(20,16,12,.84);border:1px solid rgba(251,191,36,.3);
-    border-radius:11px;padding:6px 11px;font-size:13px;font-weight:800;
+    background:rgba(18,14,10,.88);border:1px solid rgba(251,191,36,.32);
+    border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:800;
     color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap;
   }
-  .wpn-strip{display:flex;gap:5px}
+  .wpn-strip{display:flex;gap:4px}
   .wpn-btn{
-    padding:5px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);
-    background:rgba(20,16,12,.82);color:#e7dfd4;font:inherit;font-size:11.5px;font-weight:700;
-    cursor:pointer;
+    padding:5px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(18,14,10,.86);color:#e7dfd4;font:inherit;font-size:11px;font-weight:700;cursor:pointer;
   }
   .wpn-btn.active{background:linear-gradient(135deg,#ea580c,#dc2626);color:#fff;border-color:#fdba74}
 
-  /* Left joystick & Right action buttons */
   .move-pad{
-    position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:14px;
+    position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:14px;
     width:112px;height:112px;border-radius:50%;
-    background:rgba(20,16,12,.56);border:2px solid rgba(255,255,255,.22);
+    background:rgba(18,14,10,.56);border:2px solid rgba(255,255,255,.22);
     z-index:13;touch-action:none;
   }
   .move-knob{
     position:absolute;top:50%;left:50%;width:44px;height:44px;border-radius:50%;
     transform:translate(-50%,-50%);
     background:radial-gradient(circle at 35% 30%,#fde68a,#d97706);
-    border:2px solid rgba(255,255,255,.75);pointer-events:none;
+    border:2px solid rgba(255,255,255,.78);pointer-events:none;
   }
   .fire-pad{
     position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));right:14px;
-    display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:13;
+    display:flex;flex-direction:column;align-items:flex-end;gap:7px;z-index:13;
   }
-  .sub-btns{display:flex;gap:6px}
+  .sub-btns{display:flex;gap:5px}
   .sub-btn{
-    width:46px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.22);
-    background:rgba(20,16,12,.84);color:#fff;font:inherit;font-size:12px;font-weight:800;
+    width:42px;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(18,14,10,.86);color:#fff;font:inherit;font-size:13px;font-weight:800;
     cursor:pointer;display:flex;align-items:center;justify-content:center;
   }
-  .sub-btn:active,.sub-btn.on{background:#f59e0b;color:#111;border-color:#fff}
+  .sub-btn.on,.sub-btn:active{background:#f59e0b;color:#111;border-color:#fff}
   .fire-btn{
-    width:82px;height:82px;border-radius:50%;border:3px solid rgba(254,202,202,.8);
+    width:80px;height:80px;border-radius:50%;border:3px solid rgba(254,202,202,.85);
     background:radial-gradient(circle at 35% 30%,#ef4444,#991b1b);
-    color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;
+    color:#fff;font:inherit;font-size:14.5px;font-weight:900;cursor:pointer;
     display:flex;align-items:center;justify-content:center;
-    box-shadow:0 10px 26px rgba(0,0,0,.45);
   }
-  .fire-btn:active,.fire-btn.on{transform:scale(.93);background:radial-gradient(circle at 35% 30%,#fb923c,#dc2626)}
-
-  /* Right-half look pad sits behind HUD controls */
-  #look-zone{
-    position:fixed;top:0;right:0;width:62%;height:100%;z-index:5;touch-action:none;
-  }
+  .fire-btn.on,.fire-btn:active{transform:scale(.93);background:radial-gradient(circle at 35% 30%,#fb923c,#dc2626)}
+  #look-zone{position:fixed;top:0;right:0;width:62%;height:100%;z-index:5;touch-action:none}
 
   .overlay{
     position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
-    padding:18px;background:rgba(16,11,8,.72);
+    padding:16px;background:rgba(16,11,8,.74);
   }
   .overlay.hidden{display:none}
   .card{
-    width:100%;max-width:390px;background:rgba(26,19,13,.96);
-    border:1px solid rgba(251,146,60,.42);border-radius:22px;
-    padding:22px 20px;text-align:center;color:#f8f5f0;
+    width:100%;max-width:410px;background:rgba(26,18,12,.96);
+    border:1px solid rgba(251,146,60,.45);border-radius:22px;
+    padding:20px 18px;text-align:center;color:#f8f5f0;
   }
-  .card h1{margin:0 0 6px;font-size:24px;font-weight:900;color:#fb923c}
-  .card p{margin:0 0 14px;font-size:13.5px;line-height:1.65;color:#dfd4c6}
-  .ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:16px;text-align:start}
+  .card h1{margin:0 0 6px;font-size:23px;font-weight:900;color:#fb923c}
+  .card p{margin:0 0 12px;font-size:13px;line-height:1.65;color:#e0d4c5}
+  .mode-pick{display:flex;gap:8px;margin-bottom:13px}
+  .mode-btn{
+    flex:1;padding:10px 8px;border-radius:13px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);color:#f5ede0;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+  }
+  .mode-btn.active{background:linear-gradient(135deg,#ea580c,#dc2626);color:#fff;border-color:#fdba74}
+  .ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;text-align:start}
   .ctrl-item{
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
-    border-radius:10px;padding:7px 9px;font-size:11.5px;line-height:1.45;
+    border-radius:10px;padding:6px 8px;font-size:11px;line-height:1.4;
   }
   .ctrl-item b{color:#fbbf24}
   .cta{
@@ -197,18 +219,16 @@
     background:linear-gradient(135deg,#ea580c,#dc2626);color:#fff;
     font:inherit;font-size:16px;font-weight:800;cursor:pointer;
   }
-  .cta:active{transform:scale(.97)}
   .cta-row{display:flex;gap:8px;margin-top:8px}
   .cta-ghost{
-    flex:1;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
-    background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+    flex:1;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
   }
-
-  @media (max-width:520px){
+  @media (max-width:540px){
     .vitals{bottom:calc(126px + env(safe-area-inset-bottom))}
-    .move-pad{width:98px;height:98px}
-    .move-knob{width:40px;height:40px}
-    .fire-btn{width:74px;height:74px}
+    .move-pad{width:96px;height:96px}
+    .move-knob{width:38px;height:38px}
+    .fire-btn{width:70px;height:70px;font-size:13px}
     .radar-wrap,#radar{width:72px;height:72px}
   }
 </style>
@@ -219,6 +239,14 @@
 <div id="dmg-flash"></div>
 <div id="scope"></div>
 
+<div id="err-box">
+  <div id="err-card">
+    <h3 style="margin:0 0 8px">⚠️ مشكلة في تشغيل اللعبة</h3>
+    <p id="err-msg" style="margin:0;font-size:13px;line-height:1.6"></p>
+    <button type="button" onclick="window.parent&&window.parent!==window?window.parent.postMessage({xl7:'game-close'},'*'):location.reload()">رجوع</button>
+  </div>
+</div>
+
 <div class="crosshair" id="crosshair">
   <span class="ch-line ch-t"></span>
   <span class="ch-line ch-b"></span>
@@ -226,8 +254,8 @@
   <span class="ch-line ch-r"></span>
   <span class="ch-dot"></span>
 </div>
-<svg id="hitmark" viewBox="0 0 26 26" fill="none" stroke="#ff5252" stroke-width="2.6" stroke-linecap="round">
-  <path d="M5 5l5 5M21 5l-5 5M5 21l5-5M21 21l-5-5"/>
+<svg id="hitmark" viewBox="0 0 28 28" fill="none" stroke="#ff5252" stroke-width="2.6" stroke-linecap="round">
+  <path d="M6 6l5 5M22 6l-5 5M6 22l5-5M22 22l-5-5"/>
 </svg>
 
 <div class="hud-top">
@@ -236,9 +264,10 @@
     <div class="chip">موجة <b id="hud-wave">1</b></div>
     <div class="chip">💀 <b id="hud-kills">0</b></div>
     <div class="chip">⭐ <b id="hud-score">0</b></div>
-    <div class="chip">🏆 <b id="hud-best">0</b></div>
+    <div class="chip" id="mp-chip">🤖 AI</div>
   </div>
   <div class="hud-group">
+    <button id="btn-mode" class="icon-btn" type="button" title="تغيير الوضع" style="width:auto;padding:0 9px;font-size:11.5px;font-weight:800">🤝 تعاوني</button>
     <button id="btn-sound" class="icon-btn" type="button" aria-label="الصوت">🔊</button>
   </div>
 </div>
@@ -250,16 +279,15 @@
 <div class="vitals">
   <div class="hp-ammo-row">
     <div class="hp-box">
-      <span style="font-size:12px">❤️</span>
-      <div class="hp-track"><div id="hp-fill"></div></div>
-      <span id="hp-num">100</span>
+      <div class="bar-row"><span>❤️</span><div class="bar-track"><div id="hp-fill"></div></div><span id="hp-num">100</span></div>
+      <div class="bar-row"><span>🛡️</span><div class="bar-track"><div id="sh-fill"></div></div><span id="sh-num">50</span></div>
     </div>
-    <div class="ammo-box" id="hud-ammo">30 / 120</div>
+    <div class="ammo-box" id="hud-ammo">30 / 150</div>
   </div>
   <div class="wpn-strip">
-    <button class="wpn-btn active" type="button" data-w="0">1 رشاش</button>
+    <button class="wpn-btn active" type="button" data-w="0">1 M4</button>
     <button class="wpn-btn" type="button" data-w="1">2 شوتجن</button>
-    <button class="wpn-btn" type="button" data-w="2">3 قناصة</button>
+    <button class="wpn-btn" type="button" data-w="2">3 AWM</button>
   </div>
 </div>
 
@@ -269,6 +297,7 @@
 
 <div class="fire-pad">
   <div class="sub-btns">
+    <button id="btn-nade" class="sub-btn" type="button" title="قنبلة">💣<small id="nade-n" style="font-size:10px">3</small></button>
     <button id="btn-jump" class="sub-btn" type="button" aria-label="قفز">⬆</button>
     <button id="btn-ads" class="sub-btn" type="button" aria-label="تصويب">◎</button>
     <button id="btn-reload" class="sub-btn" type="button" aria-label="تعبئة">↻</button>
@@ -279,12 +308,16 @@
 <div id="overlay-start" class="overlay">
   <div class="card">
     <h1>🎯 حرب وضرب نار 3D</h1>
-    <p>معركة كاملة جوه قاعدة صحراوية! واجه موجات الجنود الأعداء، فجّر البراميل الحمراء واستخدم الرشاش والشوتجن والقناصة!</p>
+    <p>معركة تكتيكية بجنود حقيقيين في مدينة صحراوية كاملة — مباني، حاويات، مدرعة، قنابل، دروع، و<b>لعب ثنائي لايف مع صاحبك</b>!</p>
+    <div class="mode-pick">
+      <button class="mode-btn active" type="button" data-mode="coop">🤝 2 ضد الأعداء</button>
+      <button class="mode-btn" type="button" data-mode="pvp">⚔️ 1v1 ضد بعض</button>
+    </div>
     <div class="ctrl-grid">
-      <div class="ctrl-item"><b>موبايل:</b> عصا يسار للحركة، اسحب يمين للتصويب</div>
+      <div class="ctrl-item"><b>موبايل:</b> عصا يسار حركة · اسحب يمين تصويب</div>
       <div class="ctrl-item"><b>كمبيوتر:</b> WASD + الماوس + كليك ضرب نار</div>
-      <div class="ctrl-item"><b>الأسلحة:</b> 1 رشاش · 2 شوتجن · 3 قناصة</div>
-      <div class="ctrl-item"><b>إضافي:</b> F أو كليك يمين للزووم · R للتعبئة</div>
+      <div class="ctrl-item"><b>الأسلحة:</b> 1 M4 · 2 شوتجن · 3 AWM · G قنبلة</div>
+      <div class="ctrl-item"><b>2 لاعبين:</b> أول ما صاحبك يدخل يظهر جنديه باسمه فوراً</div>
     </div>
     <button id="btn-play" class="cta" type="button">ابدأ المعركة 🔥</button>
     <div class="cta-row">
@@ -295,7 +328,7 @@
 
 <div id="overlay-over" class="overlay hidden">
   <div class="card">
-    <h1 style="color:#f87171">💀 انتهت المعركة</h1>
+    <h1 style="color:#f87171">💀 انتهت الجولة</h1>
     <p id="over-summary">السكور: 0</p>
     <button id="btn-retry" class="cta" type="button">العب تاني 🔥</button>
     <div class="cta-row">
@@ -304,6 +337,6 @@
   </div>
 </div>
 
-<script type="module" src="shooter.js?v=1"></script>
+<script type="module" src="shooter.js?v=2"></script>
 </body>
 </html>

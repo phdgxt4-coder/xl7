@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>قتال 1 ضد 1 واقعي</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d0e12;color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Noto Kufi Arabic",sans-serif;touch-action:none}
+  #mount{position:fixed;inset:0;width:100%;height:100%;z-index:1}
+  canvas{display:block}
+  #err-box{position:fixed;inset:12px;z-index:200;display:none;background:rgba(20,10,12,0.96);border:1px solid #ef4444;border-radius:14px;padding:18px;color:#fecaca;font-size:13px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap}
+
+  .overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,15,0.9)}
+  .overlay.hidden{display:none}
+  .panel{width:min(520px,100%);max-height:92vh;overflow-y:auto;background:#12151d;border:1px solid rgba(148,163,184,0.24);border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,0.65)}
+  .p-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .p-title{font-size:20px;font-weight:800;margin:0}
+  .p-sub{font-size:12px;color:#94a3b8;margin:0 0 12px}
+  .sec-lbl{font-size:11px;font-weight:700;color:#fca5a5;margin:10px 0 6px;display:block}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{flex:1 1 auto;min-width:78px;padding:9px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);background:#1b202b;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer;text-align:center}
+  .chip.on{background:#dc2626;border-color:#f87171;color:#fff}
+  .cta-row{display:flex;gap:10px;margin-top:16px}
+  .btn{flex:1;padding:12px;border-radius:12px;border:0;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn-go{background:#dc2626;color:#fff}
+  .btn-sec{background:#1e293b;color:#cbd5e1;border:1px solid rgba(148,163,184,0.24);flex:0 0 auto;min-width:96px}
+
+  /* Minimalist AAA Fighting HUD */
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #hud.hidden{display:none}
+  .hud-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;gap:10px}
+  .f-bar{flex:1;display:flex;flex-direction:column;gap:4px}
+  .f-name-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+  .pips{display:flex;gap:4px}
+  .pip{width:9px;height:9px;border-radius:50%;background:rgba(148,163,184,0.3);border:1px solid rgba(255,255,255,0.2)}
+  .pip.win{background:#facc15;border-color:#fef08a}
+  .hp-bg{height:13px;background:rgba(10,12,18,0.85);border:1px solid rgba(255,255,255,0.25);border-radius:4px;overflow:hidden}
+  .hp-fill{height:100%;width:100%;transition:width 0.08s linear}
+  .hp-p1{background:#22c55e}
+  .hp-p2{background:#ef4444;margin-left:auto}
+  .st-bg{height:6px;background:rgba(10,12,18,0.75);border-radius:3px;overflow:hidden}
+  .st-fill{height:100%;width:100%;background:#38bdf8}
+  .pst-fill{height:4px;background:#f59e0b;border-radius:2px;width:100%}
+
+  .timer-box{min-width:58px;text-align:center;background:rgba(10,12,18,0.86);border:1px solid rgba(148,163,184,0.35);border-radius:10px;padding:4px 8px}
+  .t-rnd{font-size:9px;color:#94a3b8;font-weight:700}
+  .t-val{font-size:22px;font-weight:900;color:#f8fafc;font-variant-numeric:tabular-nums;line-height:1.1}
+
+  .banner{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);font-size:clamp(28px,6vw,48px);font-weight:900;color:#f8fafc;text-shadow:0 4px 20px rgba(0,0,0,0.9);letter-spacing:0.5px;opacity:0;transition:opacity 0.16s}
+  .banner.show{opacity:1}
+
+  .top-mini{position:absolute;top:max(62px,calc(env(safe-area-inset-top) + 52px));left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+  .m-btn{background:rgba(12,15,22,0.82);border:1px solid rgba(148,163,184,0.28);color:#e2e8f0;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px;cursor:pointer}
+
+  /* Touch Controls */
+  .stick{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:14px;width:124px;height:124px;border-radius:50%;background:rgba(15,23,42,0.5);border:2px solid rgba(255,255,255,0.25);pointer-events:auto;touch-action:none}
+  .knob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(241,245,249,0.72);transform:translate(-50%,-50%)}
+
+  .act-pad{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));right:14px;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,58px);gap:8px;pointer-events:auto}
+  @media(max-width:460px){.act-pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:6px}}
+  .a-btn{border-radius:14px;border:1px solid rgba(255,255,255,0.25);background:rgba(18,22,32,0.84);color:#f8fafc;font-size:12px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .a-btn span{font-size:9px;color:#94a3b8;font-weight:600}
+  .a-btn:active,.a-btn.on{transform:scale(0.94);filter:brightness(1.25)}
+  .a-light{background:#0284c7}
+  .a-heavy{background:#b91c1c}
+  .a-block{background:#334155}
+  .a-dodge{background:#0f766e}
+  .a-spec{background:#b45309;grid-column:span 2}
+  .a-spec.locked{opacity:0.45}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three-addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="mount"></div>
+<pre id="err-box"></pre>
+
+<!-- Start / Setup Overlay -->
+<div id="start-ov" class="overlay">
+  <div class="panel">
+    <div class="p-head">
+      <h1 class="p-title">قتال 1 ضد 1 واقعي</h1>
+      <button id="btn-start-exit" class="m-btn" type="button">رجوع</button>
+    </div>
+    <p class="p-sub">مواجهة فردية حادة بدون فوضى: وزن، مسافات، لياقة، توازن، صدّ احترافي (Parry)، ومراوغة تكتيكية.</p>
+
+    <span class="sec-lbl">وضع اللعب</span>
+    <div id="seg-mode" class="seg">
+      <button class="chip on" data-v="ai" type="button">ضد الذكاء الاصطناعي</button>
+      <button class="chip" data-v="pvp" type="button">1v1 أونلاين لايف</button>
+    </div>
+
+    <span class="sec-lbl" id="lbl-ai">صعوبة الخصم</span>
+    <div id="seg-ai" class="seg">
+      <button class="chip" data-v="easy" type="button">سهل</button>
+      <button class="chip on" data-v="normal" type="button">عادي</button>
+      <button class="chip" data-v="hard" type="button">صعب</button>
+      <button class="chip" data-v="pro" type="button">محترف</button>
+    </div>
+
+    <span class="sec-lbl">الساحة</span>
+    <div id="seg-arena" class="seg"></div>
+
+    <div class="cta-row">
+      <button id="btn-play" class="btn btn-go" type="button">ابدأ المواجهة</button>
+      <button id="btn-menu-snd" class="btn btn-sec" type="button">🔊 صوت</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fighting HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="f-bar">
+      <div class="f-name-row">
+        <span id="n-p1">أنت</span>
+        <div class="pips" id="pips-p1"><span class="pip"></span><span class="pip"></span></div>
+      </div>
+      <div class="hp-bg"><div id="hp-p1" class="hp-fill hp-p1"></div></div>
+      <div class="st-bg"><div id="st-p1" class="st-fill"></div></div>
+      <div id="pst-p1" class="pst-fill"></div>
+    </div>
+
+    <div class="timer-box">
+      <div id="rnd-lbl" class="t-rnd">جولة 1</div>
+      <div id="t-val" class="t-val">99</div>
+    </div>
+
+    <div class="f-bar" style="direction:ltr">
+      <div class="f-name-row">
+        <div class="pips" id="pips-p2"><span class="pip"></span><span class="pip"></span></div>
+        <span id="n-p2">الخصم</span>
+      </div>
+      <div class="hp-bg"><div id="hp-p2" class="hp-fill hp-p2"></div></div>
+      <div class="st-bg"><div id="st-p2" class="st-fill" style="margin-left:auto"></div></div>
+      <div id="pst-p2" class="pst-fill" style="margin-left:auto"></div>
+    </div>
+  </div>
+
+  <div class="top-mini">
+    <span id="mp-tag" class="m-btn">AI</span>
+    <button id="btn-snd" class="m-btn" type="button">🔊</button>
+    <button id="btn-menu" class="m-btn" type="button">القائمة</button>
+  </div>
+
+  <div id="banner" class="banner"></div>
+
+  <!-- Touch Controls -->
+  <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
+
+  <div class="act-pad">
+    <button id="b-light" class="a-btn a-light" type="button">خفيفة<span>J</span></button>
+    <button id="b-heavy" class="a-btn a-heavy" type="button">قوية<span>K</span></button>
+    <button id="b-block" class="a-btn a-block" type="button">صدّ<span>L</span></button>
+    <button id="b-dodge" class="a-btn a-dodge" type="button">مراوغة<span>Space</span></button>
+    <button id="b-spec" class="a-btn a-spec locked" type="button">ضربة مرتدة / خاصة<span>U</span></button>
+  </div>
+</div>
+
+<!-- End Match Overlay -->
+<div id="end-ov" class="overlay hidden">
+  <div class="panel" style="text-align:center">
+    <h2 id="end-title" class="p-title">انتهت المواجهة</h2>
+    <p id="end-sub" class="p-sub" style="margin-top:8px"></p>
+    <div class="cta-row">
+      <button id="btn-rematch" class="btn btn-go" type="button">إعادة القتال</button>
+      <button id="btn-end-menu" class="btn btn-sec" type="button">الإعدادات</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__xl7ShowErr = function(e){
+  var b = document.getElementById('err-box');
+  if(!b) return;
+  b.style.display = 'block';
+  b.textContent = '1v1 Combat Error:\n' + (e && e.stack ? e.stack : String(e));
+};
+window.addEventListener('error', function(ev){ window.__xl7ShowErr(ev.error || ev.message); });
+window.addEventListener('unhandledrejection', function(ev){ window.__xl7ShowErr(ev.reason); });
+</script>
+<script type="module" src="duel.js?v=1"></script>
+</body>
+</html>

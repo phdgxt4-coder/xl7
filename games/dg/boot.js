@@ -13,17 +13,31 @@
   }
 
   (async function () {
-    var sess = await sb.auth.getSession();
-    if (!sess || !sess.data || !sess.data.session) { fail('افتح الموقع وسجّل دخولك الأول.'); return; }
-    var me = await sb.rpc('my_seat');
-    var seat = me && me.data;
-    if (!seat) { fail('محتاج تكون واخد مقعد في الشات.'); return; }
-    var mem = await sb.rpc('members');
-    var list = Array.isArray(mem.data) ? mem.data : [];
-    var seats = {}, myName = '';
-    list.forEach(function (m) {
-      if (m && m.name) { seats[m.seat] = m.name; if (m.seat === seat) myName = m.name; }
-    });
+    var seat = null, seats = {}, myName = '';
+    try {
+      var sess = await sb.auth.getSession();
+      if (sess && sess.data && sess.data.session) {
+        var me = await sb.rpc('my_seat');
+        seat = me && me.data;
+        var mem = await sb.rpc('members');
+        var list = Array.isArray(mem.data) ? mem.data : [];
+        list.forEach(function (m) {
+          if (m && m.name) { seats[m.seat] = m.name; if (m.seat === seat) myName = m.name; }
+        });
+      }
+    } catch (e) {}
+    if (!seat && window.parent && window.parent !== window && window.parent.XL7) {
+      try {
+        var p = window.parent.XL7;
+        seat = p.seat || 1;
+        myName = p.name || ('لاعب ' + seat);
+        (p.members || []).forEach(function (m) {
+          if (m && m.name) seats[m.seat] = m.name;
+        });
+        if (!seats[seat]) seats[seat] = myName;
+      } catch (e) {}
+    }
+    if (!seat) { fail('افتح الموقع وسجّل دخولك الأول عشان تلعب مع صاحبك.'); return; }
     window.XL7_SEATS = seats;
     window.XL7_ME = { seat: seat, name: myName || ('لاعب ' + seat) };
     var b = document.getElementById('dgBoot');

@@ -1,5 +1,6 @@
-/* Xl7 — games hub: Draw & Guess, XO, 3D Flight Simulator, and 3D War Shooter.
-   Removed: Connect 4, Memory Match, Rock Paper Scissors, Millionaire. */
+/* Xl7 — games hub: Draw & Guess, XO, 3D Flight Simulator, 3D War Shooter.
+   Includes live Supabase Realtime Broadcast + Presence relay so all 4 games
+   support real 2-player multiplayer across both seats with zero auth conflicts. */
 (function () {
   'use strict';
 
@@ -8,25 +9,33 @@
     rows: {},
     busy: false,
     localMode: {},
-    sound: true
+    sound: true,
+    mpChannel: null,
+    mpRoom: null,
+    mpFrame: null
   };
   try {
     if (localStorage.getItem('xl7.gsound') === '0') G.sound = false;
   } catch (e) {}
   window.XL7Games = G;
 
-  /* Xl7 line icons: no emoji anywhere, and they take the theme accent */
-  var ICO = {
-    draw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 9.4-9.4a2.2 2.2 0 0 0-3.1-3.1L5.1 15.9 4 20z"/><path d="M13.6 6.6l3.1 3.1"/></svg>',
-    xo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M4.6 4.6l2.2 2.2M6.8 4.6L4.6 6.8"/><circle cx="17.4" cy="17.4" r="1.8"/></svg>',
-    flight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12L3.6 5.4l2.2 5.1L14 12l-8.2 1.5-2.2 5.1L21 12z"/></svg>',
-    shooter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
-    sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
-    mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/></svg>'
-  };
-
-  function sb() { return window.XL7.sb; }
-  function seat() { return window.XL7.seat || 1; }
+  function sb() { return window.XL7 && window.XL7.sb; }
+  function seat() { return (window.XL7 && window.XL7.seat) || 1; }
+  function myName() {
+    if (window.XL7 && window.XL7.name) return window.XL7.name;
+    var mem = (window.XL7 && window.XL7.members) || [];
+    for (var i = 0; i < mem.length; i++) {
+      if (mem[i] && mem[i].seat === seat() && mem[i].name) return mem[i].name;
+    }
+    return 'لاعب ' + seat();
+  }
+  function peerName() {
+    var mem = (window.XL7 && window.XL7.members) || [];
+    for (var i = 0; i < mem.length; i++) {
+      if (mem[i] && mem[i].seat !== seat() && mem[i].name) return mem[i].name;
+    }
+    return 'اللاعب التاني';
+  }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) {
     var n = document.createElement(tag);
@@ -42,21 +51,109 @@
   function toast(t) { if (window.XL7App && window.XL7App.toast) window.XL7App.toast(t); }
   function haptic(ms) { if (window.XL7App && window.XL7App.haptic) window.XL7App.haptic(ms); }
 
+  /* ---------------- Multiplayer Realtime Relay for 3D Game Iframes ---------------- */
+  function postToFrame(msg) {
+    try {
+      if (G.mpFrame && G.mpFrame.contentWindow) {
+        G.mpFrame.contentWindow.postMessage(msg, '*');
+      }
+    } catch (e) {}
+  }
+
+  function closeMpChannel() {
+    if (G.mpChannel && sb()) {
+      try { sb().removeChannel(G.mpChannel); } catch (e) {}
+    }
+    G.mpChannel = null;
+    G.mpRoom = null;
+    G.mpFrame = null;
+  }
+
+  function openMpChannel(room, frameEl) {
+    closeMpChannel();
+    G.mpRoom = room;
+    G.mpFrame = frameEl;
+    if (!sb() || !room) {
+      postToFrame({ xl7mp: 'status', online: false, peer: false });
+      return;
+    }
+    try {
+      var chName = 'xl7-mp-' + room;
+      var ch = sb().channel(chName, {
+        config: {
+          broadcast: { self: false, ack: false },
+          presence: { key: 's' + seat() }
+        }
+      });
+
+      function pushPresence() {
+        var state = ch.presenceState ? ch.presenceState() : {};
+        var peers = [];
+        Object.keys(state).forEach(function (k) {
+          var arr = state[k] || [];
+          if (arr.length && arr[0].seat !== seat()) peers.push(arr[0]);
+        });
+        postToFrame({
+          xl7mp: 'presence',
+          online: true,
+          peerCount: peers.length,
+          peer: peers[0] || null
+        });
+      }
+
+      ch.on('presence', { event: 'sync' }, pushPresence);
+      ch.on('presence', { event: 'join' }, pushPresence);
+      ch.on('presence', { event: 'leave' }, pushPresence);
+      ch.on('broadcast', { event: 'state' }, function (msg) {
+        if (!msg || !msg.payload || msg.payload.seat === seat()) return;
+        postToFrame({ xl7mp: 'event', event: 'state', payload: msg.payload });
+      });
+      ch.on('broadcast', { event: 'action' }, function (msg) {
+        if (!msg || !msg.payload || msg.payload.seat === seat()) return;
+        postToFrame({ xl7mp: 'event', event: 'action', payload: msg.payload });
+      });
+      ch.subscribe(function (status) {
+        if (status === 'SUBSCRIBED') {
+          try {
+            ch.track({ seat: seat(), name: myName(), ts: Date.now() });
+          } catch (e) {}
+          postToFrame({ xl7mp: 'status', online: true, seat: seat(), name: myName(), peerName: peerName() });
+        }
+      });
+      G.mpChannel = ch;
+    } catch (e) {
+      postToFrame({ xl7mp: 'status', online: false, peer: false });
+    }
+  }
+
   function closeEmbeddedFrames() {
+    closeMpChannel();
     var dg = $('dg-frame-wrap');
     if (dg) dg.remove();
     var g3d = $('g3d-frame-wrap');
     if (g3d) g3d.remove();
   }
 
-  /* ---------------- Listen for embedded game iframe close ---------------- */
+  /* ---------------- Listen for embedded game iframe messages ---------------- */
   window.addEventListener('message', function (e) {
     if (!e || !e.data) return;
-    if (e.data.xl7 === 'dg-close' || e.data.xl7 === 'game-close') {
+    var d = e.data;
+    if (d.xl7 === 'dg-close' || d.xl7 === 'game-close') {
       closeEmbeddedFrames();
       G.current = null;
       if ($('game-stage')) $('game-stage').classList.add('hidden');
       if ($('games-hub')) $('games-hub').classList.remove('hidden');
+      return;
+    }
+    if (d.xl7mp === 'ready' && d.room && G.mpFrame) {
+      openMpChannel(String(d.room), G.mpFrame);
+      return;
+    }
+    if (d.xl7mp === 'send' && G.mpChannel) {
+      try {
+        var payload = Object.assign({}, d.payload || {}, { seat: seat(), name: myName() });
+        G.mpChannel.send({ type: 'broadcast', event: d.event === 'action' ? 'action' : 'state', payload: payload });
+      } catch (err) {}
     }
   });
 
@@ -108,44 +205,53 @@
     setTimeout(function () { box.remove(); }, 1800);
   }
 
-  /* ---------------- Games catalog (ONLY 4 games) ---------------- */
+  /* ---------------- Games catalog (ALL 4 games support 2 players!) ---------------- */
   var GAMES = [
     {
       id: 'draw',
       name: 'ارسم وخمّن',
       emoji: '🎨',
-      tag: 'واحد يرسم والتاني يخمّن لايف',
-      badge: 'لايف',
+      tag: 'لاعبين لايف — واحد يرسم والتاني يخمّن',
+      badge: '2 لاعبين لايف',
       cls: 'g-card-draw'
     },
     {
       id: 'xo',
       name: 'إكس أو',
       emoji: '✨',
-      tag: '٣×٣ سريع أونلاين أو نفس الموبايل',
-      badge: 'ثنائي',
+      tag: 'تحدي ٣×٣ أونلاين بينكم أو نفس الموبايل',
+      badge: '2 لاعبين',
       cls: 'g-card-xo'
     },
     {
       id: 'flight',
-      name: 'محاكي الطيران 3D',
+      name: 'محاكي الطيران الواقعي 3D',
       emoji: '✈️',
-      tag: 'طيران حر فوق الجزر والمدرج والحلقات الذهبية',
-      badge: '3D جديد',
+      tag: 'سيسنا، F-16، A320 — فيزياء جوية، طقس، قمرة، ١٣ تحدي ولاعبين لايف!',
+      badge: '3D · 2 لاعبين',
       cls: 'g-card-flight'
+    },
+    {
+      id: 'duel',
+      name: 'قتال 1 ضد 1 واقعي',
+      emoji: '🥊',
+      tag: 'مواجهة فردية حادة — صدّ احترافي، لياقة، ٧ ساحات، 4 مستويات AI ولايف!',
+      badge: '3D · 1v1 لايف',
+      cls: 'g-card-duel'
     },
     {
       id: 'shooter',
       name: 'حرب وضرب نار 3D',
       emoji: '🎯',
-      tag: 'معركة صحراوية كاملة ٣ أسلحة وموجات أعداء',
-      badge: '3D أكشن',
+      tag: 'معركة تكتيكية بجنود حقيقيين — تعاوني أو 1v1 ضد بعض!',
+      badge: '3D · 2 لاعبين',
       cls: 'g-card-shooter'
     }
   ];
 
   async function refreshMembers() {
     try {
+      if (!sb()) return;
       var m = await sb().rpc('members');
       if (Array.isArray(m.data)) {
         window.XL7.members = m.data;
@@ -162,21 +268,22 @@
     G.current = null;
     closeEmbeddedFrames();
     refreshMembers();
-    $('game-stage').classList.add('hidden');
-    $('games-hub').classList.remove('hidden');
+    var stage = $('game-stage');
     var hub = $('games-hub');
+    if (stage) stage.classList.add('hidden');
+    if (hub) hub.classList.remove('hidden');
+    if (!hub) return;
     hub.innerHTML = '';
 
     var ctrl = el('div', 'games-ctrl-row');
-    ctrl.innerHTML = '<span class="games-ctrl-title">اختار لعبتك</span>';
-    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), '');
-    sBtn.innerHTML = (G.sound ? ICO.sound : ICO.mute) + '<span>' + (G.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</span>';
+    ctrl.innerHTML = '<span class="games-ctrl-title">كل الألعاب شغالة للاعبين اتنين لايف 🔥</span>';
+    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), G.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول');
     sBtn.type = 'button';
     sBtn.addEventListener('click', function () {
       G.sound = !G.sound;
       try { localStorage.setItem('xl7.gsound', G.sound ? '1' : '0'); } catch (e) {}
       sBtn.classList.toggle('on', G.sound);
-      sBtn.innerHTML = (G.sound ? ICO.sound : ICO.mute) + '<span>' + (G.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</span>';
+      sBtn.textContent = G.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول';
       if (G.sound) sfxTap();
     });
     ctrl.appendChild(sBtn);
@@ -187,7 +294,7 @@
       var c = el('button', 'game-card ' + (g.cls || ''));
       c.type = 'button';
       c.innerHTML =
-        '<div class="g-emoji">' + (ICO[g.id] || '') + '</div>' +
+        '<div class="g-emoji">' + g.emoji + '</div>' +
         '<div class="g-info">' +
           '<div class="g-name-row"><span class="g-name">' + esc(g.name) + '</span>' +
           (g.badge ? '<span class="g-badge">' + esc(g.badge) + '</span>' : '') + '</div>' +
@@ -198,7 +305,7 @@
       grid.appendChild(c);
     });
     hub.appendChild(grid);
-    window.XL7App.show('games');
+    if (window.XL7App && window.XL7App.show) window.XL7App.show('games');
   }
 
   function back() {
@@ -206,22 +313,22 @@
     if (hasFrame) {
       closeEmbeddedFrames();
       G.current = null;
-      $('game-stage').classList.add('hidden');
-      $('games-hub').classList.remove('hidden');
+      if ($('game-stage')) $('game-stage').classList.add('hidden');
+      if ($('games-hub')) $('games-hub').classList.remove('hidden');
       return;
     }
     if (G.current) {
       G.current = null;
-      $('game-stage').classList.add('hidden');
-      $('games-hub').classList.remove('hidden');
-    } else {
+      if ($('game-stage')) $('game-stage').classList.add('hidden');
+      if ($('games-hub')) $('games-hub').classList.remove('hidden');
+    } else if (window.XL7App && window.XL7App.show) {
       window.XL7App.show('chat');
     }
   }
 
   /* ---------------- Realtime row helpers with graceful local fallback ---------------- */
   async function loadRow(id, initState) {
-    if (G.localMode[id]) {
+    if (G.localMode[id] || !sb()) {
       if (!G.rows[id]) G.rows[id] = { id: id, state: initState };
       return G.rows[id];
     }
@@ -239,7 +346,7 @@
   }
 
   async function saveRow(id, state) {
-    if (G.localMode[id]) {
+    if (G.localMode[id] || !sb()) {
       G.rows[id] = { id: id, state: state };
       if (G.current === id && G.render) G.render(state);
       return true;
@@ -314,6 +421,7 @@
 
   function xoMount() {
     var stage = $('game-stage');
+    if (!stage) return;
     stage.innerHTML = '';
     var wrap = el('div', 'xo-wrap g-card-glass');
     wrap.appendChild(el('div', 'game-head',
@@ -403,8 +511,10 @@
       c.className = 'xo-cell' + (val === 'X' ? ' x' : val === 'O' ? ' o' : '') +
         (st.line && st.line.indexOf(i) >= 0 ? ' hit' : '');
     }
-    $('xo-score').innerHTML = '<span class="sc-pill x">X ' + (st.score.X || 0) + '</span><span class="sc-pill o">O ' + (st.score.O || 0) + '</span>';
+    var sc = $('xo-score');
+    if (sc) sc.innerHTML = '<span class="sc-pill x">X ' + (st.score.X || 0) + '</span><span class="sc-pill o">O ' + (st.score.O || 0) + '</span>';
     var turnEl = $('xo-turn');
+    if (!turnEl) return;
     if (st.win === 'draw') turnEl.textContent = 'تعادل! جولة تانية؟';
     else if (st.win) turnEl.textContent = G.localMode.xo ? ('🎉 فاز ' + st.win + '!') : (st.win === xoSymbol() ? '🎉 كسبت الجولة!' : 'كسب الطرف التاني');
     else turnEl.textContent = G.localMode.xo ? ('دور ' + st.turn) : (st.turn === xoSymbol() ? 'دورك (' + xoSymbol() + ')' : 'دور الطرف التاني');
@@ -427,37 +537,50 @@
     G.current = 'draw';
   }
 
-  /* ---------------- 3 & 4. Full-screen 3D game iframe launcher ---------------- */
+  /* ---------------- 3 & 4. Full-screen 3D multiplayer game launcher ---------------- */
   function open3D(id, url, bg) {
     closeEmbeddedFrames();
     var wrap = el('div');
     wrap.id = 'g3d-frame-wrap';
     wrap.style.cssText = 'position:fixed;inset:0;z-index:80;background:' + (bg || '#070a10') + ';';
     var fr = document.createElement('iframe');
-    fr.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'sound=' + (G.sound ? '1' : '0');
+    var q = new URLSearchParams({
+      v: '3',
+      sound: G.sound ? '1' : '0',
+      seat: String(seat()),
+      name: myName(),
+      peer: peerName()
+    });
+    fr.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + q.toString();
     fr.style.cssText = 'width:100%;height:100%;border:0;display:block;background:' + (bg || '#070a10');
     fr.setAttribute('allow', 'fullscreen; autoplay; pointer-lock');
     wrap.appendChild(fr);
     document.body.appendChild(wrap);
     G.render = null;
     G.current = id;
+    openMpChannel(id, fr);
   }
 
   function openFlight() {
-    open3D('flight', 'games/flight/index.html?v=1', '#0e1d30');
+    open3D('flight', 'games/flight/index.html', '#071324');
+  }
+
+  function openDuel() {
+    open3D('duel', 'games/duel/index.html', '#0d0e12');
   }
 
   function openShooter() {
-    open3D('shooter', 'games/shooter/index.html?v=1', '#1b140d');
+    open3D('shooter', 'games/shooter/index.html', '#1c130b');
   }
 
   /* ---------------- router ---------------- */
   async function openGame(id) {
     G.current = id;
-    $('games-hub').classList.add('hidden');
-    $('game-stage').classList.remove('hidden');
+    if ($('games-hub')) $('games-hub').classList.add('hidden');
+    if ($('game-stage')) $('game-stage').classList.remove('hidden');
     if (id === 'draw') { openDg(); return; }
     if (id === 'flight') { openFlight(); return; }
+    if (id === 'duel') { openDuel(); return; }
     if (id === 'shooter') { openShooter(); return; }
     if (id === 'xo') {
       var r1 = await loadRow('xo', xoInit());
@@ -468,6 +591,7 @@
 
   G.openDg = openDg;
   G.openFlight = openFlight;
+  G.openDuel = openDuel;
   G.openShooter = openShooter;
   G.openHub = openHub;
   G.back = back;
