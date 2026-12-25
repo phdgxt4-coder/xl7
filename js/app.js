@@ -315,8 +315,8 @@
   }
 
   async function uploadAndSend(file) {
-    var max = 24 * 1024 * 1024;
-    if (file.size > max) { toast('الملف كبير (الحد ٢٤ ميجا)'); return; }
+    var max = 45 * 1024 * 1024;
+    if (file.size > max) { toast('الملف كبير (الحد ٤٥ ميجا)'); return; }
     var kind = file.type.indexOf('image/') === 0 ? 'image'
       : file.type.indexOf('video/') === 0 ? 'video' : 'file';
     if (kind === 'image') file = await compressImage(file);
@@ -352,7 +352,7 @@
         scrollBottom();
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_settings' }, function (p) {
-        if (p.new && p.new.wallpaper) { S.wall = p.new.wallpaper; applyWallpaper(); }
+        if (p.new && p.new.wallpaper) { S.wall = p.new.wallpaper; applyWallpaper(); if (!$('wall-sheet').classList.contains('hidden')) buildWallGrid(); }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, function (p) {
         if (window.XL7Games && window.XL7Games.onRow) window.XL7Games.onRow(p.new);
@@ -380,73 +380,119 @@
     } catch (e) { /* ignore */ }
   }
 
-  /* ---------------- wallpaper ---------------- */
-  function presetCss(id) {
-    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i].css;
-    return PRESETS[0].css;
+  /* ---------------- wallpaper = theme ---------------- */
+  var THEMES = window.XL7Themes || { list: [], byId: function () { return {}; }, apply: function () {}, autoFromFile: function () { return Promise.resolve(null); } };
+
+  async function resolveTheme(w) {
+    w = w || { type: 'theme', id: 'midnight' };
+    if (w.type === 'theme' || w.type === 'preset' || (!w.type && w.id)) return THEMES.byId(w.id || 'midnight');
+    var url = w.url || (w.path ? await signedUrl(w.path) : null);
+    var t = w.theme ? JSON.parse(JSON.stringify(w.theme)) : null;
+    if (!t && url) {
+      t = await new Promise(function (res) {
+        var im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = function () { try { res(THEMES.autoFromImage(im)); } catch (e) { res(null); } };
+        im.onerror = function () { res(null); };
+        im.src = url;
+      });
+    }
+    t = t || THEMES.byId('midnight');
+    var veil = t.wall || 'rgba(6,7,11,.5)';
+    t = JSON.parse(JSON.stringify(t));
+    t.wall = 'linear-gradient(' + veil + ',' + veil + '), url("' + (url || '') + '")';
+    t.id = 'photo';
+    t.name = 'صورتي';
+    return t;
   }
 
   async function applyWallpaper() {
-    var box = $('messages');
-    if (!box) return;
-    var w = S.wall || { type: 'preset', id: 'midnight' };
-    if (w.type === 'image' && w.path) {
-      var u = await signedUrl(w.path);
-      box.style.backgroundImage = 'linear-gradient(rgba(6,7,10,.62),rgba(6,7,10,.74)), url("' + (u || '') + '")';
-      box.style.backgroundColor = '#0a0b10';
-    } else {
-      box.style.backgroundImage = presetCss(w.id || 'midnight');
-      box.style.backgroundColor = 'transparent';
-    }
+    if (!window.XL7Themes) return;
+    var t = await resolveTheme(S.wall);
+    THEMES.apply(t);
   }
 
   async function loadWallpaper() {
     var r = await sb.from('chat_settings').select('wallpaper').eq('id', 1).maybeSingle();
     if (r.data && r.data.wallpaper) S.wall = r.data.wallpaper;
-    applyWallpaper();
+    await applyWallpaper();
   }
 
   async function setWallpaper(w) {
     var r = await sb.from('chat_settings').update({
       wallpaper: w, updated_at: new Date().toISOString(), updated_by: S.seat
     }).eq('id', 1);
-    if (r.error) { toast('مش قادر أحفظ الخلفية'); return; }
+    if (r.error) { toast('مش قادر أحفظ الشكل'); return; }
     S.wall = w;
-    applyWallpaper();
-    toast('الخلفية اتغيرت للطرفين');
+    await applyWallpaper();
+    buildWallGrid();
+    toast('الشكل اتغير للطرفين');
+  }
+
+  function sendShapeRadius(shape) {
+    return shape === 'circle' ? '50%' : shape === 'rect' ? '10px' : shape === 'squircle' ? '18px' : '16px';
   }
 
   function buildWallGrid() {
     var grid = $('wall-grid');
+    if (!grid || !window.XL7Themes) return;
     grid.innerHTML = '';
-    PRESETS.forEach(function (p) {
-      var t = el('div', 'wall-tile' + (S.wall.type === 'preset' && S.wall.id === p.id ? ' active' : ''));
-      t.style.backgroundImage = p.css;
-      t.appendChild(el('span', '', p.name));
-      t.addEventListener('click', function () { setWallpaper({ type: 'preset', id: p.id }); buildWallGrid(); });
-      grid.appendChild(t);
+    var cur = S.wall || { type: 'theme', id: 'midnight' };
+    var curId = (cur.type === 'photo' || cur.type === 'image') ? 'photo' : (cur.id || 'midnight');
+    THEMES.list.forEach(function (t) {
+      var tile = el('button', 'wall-tile' + (curId === t.id ? ' active' : ''));
+      tile.type = 'button';
+      tile.setAttribute('data-theme', t.id);
+      tile.innerHTML =
+        '<span class="wt-bg" style="background-image:' + t.wall + '"></span>' +
+        '<span class="wt-bubbles">' +
+          '<i class="wt-b" style="background:' + t.themBg + ';border:' + t.themBorder + ';border-radius:' + t.themRadius + '"></i>' +
+          '<i class="wt-b wt-me" style="background:' + t.meBg + ';border-radius:' + t.meRadius + '"></i>' +
+        '</span>' +
+        '<span class="wt-send" style="background:' + t.sendBg + ';border-radius:' + sendShapeRadius(t.sendShape) + '"></span>' +
+        '<span class="wt-name" style="color:' + t.ink + '">' + t.name + '</span>';
+      tile.addEventListener('click', function () { setWallpaper({ type: 'theme', id: t.id }); });
+      grid.appendChild(tile);
     });
-    if (S.wall.type === 'image' && S.wall.path) {
-      signedUrl(S.wall.path).then(function (u) {
-        if (!u) return;
-        var t = el('div', 'wall-tile active');
-        t.style.backgroundImage = 'url("' + u + '")';
-        t.appendChild(el('span', '', 'صورتي'));
-        grid.appendChild(t);
+    if (curId === 'photo') {
+      var mine = el('button', 'wall-tile active');
+      mine.type = 'button';
+      mine.innerHTML = '<span class="wt-bg"></span><span class="wt-name" style="color:#fff">صورتي</span>';
+      grid.appendChild(mine);
+      resolveTheme(cur).then(function (t) {
+        var bg = mine.querySelector('.wt-bg');
+        if (bg) bg.style.backgroundImage = t.wall;
       });
+      mine.addEventListener('click', function () { setWallpaper(cur); });
     }
+  }
+
+  async function compressWall(file) {
+    try {
+      var bmp = await createImageBitmap(file);
+      var max = 2000;
+      var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      var w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      var blob = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); });
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], (file.name || 'wall').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch (e) { return file; }
   }
 
   async function uploadWallpaper(file) {
     if (!file) return;
-    var f = await compressImage(file);
+    var f = await compressWall(file);
     var ext = (f.name.match(/\.[a-z0-9]{1,6}$/i) || ['.jpg'])[0];
     var path = 'wallpapers/' + Date.now() + ext;
     toast('جارٍ رفع الصورة…');
     var up = await sb.storage.from('media').upload(path, f, { cacheControl: '31536000', upsert: true });
     if (up.error) { toast('الرفع فشل'); return; }
-    await setWallpaper({ type: 'image', path: path });
-    buildWallGrid();
+    var theme = null;
+    try { theme = await THEMES.autoFromFile(f); } catch (e) { theme = null; }
+    await setWallpaper({ type: 'photo', path: path, theme: theme });
   }
 
   /* ---------------- wiring ---------------- */
