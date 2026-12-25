@@ -189,6 +189,7 @@
     if (me && me.name) S.name = me.name;
     renderMembers();
     if (window.XL7Msg) XL7Msg.init(S);
+    if (window.XL7Call) XL7Call.init(S);
     await loadWallpaper();
     await loadMessages();
     subscribeRealtime();
