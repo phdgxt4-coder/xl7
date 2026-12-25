@@ -204,12 +204,64 @@
     + '.dg-ico.dg-red{color:#ffb3a8}'
     + '@media (max-width:360px){.dg-ico,.dg-size{width:28px;height:28px;border-radius:9px}'
     + '.dg-ico svg{width:16px;height:16px}.dg-row2{gap:4px}.dg-tools{padding-inline:8px}}';
+
+  /* Xl7 identity layer: the game wears the chat's theme tokens instead of Wasla's palette */
+  const CSS3 = ''
+    + 'body{background:var(--bg,#07080c);color:var(--ink,#f4f1ea)}'
+    + '#dgApp,#dgOverlay{background-image:var(--wall,none);background-size:cover;background-position:center}'
+    + '.dg-card{background:var(--comp-bg,rgba(12,14,22,.9));border:1px solid var(--head-border,rgba(255,255,255,.1));color:var(--ink,#f4f1ea);border-radius:24px}'
+    + '.dg-card h3{color:var(--ink,#f4f1ea);font-weight:800;font-size:23px}'
+    + '.dg-card p,.dg-note{color:var(--ink-dim2,rgba(244,241,234,.75))}'
+    + '.dg-card .dg-big-btn{background:var(--send-bg,#e6c37a);color:var(--send-fg,#161018);border-radius:16px;box-shadow:var(--send-shadow,none)}'
+    + '.dg-card .dg-big-btn.ghost{background:var(--chip-bg,rgba(255,255,255,.08));color:var(--ink,#f4f1ea);border:1px solid var(--head-border,rgba(255,255,255,.12))}'
+    + '.dg-seg button{background:var(--chip-bg,rgba(255,255,255,.07));color:var(--ink,#f4f1ea);border:1px solid var(--head-border,rgba(255,255,255,.12));border-radius:14px}'
+    + '.dg-seg button.on{background:var(--me-bg,#e6c37a);color:var(--me-fg,#161018);border-color:transparent}'
+    + '.dg-joinrow input,.dg-guess input{background:var(--chip-bg,rgba(255,255,255,.07));border:1px solid var(--head-border,rgba(255,255,255,.14));color:var(--ink,#f4f1ea);border-radius:14px}'
+    + '.dg-joinrow input::placeholder,.dg-guess input::placeholder{color:var(--ink-dim,rgba(244,241,234,.55))}'
+    + '.dg-joinrow button,.dg-guess button{background:var(--send-bg,#e6c37a);color:var(--send-fg,#161018);border-radius:14px;box-shadow:var(--send-shadow,none)}'
+    + '.dg-code{color:var(--logo,#e6c37a)}'
+    + '.dg-words button{background:var(--chip-bg,rgba(255,255,255,.07));border:1px solid var(--head-border,rgba(255,255,255,.14));color:var(--ink,#f4f1ea);border-radius:15px}'
+    + '.dg-words button:active{background:var(--me-bg,#e6c37a);color:var(--me-fg,#161018)}'
+    + '.dg-lobby-row,.dg-result-row{background:var(--chip-bg,rgba(255,255,255,.06));color:var(--ink,#f4f1ea);border:1px solid transparent}'
+    + '.dg-result-row.win{background:var(--chip-bg,rgba(255,255,255,.06));border:1px solid var(--logo,#e6c37a)}'
+    + '.dg-result-row .dg-place,.dg-result-row .dg-pts{color:var(--logo,#e6c37a)}'
+    + '.dg-result-row .dg-pts{color:var(--ink,#f4f1ea)}'
+    + '.dg-lobby-row .dg-av{background:var(--me-bg,#e6c37a);color:var(--me-fg,#161018)}'
+    + '.dg-lobby-row .dg-tag{color:var(--ok-fg,#57e2a0)}'
+    + '.dg-lobby-row .dg-tag.host{color:var(--logo,#e6c37a)}'
+    + '.dg-modal{background:var(--scrim,rgba(4,5,8,.62))}'
+    + '.dg-wordbar{background:var(--head-solid,rgba(12,15,25,.9));color:var(--ink,#f4f1ea)}'
+    + '.dg-wordbar .dg-cat{background:var(--chip-bg,rgba(255,255,255,.08));color:var(--ink-dim2,rgba(244,241,234,.8))}'
+    + '.dg-wordbar .dg-who{color:var(--ink-dim,rgba(244,241,234,.55))}'
+    + '.dg-veil{background:var(--comp-bg,rgba(12,14,22,.94));color:var(--ink,#f4f1ea)}'
+    + '.dg-tools{background:transparent}'
+    + '.dg-tbtn,.dg-ico,.dg-size{background:var(--chip-bg,rgba(255,255,255,.07));border:1px solid var(--head-border,rgba(255,255,255,.12));color:var(--ink,#f4f1ea)}'
+    + '.dg-tbtn.on,.dg-ico.on,.dg-size.on{background:var(--me-bg,#e6c37a);color:var(--me-fg,#161018);border-color:transparent}'
+    + '.dg-size .dg-dot{background:var(--ink,#f4f1ea)}'
+    + '.dg-size.on .dg-dot{background:var(--me-fg,#161018)}'
+    + '.dg-sw{border:2px solid var(--head-border,rgba(255,255,255,.3))}'
+    + '.dg-sw.on{box-shadow:0 0 0 3px var(--logo,#e6c37a);border-color:transparent}'
+    + '.dg-sep{background:var(--head-border,rgba(255,255,255,.14))}'
+    + '.dg-chat .dg-line{color:var(--ink-dim2,rgba(244,241,234,.8))}'
+    + '.dg-chat .dg-line b{color:var(--ink,#f4f1ea)}'
+    + '.dg-chat .dg-line.ok{color:var(--ok-fg,#57e2a0)}'
+    + '.dg-chat .dg-line.sys{color:var(--ink-dim,rgba(244,241,234,.5))}'
+    + '.dg-hist{border-top:1px dashed var(--head-border,rgba(255,255,255,.14))}'
+    + '.dg-hist h4,.dg-hist .dg-hrow i{color:var(--ink-dim,rgba(244,241,234,.55))}'
+    + '.dg-hist .dg-hrow{color:var(--ink-dim2,rgba(244,241,234,.8))}'
+    + '.dg-hist .dg-hrow b{color:var(--logo,#e6c37a)}'
+    + '.dg-canvaswrap{border:1px solid var(--head-border,rgba(255,255,255,.1));border-radius:18px;overflow:hidden;background:#fff}'
+    + '.dg-timer{color:var(--logo,#e6c37a)}'
+    + '.dg-players{color:var(--ink,#f4f1ea)}';
+
   function inject() {
     if (document.getElementById('dgCss')) return;
     const s = document.createElement('style'); s.id = 'dgCss'; s.textContent = CSS;
     const s2 = document.createElement('style'); s2.id = 'dgCss2'; s2.textContent = CSS2;
+    const s3 = document.createElement('style'); s3.id = 'dgCss3'; s3.textContent = CSS3;
     document.head.appendChild(s);
     document.head.appendChild(s2);
+    document.head.appendChild(s3);
   }
 
   function h(tag, attrs, kids) {
