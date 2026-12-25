@@ -190,6 +190,7 @@
     renderMembers();
     if (window.XL7Msg) XL7Msg.init(S);
     if (window.XL7Call) XL7Call.init(S);
+    if (window.XL7Push) XL7Push.wire(S);
     await loadWallpaper();
     await loadMessages();
     subscribeRealtime();
@@ -407,6 +408,11 @@
     if (r.error) { toast('الرسالة مبعتتش'); input.value = text; return; }
     if (window.XL7Msg) XL7Msg.clearReply();
     scrollBottom();
+    try {
+      var n = Number(localStorage.getItem('xl7.msgs') || '0') + 1;
+      localStorage.setItem('xl7.msgs', String(n));
+    } catch (e) { /* ignore */ }
+    if (window.XL7Push) setTimeout(function () { XL7Push.maybeAsk(S); }, 900);
   }
 
   async function compressImage(file) {
