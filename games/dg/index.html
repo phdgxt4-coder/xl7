@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <title>ارسم وخمّن</title>
-<link rel="stylesheet" href="dg-x7.css?v=10">
+<link rel="stylesheet" href="dg-x7.css?v=11">
 <style>
   html,body{margin:0;height:100%;background:#0b0d12;color:#f4f1ea;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Noto Kufi Arabic",sans-serif;
@@ -17,6 +17,18 @@
 </head>
 <body>
 <div id="dgBoot">بنجهّز اللعبة…</div>
+<script>
+/* Xl7: wear the theme the chat is wearing */
+(function () {
+  try {
+    var v = JSON.parse(localStorage.getItem('xl7.theme.live') || 'null');
+    if (!v) return;
+    var r = document.documentElement;
+    for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) r.style.setProperty(k, v[k]);
+    document.documentElement.setAttribute('data-themed', '1');
+  } catch (e) {}
+})();
+</script>
 <script src="../../js/supabase.js"></script>
 <script src="engine.js"></script>
 <script src="sound.js"></script>

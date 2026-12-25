@@ -242,3 +242,14 @@
 #chat[data-theme="brutal"] .composer{border:2px solid #12100c;border-radius:10px;box-shadow:4px 4px 0 #12100c}
 #chat[data-theme="brutal"] .bubble{border-width:2px;box-shadow:3px 3px 0 rgba(18,16,12,.9)}
 #chat[data-theme="brutal"] .mine .bubble{box-shadow:3px 3px 0 #ffe14d}
+
+/* ---------------- games hub: accent icon chips, no emoji ---------------- */
+.game-card .g-emoji{
+  width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--me-bg);color:var(--me-fg);border:1px solid var(--head-border);
+  box-shadow:0 10px 24px -20px rgba(0,0,0,.95);
+}
+.game-card .g-emoji svg{width:24px;height:24px;display:block}
+.g-sound-btn{display:inline-flex;align-items:center;gap:7px}
+.g-sound-btn svg{width:17px;height:17px;display:block}
+.games-ctrl-title{color:var(--ink-dim2)}

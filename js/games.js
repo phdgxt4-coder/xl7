@@ -15,6 +15,16 @@
   } catch (e) {}
   window.XL7Games = G;
 
+  /* Xl7 line icons: no emoji anywhere, and they take the theme accent */
+  var ICO = {
+    draw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.2-1 9.4-9.4a2.2 2.2 0 0 0-3.1-3.1L5.1 15.9 4 20z"/><path d="M13.6 6.6l3.1 3.1"/></svg>',
+    xo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M4.6 4.6l2.2 2.2M6.8 4.6L4.6 6.8"/><circle cx="17.4" cy="17.4" r="1.8"/></svg>',
+    flight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12L3.6 5.4l2.2 5.1L14 12l-8.2 1.5-2.2 5.1L21 12z"/></svg>',
+    shooter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/></svg>'
+  };
+
   function sb() { return window.XL7.sb; }
   function seat() { return window.XL7.seat || 1; }
   function $(id) { return document.getElementById(id); }
@@ -159,13 +169,14 @@
 
     var ctrl = el('div', 'games-ctrl-row');
     ctrl.innerHTML = '<span class="games-ctrl-title">اختار لعبتك</span>';
-    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), G.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول');
+    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), '');
+    sBtn.innerHTML = (G.sound ? ICO.sound : ICO.mute) + '<span>' + (G.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</span>';
     sBtn.type = 'button';
     sBtn.addEventListener('click', function () {
       G.sound = !G.sound;
       try { localStorage.setItem('xl7.gsound', G.sound ? '1' : '0'); } catch (e) {}
       sBtn.classList.toggle('on', G.sound);
-      sBtn.textContent = G.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول';
+      sBtn.innerHTML = (G.sound ? ICO.sound : ICO.mute) + '<span>' + (G.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</span>';
       if (G.sound) sfxTap();
     });
     ctrl.appendChild(sBtn);
@@ -176,7 +187,7 @@
       var c = el('button', 'game-card ' + (g.cls || ''));
       c.type = 'button';
       c.innerHTML =
-        '<div class="g-emoji">' + g.emoji + '</div>' +
+        '<div class="g-emoji">' + (ICO[g.id] || '') + '</div>' +
         '<div class="g-info">' +
           '<div class="g-name-row"><span class="g-name">' + esc(g.name) + '</span>' +
           (g.badge ? '<span class="g-badge">' + esc(g.badge) + '</span>' : '') + '</div>' +

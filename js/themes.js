@@ -661,6 +661,8 @@
       '--link-border': light ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.20)'
     };
     for (var k in vars) if (vars.hasOwnProperty(k)) root.style.setProperty(k, vars[k]);
+    /* the games live in their own frames: hand them the live palette */
+    try { localStorage.setItem('xl7.theme.live', JSON.stringify(vars)); } catch (e) { /* full */ }
     chat.setAttribute('data-theme', t.id || 'photo');
     chat.setAttribute('data-style', glass ? 'glass' : 'classic');
     chat.setAttribute('data-mode', light ? 'light' : 'dark');
