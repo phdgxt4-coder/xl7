@@ -793,7 +793,7 @@
   }
 
   async function sendSticker(s) {
-    var sh = $('emoji-sheet');
+    var sh = $('sticker-sheet');
     if (sh) sh.classList.add('hidden');
     var payload = { seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker' };
     if (s.body) { payload.body = s.body; }
