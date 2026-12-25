@@ -277,12 +277,25 @@ body{
 .mq-opt.right{background:rgba(87,217,163,.18);border-color:rgba(87,217,163,.5);color:#c9ffe8}
 .mq-opt.wrong{background:rgba(255,122,122,.15);border-color:rgba(255,122,122,.45);color:#ffd9d9}
 @media (orientation:landscape) and (max-height:560px){
-  .dg-wrap,.mq-wrap{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:12px;max-width:none}
-  .dg-canvas-box{width:min(58vh,300px);height:min(58vh,300px);aspect-ratio:1;order:1}
-  .dg-wrap > .game-head,.dg-wrap > .gh-turn,.dg-wrap > .dg-mask,.dg-wrap > .dg-guess,.dg-wrap > .dg-list,.dg-wrap > #dg-next{width:calc(100% - min(58vh,300px) - 12px);order:0}
-  .mq-wrap > *{width:100%}
-  .mq-opts{grid-template-columns:1fr 1fr}
-  .mq-q{padding:8px}
+  .game-stage{padding:8px 16px}
+  .dg-wrap{display:grid;grid-template-columns:minmax(0,1fr) min(52vh,290px);column-gap:16px;row-gap:8px;
+    align-items:center;justify-items:stretch;max-width:none}
+  .dg-wrap > .game-head{grid-column:1;grid-row:1}
+  .dg-wrap > .gh-turn{grid-column:1;grid-row:2;justify-self:start}
+  .dg-wrap > .dg-mask{grid-column:1;grid-row:3;text-align:start}
+  .dg-wrap > .dg-guess{grid-column:1;grid-row:4}
+  .dg-wrap > .dg-list{grid-column:1;grid-row:5}
+  .dg-wrap > #dg-next{grid-column:1;grid-row:6;margin:0}
+  .dg-canvas-box{grid-column:2;grid-row:1 / span 6;width:100%;height:min(52vh,290px);aspect-ratio:auto}
+  .mq-wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+    grid-template-rows:auto auto auto auto;column-gap:16px;row-gap:6px;align-items:start}
+  .mq-wrap > .game-head{grid-column:1;grid-row:1}
+  .mq-wrap > .gh-turn{grid-column:1;grid-row:2;justify-self:start}
+  .mq-wrap > .mq-last{grid-column:1;grid-row:3;text-align:start}
+  .mq-wrap > #mq-start{grid-column:1;grid-row:4;margin:0}
+  .mq-wrap > .mq-q{grid-column:2;grid-row:1;padding:10px;font-size:14.5px}
+  .mq-wrap > .mq-opts{grid-column:2;grid-row:2 / span 3;grid-template-columns:1fr 1fr}
+  .mq-opt{padding:10px}
 }
 .mq-last{font-size:12px;color:var(--ink-dim);text-align:center;min-height:18px;line-height:1.6}
 .mq-last .ok{color:var(--ok)}
