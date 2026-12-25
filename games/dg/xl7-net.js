@@ -180,17 +180,18 @@
   }
 
   function poll(force) {
-    if (!NET.open || NET.busy) return;
+    if (!NET.open || NET.busy) { window.XL7_DG_LAST = 'skip open=' + NET.open + ' busy=' + NET.busy; return; }
     NET.busy = true;
     rpc('dg2_tick').then(function () {
       return rpc('dg2_view');
     }).then(function (v) {
       NET.busy = false;
-      if (!v || !v.ok) return;
+      if (!v || !v.ok) { window.XL7_DG_LAST = 'view bad ' + JSON.stringify(v && v.error); return; }
       var list = view2msgs(v, !!force);
+      window.XL7_DG_LAST = 'phase=' + v.phase + ' msgs=' + list.length;
       for (var i = 0; i < list.length; i++) route(list[i]);
       NET.phase = v.phase;
-    }).catch(function () { NET.busy = false; });
+    }).catch(function (e) { NET.busy = false; window.XL7_DG_LAST = 'err ' + String(e && e.message || e); });
   }
 
   function open() {
