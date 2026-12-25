@@ -582,6 +582,40 @@
     return worst(hexLum('#0d0b10')) >= worst(1) ? '#0d0b10' : '#ffffff';
   }
 
+  function parseColor(v) {
+    v = String(v || '').trim();
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+    if (m) {
+      var h = m[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      var n = parseInt(h, 16);
+      return [((n >> 16) & 255), ((n >> 8) & 255), (n & 255), 1];
+    }
+    var r = /^rgba?\(([^)]+)\)$/i.exec(v);
+    if (r) {
+      var p = r[1].split(',').map(function (x) { return parseFloat(x); });
+      return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+    }
+    return null;
+  }
+
+  function over(fg, bg) {
+    var a = fg[3];
+    return [Math.round(fg[0] * a + bg[0] * (1 - a)),
+            Math.round(fg[1] * a + bg[1] * (1 - a)),
+            Math.round(fg[2] * a + bg[2] * (1 - a))];
+  }
+
+  /* the header must be opaque: lay its translucent tint over the wallpaper's own tone */
+  function solidHead(t) {
+    var fg = parseColor(t.headBg);
+    if (!fg) return t.headBg;
+    var found = String(t.wall || '').match(/#[0-9a-f]{3,6}|rgba?\([^)]+\)/i);
+    var base = (found && parseColor(found[0])) || [7, 8, 12, 1];
+    var c = over(fg, base);
+    return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+  }
+
   function strongDim(ink, dim) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(ink || ''));
     if (!m) return dim;
@@ -617,6 +651,7 @@
       '--wall': t.wall, '--bubble-weight': String(t.weight || 480),
       '--font-chat': t.font || 'inherit',
       '--ink-dim2': strongDim(t.ink, t.inkDim),
+      '--head-solid': solidHead(t),
       '--scrim': light ? 'rgba(18,22,30,.28)' : 'rgba(4,5,8,.56)',
       '--err-fg': light ? '#9a1829' : '#ff9aa4',
       '--ok-fg': light ? '#0d6a3c' : '#57e2a0',

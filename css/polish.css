@@ -131,8 +131,7 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
 
 /* ---------- header: solid, always in place, content starts below ---------- */
 .topbar{
-  background-color:var(--bg);
-  background-image:linear-gradient(var(--head-bg),var(--head-bg));
+  background:var(--head-solid,var(--head-bg));
   -webkit-backdrop-filter:none;backdrop-filter:none;
   border-color:var(--head-border);
   z-index:20;
