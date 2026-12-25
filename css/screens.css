@@ -27,16 +27,16 @@
 }
 #gate .brand-mark{color:var(--logo)}
 #gate .brand-mark .l svg path{stroke:var(--logo)}
-#gate .gate-sub{color:var(--ink-dim)}
+#gate .gate-sub{color:var(--ink-dim2)}
 #gate .gate-note,#gate .gate-locked{color:var(--ink)}
-#gate .field-label{color:var(--ink-dim)}
+#gate .field-label{color:var(--ink-dim2)}
 #gate .field input{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
 #gate .field input::placeholder{color:var(--ink-dim)}
 #gate .field input:focus{border-color:var(--logo);box-shadow:0 0 0 3px rgba(127,127,127,.18);background:var(--chip-bg)}
 #gate .btn.primary{background:var(--send-bg);color:var(--send-fg);box-shadow:var(--send-shadow)}
 #gate .btn.ghost{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
 #gate .msg-error{color:var(--err-fg)}
-#gate .gate-credit{color:var(--ink-dim)}
+#gate .gate-credit{color:var(--ink-dim2)}
 #gate .gate-credit .mora{color:var(--logo)}
 
 /* ---------------- every sheet ---------------- */
@@ -56,8 +56,8 @@
 .sheet .btn.primary,.pick-sheet .btn.primary{background:var(--send-bg);color:var(--send-fg);box-shadow:var(--send-shadow)}
 .sheet .btn.ghost,.pick-sheet .btn.ghost{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
 .sheet .search-input{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
-.sheet .search-input::placeholder{color:var(--ink-dim)}
-.strip-label{color:var(--ink-dim)}
+.sheet .search-input::placeholder{color:var(--ink-dim2)}
+.strip-label{color:var(--ink-dim2)}
 
 /* ---------------- settings (المزيد): accent icon tiles ---------------- */
 .more-tile{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
@@ -79,12 +79,12 @@
   -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
   box-shadow:0 -20px 50px -34px rgba(0,0,0,.9);
 }
-.pick-head{color:var(--ink-dim)}
+.pick-head{color:var(--ink-dim2)}
 .pick-head .sheet-title{color:var(--ink)}
 .st-cell{background:var(--chip-bg);border:1px solid var(--head-border)}
 .st-cell.fav{border-color:var(--logo);box-shadow:0 0 0 1px var(--logo) inset}
-.st-pack-name{color:var(--ink-dim)}
-.st-pack-del{color:var(--ink-dim)}
+.st-pack-name{color:var(--ink-dim2)}
+.st-pack-del{color:var(--ink-dim2)}
 .st-search{background:var(--chip-bg);border:1px solid var(--head-border);color:var(--ink)}
 .st-search::placeholder{color:var(--ink-dim)}
 
