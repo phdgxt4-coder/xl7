@@ -420,13 +420,14 @@
   /* the accent button reads its own gradient: keep its label legible on every theme */
   function safeSendFg(t) {
     var stops = String(t.sendBg || '').match(/#[0-9a-f]{3,6}/gi) || [];
-    if (!stops.length) return t.sendFg;
     var lums = stops.map(hexLum).filter(function (v) { return v !== null; });
     if (!lums.length) return t.sendFg;
-    var bgL = lums.reduce(function (a, b) { return a + b; }, 0) / lums.length;
+    function worst(fgL) {
+      return lums.reduce(function (m, bgL) { return Math.min(m, contrast(fgL, bgL)); }, 99);
+    }
     var fgL = hexLum(String(t.sendFg || ''));
-    if (fgL !== null && contrast(fgL, bgL) >= 4.5) return t.sendFg;
-    return contrast(hexLum('#0d0b10'), bgL) >= contrast(1, bgL) ? '#0d0b10' : '#ffffff';
+    if (fgL !== null && worst(fgL) >= 4.5) return t.sendFg;
+    return worst(hexLum('#0d0b10')) >= worst(1) ? '#0d0b10' : '#ffffff';
   }
 
   function strongDim(ink, dim) {
