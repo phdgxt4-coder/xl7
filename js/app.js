@@ -555,37 +555,51 @@
     return shape === 'circle' ? '50%' : shape === 'rect' ? '10px' : shape === 'squircle' ? '18px' : '16px';
   }
 
+  function myWalls() {
+    try { return JSON.parse(localStorage.getItem('xl7.mywalls') || '[]'); } catch (e) { return []; }
+  }
+  function saveMyWall(w) {
+    if (!w || !w.path) return;
+    var a = myWalls().filter(function (x) { return x.path !== w.path; });
+    a.unshift(w);
+    try { localStorage.setItem('xl7.mywalls', JSON.stringify(a.slice(0, 30))); } catch (e) { /* full */ }
+  }
+
   function buildWallGrid() {
     var grid = $('wall-grid');
+    var mine = $('my-walls');
     if (!grid || !window.XL7Themes) return;
     grid.innerHTML = '';
     var cur = S.wall || { type: 'theme', id: 'midnight' };
     var curId = (cur.type === 'photo' || cur.type === 'image') ? 'photo' : (cur.id || 'midnight');
     THEMES.list.forEach(function (t) {
-      var tile = el('button', 'wall-tile' + (curId === t.id ? ' active' : ''));
-      tile.type = 'button';
-      tile.setAttribute('data-theme', t.id);
-      tile.innerHTML =
-        '<span class="wt-bg" style="background-image:' + t.wall + '"></span>' +
-        '<span class="wt-bubbles">' +
-          '<i class="wt-b" style="background:' + t.themBg + ';border:' + t.themBorder + ';border-radius:' + t.themRadius + '"></i>' +
-          '<i class="wt-b wt-me" style="background:' + t.meBg + ';border-radius:' + t.meRadius + '"></i>' +
-        '</span>' +
-        '<span class="wt-send" style="background:' + t.sendBg + ';border-radius:' + sendShapeRadius(t.sendShape) + '"></span>' +
-        '<span class="wt-name" style="color:' + t.ink + '">' + t.name + '</span>';
-      tile.addEventListener('click', function () { setWallpaper({ type: 'theme', id: t.id }); });
-      grid.appendChild(tile);
+      var chip = el('button', 'wall-chip' + (curId === t.id ? ' active' : ''));
+      chip.type = 'button';
+      chip.setAttribute('aria-label', t.name);
+      chip.innerHTML = '<span class="wc-bg" style="background-image:' + t.wall + '"></span>' +
+        '<i class="wc-me" style="background:' + t.meBg + ';border-radius:' + (t.sendShape === 'rect' ? '2px' : '50%') + '"></i>' +
+        '<span class="wc-name">' + t.name + '</span>';
+      chip.addEventListener('click', function () { setWallpaper({ type: 'theme', id: t.id }); });
+      grid.appendChild(chip);
     });
-    if (curId === 'photo') {
-      var mine = el('button', 'wall-tile active');
-      mine.type = 'button';
-      mine.innerHTML = '<span class="wt-bg"></span><span class="wt-name" style="color:#fff">صورتي</span>';
-      grid.appendChild(mine);
-      resolveTheme(cur).then(function (t) {
-        var bg = mine.querySelector('.wt-bg');
-        if (bg) bg.style.backgroundImage = t.wall;
+
+    if (mine) {
+      mine.innerHTML = '';
+      var saved = myWalls();
+      if (!saved.length) {
+        mine.appendChild(el('p', 'strip-empty', 'لسه مفيش صور. نزّل صورة من الاستوديو وهتتحفظ هنا.'));
+      }
+      saved.forEach(function (w) {
+        var chip = el('button', 'wall-chip' + (cur.path === w.path ? ' active' : ''));
+        chip.type = 'button';
+        chip.innerHTML = '<span class="wc-bg"></span><span class="wc-name">صورتي</span>';
+        mine.appendChild(chip);
+        signedUrl(w.path).then(function (u) {
+          var bg = chip.querySelector('.wc-bg');
+          if (bg && u) bg.style.backgroundImage = 'url("' + u + '")';
+        });
+        chip.addEventListener('click', function () { setWallpaper(w); });
       });
-      mine.addEventListener('click', function () { setWallpaper(cur); });
     }
   }
 
@@ -614,7 +628,9 @@
     if (up.error) { toast('الرفع فشل'); return; }
     var theme = null;
     try { theme = await THEMES.autoFromFile(f); } catch (e) { theme = null; }
-    await setWallpaper({ type: 'photo', path: path, theme: theme });
+    var w = { type: 'photo', path: path, theme: theme, at: Date.now() };
+    saveMyWall(w);
+    await setWallpaper(w);
   }
 
   /* ---------------- wiring ---------------- */
