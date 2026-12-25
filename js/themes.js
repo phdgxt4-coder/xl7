@@ -10,19 +10,19 @@
   /* ---------- hand-made themes ---------- */
   T.list = [
     {
-      id: 'midnight', name: 'ليل', hint: 'نيلي وذهبي',
-      wall: 'radial-gradient(120% 90% at 80% -10%, #1b2340 0%, #0b0e18 55%, #06070c 100%)',
-      ink: '#f1ece1', inkDim: 'rgba(241,236,225,.55)',
-      headBg: 'rgba(12,15,25,.55)', headBorder: 'rgba(255,255,255,.09)', logo: '#e6c37a',
-      meBg: 'linear-gradient(140deg,#f7e4b6,#dfba7a)', meFg: '#120e16', meBorder: '1px solid rgba(255,255,255,.14)',
-      meRadius: '20px 20px 6px 20px', meShadow: '0 6px 18px -8px rgba(230,195,122,.55)',
-      themBg: 'rgba(255,255,255,.075)', themFg: '#eee9df', themBorder: '1px solid rgba(255,255,255,.10)',
-      themRadius: '20px 20px 20px 6px',
+      id: 'midnight', name: 'ليل', hint: 'هادي ونيلي',
+      wall: 'radial-gradient(120% 90% at 80% -10%, #161d33 0%, #0b0e18 55%, #06070c 100%)',
+      ink: '#f1ece1', inkDim: 'rgba(241,236,225,.62)',
+      headBg: 'rgba(12,15,25,.48)', headBorder: 'rgba(255,255,255,.08)', logo: '#e6c37a',
+      meBg: 'rgba(255,255,255,.11)', meFg: '#f6f2ea', meBorder: '1px solid rgba(230,195,122,.34)',
+      meRadius: '18px 18px 6px 18px', meShadow: 'none',
+      themBg: 'rgba(255,255,255,.055)', themFg: '#ece7dd', themBorder: '1px solid rgba(255,255,255,.07)',
+      themRadius: '18px 18px 18px 6px',
       sendShape: 'circle', sendBg: 'linear-gradient(140deg,#f0d493,#c9a25a)', sendFg: '#161018',
-      sendShadow: '0 8px 20px -6px rgba(230,195,122,.6)',
-      compBg: 'rgba(10,13,21,.62)', compBorder: '1px solid rgba(255,255,255,.10)', compRadius: '26px',
-      chipBg: 'rgba(8,10,16,.55)', chipFg: 'rgba(241,236,225,.6)',
-      deco: 'stars', decoTint: 'rgba(230,195,122,.65)', weight: 500
+      sendShadow: '0 6px 16px -10px rgba(230,195,122,.5)',
+      compBg: 'rgba(10,13,21,.58)', compBorder: '1px solid rgba(255,255,255,.09)', compRadius: '24px',
+      chipBg: 'rgba(8,10,16,.45)', chipFg: 'rgba(241,236,225,.66)',
+      deco: 'none', decoTint: 'rgba(230,195,122,.3)', weight: 450
     },
     {
       id: 'sand', name: 'رمل', hint: 'دافئ وترابي',
