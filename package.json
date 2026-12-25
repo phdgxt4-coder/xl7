@@ -11,6 +11,7 @@
     "lint": "node --check server.js && node --check functions/api/push.js"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "three": "^0.188.0"
   }
 }

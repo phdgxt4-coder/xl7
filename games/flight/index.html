@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1e33">
+<title>محاكي الطيران 3D</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three-addons/"
+  }
+}
+</script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;
+    background:#0d1e33;color:#f5f7fb;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Noto Kufi Arabic",sans-serif;
+    touch-action:none;overscroll-behavior:none;
+  }
+  #view{position:fixed;inset:0;width:100%;height:100%;display:block}
+  /* No backdrop-filter over WebGL — crisp solid translucent surfaces */
+  .hud-top{
+    position:fixed;top:calc(8px + env(safe-area-inset-top));inset-inline:10px;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    pointer-events:none;z-index:10;flex-wrap:wrap;
+  }
+  .hud-group{display:flex;align-items:center;gap:6px;pointer-events:auto}
+  .chip{
+    background:rgba(10,18,30,.78);border:1px solid rgba(255,255,255,.16);
+    border-radius:12px;padding:6px 10px;font-size:12px;font-weight:700;
+    color:#eef4fc;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  }
+  .chip b{color:#ffd166;font-variant-numeric:tabular-nums}
+  .icon-btn{
+    width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(10,18,30,.82);color:#fff;font:inherit;font-size:16px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .icon-btn:active{transform:scale(.93);background:rgba(30,52,82,.92)}
+  .btn-exit{
+    height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(10,18,30,.82);color:#fff;font:inherit;font-size:12.5px;font-weight:700;
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  }
+  .btn-exit:active{transform:scale(.95)}
+
+  .hud-stats{
+    position:fixed;top:calc(54px + env(safe-area-inset-top));left:10px;
+    display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:9;direction:ltr;
+  }
+  .stat-pill{
+    background:rgba(10,18,30,.72);border:1px solid rgba(255,255,255,.14);
+    border-radius:10px;padding:4px 9px;font-size:11px;font-weight:700;color:#c9d8ec;
+    display:flex;justify-content:space-between;gap:10px;min-width:104px;font-variant-numeric:tabular-nums;
+  }
+  .stat-pill b{color:#7dd3fc}
+
+  .radar-wrap{
+    position:fixed;top:calc(54px + env(safe-area-inset-top));right:10px;
+    width:92px;height:92px;border-radius:50%;overflow:hidden;
+    border:1.5px solid rgba(125,211,252,.45);background:rgba(7,16,28,.8);
+    pointer-events:none;z-index:9;
+  }
+  #radar{width:92px;height:92px;display:block}
+
+  /* Subtle center flight reticle & pitch bars */
+  .reticle{
+    position:fixed;top:50%;left:50%;width:120px;height:60px;transform:translate(-50%,-50%);
+    pointer-events:none;z-index:6;opacity:.55;
+  }
+  .reticle svg{width:100%;height:100%;display:block}
+
+  /* Alert banner */
+  #warn{
+    position:fixed;top:24%;left:50%;transform:translateX(-50%);
+    padding:7px 16px;border-radius:12px;background:rgba(200,32,48,.9);
+    border:1px solid rgba(255,180,180,.55);color:#fff;font-size:14px;font-weight:800;
+    z-index:12;pointer-events:none;opacity:0;transition:opacity .16s ease;
+  }
+  #warn.show{opacity:1}
+
+  #toast{
+    position:fixed;top:18%;left:50%;transform:translateX(-50%);
+    padding:7px 16px;border-radius:12px;background:rgba(12,24,42,.92);
+    border:1px solid rgba(255,209,102,.55);color:#ffe082;font-size:14px;font-weight:800;
+    z-index:13;pointer-events:none;opacity:0;transition:opacity .18s ease;white-space:nowrap;
+  }
+  #toast.show{opacity:1}
+
+  /* Bottom controls dock (no center obstruction) */
+  .dock{
+    position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));inset-inline:12px;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+    pointer-events:none;z-index:11;direction:ltr;
+  }
+  .stick-area{
+    display:flex;align-items:flex-end;gap:10px;pointer-events:auto;
+  }
+  .stick{
+    position:relative;width:118px;height:118px;border-radius:50%;
+    background:rgba(10,18,30,.64);border:2px solid rgba(255,255,255,.22);
+    touch-action:none;
+  }
+  .stick-knob{
+    position:absolute;top:50%;left:50%;width:48px;height:48px;border-radius:50%;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 35% 30%,#7dd3fc,#0284c7);
+    border:2px solid rgba(255,255,255,.7);
+    pointer-events:none;
+  }
+  .thr-wrap{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    background:rgba(10,18,30,.72);border:1px solid rgba(255,255,255,.16);
+    border-radius:14px;padding:8px 6px;height:118px;justify-content:space-between;
+  }
+  .thr-label{font-size:9.5px;font-weight:700;color:#cbd5e1}
+  #thr{
+    -webkit-appearance:none;appearance:none;width:74px;height:8px;border-radius:999px;
+    background:rgba(255,255,255,.2);transform:rotate(-90deg);cursor:pointer;margin:0;
+  }
+  #thr::-webkit-slider-thumb{
+    -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#ffd166;border:2px solid #fff;
+  }
+  .action-area{
+    display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto;
+  }
+  .mini-row{display:flex;gap:6px}
+  .act-btn{
+    height:40px;padding:0 11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(10,18,30,.8);color:#f1f5f9;font:inherit;font-size:12px;font-weight:700;
+    cursor:pointer;white-space:nowrap;
+  }
+  .act-btn:active{transform:scale(.94)}
+  .boost-btn{
+    width:98px;height:54px;border-radius:16px;border:2px solid rgba(255,209,102,.65);
+    background:linear-gradient(135deg,#ea580c,#d97706);color:#fff;
+    font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .boost-btn:active,.boost-btn.on{transform:scale(.94);background:linear-gradient(135deg,#f97316,#facc15);color:#111}
+  .boost-bar{width:70px;height:5px;border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden}
+  #boost-fill{width:100%;height:100%;background:#fff}
+
+  /* Start & Crash overlays */
+  .overlay{
+    position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(7,15,28,.62);
+  }
+  .overlay.hidden{display:none}
+  .card{
+    width:100%;max-width:390px;background:rgba(12,22,38,.94);
+    border:1px solid rgba(125,211,252,.32);border-radius:22px;
+    padding:22px 20px;text-align:center;color:#f1f5f9;
+  }
+  .card h1{margin:0 0 6px;font-size:24px;font-weight:900;color:#7dd3fc}
+  .card p{margin:0 0 14px;font-size:13.5px;line-height:1.65;color:#cbd5e1}
+  .ctrl-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:16px;text-align:start;
+  }
+  .ctrl-item{
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    border-radius:10px;padding:7px 9px;font-size:11.5px;line-height:1.45;
+  }
+  .ctrl-item b{color:#ffd166}
+  .cta{
+    width:100%;height:48px;border-radius:14px;border:0;
+    background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;
+    font:inherit;font-size:16px;font-weight:800;cursor:pointer;
+  }
+  .cta:active{transform:scale(.97)}
+  .cta-row{display:flex;gap:8px;margin-top:8px}
+  .cta-ghost{
+    flex:1;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  @media (min-width:900px){
+    .stick{width:128px;height:128px}
+  }
+  @media (max-width:420px){
+    .stick{width:102px;height:102px}
+    .stick-knob{width:42px;height:42px}
+    .thr-wrap{height:102px}
+    #thr{width:62px}
+    .boost-btn{width:86px;height:48px;font-size:12px}
+    .radar-wrap,#radar{width:76px;height:76px}
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div class="hud-top">
+  <div class="hud-group">
+    <button id="btn-exit" class="btn-exit" type="button">→ خروج</button>
+    <div class="chip">🎯 <b id="hud-score">0</b></div>
+    <div class="chip">⭕ <b id="hud-rings">0</b></div>
+    <div class="chip">🏆 <b id="hud-best">0</b></div>
+  </div>
+  <div class="hud-group">
+    <button id="btn-sound" class="icon-btn" type="button" aria-label="الصوت">🔊</button>
+  </div>
+</div>
+
+<div class="hud-stats">
+  <div class="stat-pill"><span>SPD</span><b id="hud-spd">0</b></div>
+  <div class="stat-pill"><span>ALT</span><b id="hud-alt">0</b></div>
+  <div class="stat-pill"><span>HDG</span><b id="hud-hdg">000°</b></div>
+</div>
+
+<div class="radar-wrap"><canvas id="radar" width="92" height="92"></canvas></div>
+
+<div class="reticle" aria-hidden="true">
+  <svg viewBox="0 0 120 60" fill="none" stroke="rgba(186,230,253,0.9)" stroke-width="1.6" stroke-linecap="round">
+    <path d="M12 30 H44 L50 36 L60 30 L70 36 L76 30 H108"/>
+    <circle cx="60" cy="30" r="2.2" fill="#ffd166" stroke="none"/>
+    <path d="M36 14 H48 M72 14 H84 M36 46 H48 M72 46 H84" opacity="0.5"/>
+  </svg>
+</div>
+
+<div id="warn">⚠️ اسحب فوق!</div>
+<div id="toast"></div>
+
+<div class="dock">
+  <div class="stick-area">
+    <div id="stick" class="stick" aria-label="عصا التحكم">
+      <div id="stick-knob" class="stick-knob"></div>
+    </div>
+    <div class="thr-wrap">
+      <span class="thr-label" id="thr-val">68%</span>
+      <input id="thr" type="range" min="15" max="100" value="68" aria-label="السرعة">
+      <span class="thr-label">THR</span>
+    </div>
+  </div>
+  <div class="action-area">
+    <div class="mini-row">
+      <button id="btn-sky" class="act-btn" type="button">☀️ نهار</button>
+      <button id="btn-cam" class="act-btn" type="button">🎥 تتبع</button>
+      <button id="btn-reset" class="act-btn" type="button">↺</button>
+    </div>
+    <button id="btn-boost" class="boost-btn" type="button">
+      <span>🔥 تيربو</span>
+      <div class="boost-bar"><div id="boost-fill"></div></div>
+    </button>
+  </div>
+</div>
+
+<div id="overlay-start" class="overlay">
+  <div class="card">
+    <h1>✈️ محاكي الطيران 3D</h1>
+    <p>اطير فوق الجزر والمدرج، عدّي جوه الحلقات الذهبية وفرقع البالونات الطايرة عشان تجمع أعلى سكور!</p>
+    <div class="ctrl-grid">
+      <div class="ctrl-item"><b>موبايل:</b> اسحب العصا للتوجيه والزر البرتقالي للتيربو</div>
+      <div class="ctrl-item"><b>كمبيوتر:</b> W/S/A/D أو الأسهم + Shift للتيربو</div>
+      <div class="ctrl-item"><b>السرعة:</b> شريط THR أو مفاتيح Q / E</div>
+      <div class="ctrl-item"><b>الكاميرا:</b> زر الكاميرا أو حرف C</div>
+    </div>
+    <button id="btn-play" class="cta" type="button">ابدأ الطيران 🚀</button>
+    <div class="cta-row">
+      <button id="btn-start-exit" class="cta-ghost" type="button">رجوع للألعاب</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay-crash" class="overlay hidden">
+  <div class="card">
+    <h1 style="color:#fb7185">💥 اصطدمت!</h1>
+    <p id="crash-summary">السكور: 0</p>
+    <button id="btn-respawn" class="cta" type="button">إقلاع تاني ✈️</button>
+    <div class="cta-row">
+      <button id="btn-crash-exit" class="cta-ghost" type="button">رجوع للألعاب</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="flight.js?v=1"></script>
+</body>
+</html>

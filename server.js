@@ -37,6 +37,16 @@ app.post('/api/push', async (req, res) => {
   }
 });
 
+// Expose only Three.js runtime modules under /vendor/* (keeps /node_modules blocked)
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build'), {
+  maxAge: '7d',
+  immutable: true
+}));
+app.use('/vendor/three-addons', express.static(path.join(__dirname, 'node_modules/three/examples/jsm'), {
+  maxAge: '7d',
+  immutable: true
+}));
+
 // Block direct static access to server-only files, SQL scripts, and dotfiles
 const BLOCKED_PREFIXES = ['/functions', '/sql', '/node_modules', '/.'];
 const BLOCKED_FILES = new Set(['/server.js', '/package.json', '/package-lock.json', '/README.md']);
