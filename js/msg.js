@@ -548,100 +548,263 @@
     return d;
   }
 
-  function ownStickers() {
-    try { return JSON.parse(localStorage.getItem('xl7.stickers') || '[]'); } catch (e) { return []; }
+  /* ---------- server-backed sticker store ---------- */
+  var stCache = null, stMarks = { recent: [], favs: [] }, stQuery = '';
+
+  async function loadStickers(force) {
+    if (stCache && !force) return stCache;
+    var r = await S.sb.rpc('stickers_all');
+    var m = await S.sb.rpc('sticker_marks');
+    stCache = Array.isArray(r.data) ? r.data : [];
+    stMarks = (m.data && typeof m.data === 'object') ? m.data : { recent: [], favs: [] };
+    return stCache;
   }
-  function saveOwnSticker(rec) {
-    var a = ownStickers();
-    a.unshift(rec);
-    localStorage.setItem('xl7.stickers', JSON.stringify(a.slice(0, 40)));
+  function flatStickers() {
+    var out = [];
+    (stCache || []).forEach(function (p) {
+      (p.items || []).forEach(function (s) { s._pack = p.name; out.push(s); });
+    });
+    return out;
+  }
+  function stById(id) {
+    var all = flatStickers();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function isFav(id) { return (stMarks.favs || []).indexOf(id) >= 0; }
+
+  function fillCell(cell, s) {
+    cell.innerHTML = '';
+    if (s.body) {
+      var node = stickerNode(s.body);
+      if (node) { cell.appendChild(node.firstChild); return; }
+    }
+    var img = new Image();
+    img.alt = '';
+    img.className = 'st-img';
+    cell.appendChild(img);
+    if (s.path) app().signedUrl(s.path).then(function (u) { if (u) img.src = u; });
+    else if (s.url) img.src = s.url;
   }
 
-  /* sticker UI lives inside the shared emoji sheet (sticker tab) */
-  M.buildStickers = function (body) {
-    if (!body) return;
-    body.innerHTML = '';
-    var own = ownStickers();
-    if (own.length) {
-      body.appendChild(el('div', 'st-pack-name', 'بتوعي'));
-      var g0 = el('div', 'st-grid');
-      own.forEach(function (s) {
-        var b = el('button', 'st-cell');
-        b.type = 'button';
-        b.innerHTML = '<span class="st-own-loading">…</span>';
-        app().signedUrl(s.path).then(function (u) {
-          if (u) b.innerHTML = '<img src="' + u + '" alt="">';
-        });
-        b.addEventListener('click', function () { sendOwnSticker(s); });
-        g0.appendChild(b);
-      });
-      body.appendChild(g0);
+  function stRow(title, list, opts) {
+    opts = opts || {};
+    if (!list.length && !opts.always) return null;
+    var wrap = el('div', 'st-block');
+    var head = el('div', 'st-pack-name', title);
+    if (opts.mine) {
+      var del = el('button', 'st-pack-del', '✕');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'حذف الباك');
+      del.addEventListener('click', function (e) { e.stopPropagation(); delPack(opts.pack); });
+      head.appendChild(del);
     }
-    PACKS.forEach(function (p) {
-      body.appendChild(el('div', 'st-pack-name', p.name));
-      var g = el('div', 'st-grid');
-      p.items.forEach(function (it) {
-        var b = el('button', 'st-cell');
-        b.type = 'button';
-        b.innerHTML = '<svg viewBox="0 0 100 100" width="72" height="72">' + it.svg + '</svg>';
-        b.addEventListener('click', function () { sendSticker(it.id); });
-        g.appendChild(b);
+    wrap.appendChild(head);
+    var g = el('div', 'st-grid');
+    list.forEach(function (s) {
+      var cell = el('button', 'st-cell' + (isFav(s.id) ? ' fav' : ''));
+      cell.type = 'button';
+      cell.title = s.name || '';
+      fillCell(cell, s);
+      cell.addEventListener('click', function () { sendSticker(s); });
+      var hold = null;
+      cell.addEventListener('touchstart', function () { hold = setTimeout(function () { toggleFav(s); }, 550); }, { passive: true });
+      ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) {
+        cell.addEventListener(ev, function () { clearTimeout(hold); }, { passive: true });
       });
-      body.appendChild(g);
+      cell.addEventListener('contextmenu', function (e) { e.preventDefault(); toggleFav(s); });
+      g.appendChild(cell);
     });
-    var add = el('button', 'btn ghost wide st-add');
+    wrap.appendChild(g);
+    return wrap;
+  }
+
+  async function toggleFav(s) {
+    var on = !isFav(s.id);
+    await S.sb.rpc('sticker_fav', { p_id: s.id, p_on: on });
+    toast(on ? 'اتضاف للمفضلة' : 'اتشال من المفضلة');
+    await loadStickers(true);
+    var body = $('sticker-body');
+    if (body) M.buildStickers(body);
+  }
+
+  async function delPack(pack) {
+    if (!pack) return;
+    if (!confirm('تحذف باك «' + pack.name + '»؟')) return;
+    await S.sb.rpc('sticker_pack_del', { p_id: pack.id });
+    await loadStickers(true);
+    var body = $('sticker-body');
+    if (body) M.buildStickers(body);
+    toast('الباك اتحذف');
+  }
+
+  M.buildStickers = async function (body) {
+    if (!body) return;
+    body.innerHTML = '<div class="st-loading">جارٍ التحميل…</div>';
+    await loadStickers(true);
+    body.innerHTML = '';
+
+    var search = el('input', 'st-search');
+    search.type = 'search';
+    search.placeholder = 'دوّر على ستيكر…';
+    search.value = stQuery;
+    search.addEventListener('input', function () { stQuery = search.value.trim(); renderStickerBody(body, search); });
+    body.appendChild(search);
+
+    renderStickerBody(body, search);
+  };
+
+  function renderStickerBody(body, search) {
+    Array.prototype.slice.call(body.querySelectorAll('.st-block, .st-tools')).forEach(function (n) { n.remove(); });
+    var all = flatStickers();
+    var q = stQuery.toLowerCase();
+
+    if (!q) {
+      var recents = (stMarks.recent || []).map(stById).filter(Boolean).slice(0, 12);
+      var r1 = stRow('الأحدث', recents);
+      if (r1) body.appendChild(r1);
+      var favs = (stMarks.favs || []).map(stById).filter(Boolean);
+      var r2 = stRow('المفضلة', favs);
+      if (r2) body.appendChild(r2);
+    }
+
+    (stCache || []).forEach(function (p) {
+      var items = (p.items || []).filter(function (s) {
+        if (!q) return true;
+        return (s.name || '').toLowerCase().indexOf(q) >= 0 || (p.name || '').toLowerCase().indexOf(q) >= 0;
+      });
+      if (!items.length) return;
+      var row = stRow(p.name, items, { mine: p.mine && p.kind !== 'builtin', pack: p });
+      if (row) body.appendChild(row);
+    });
+
+    if (q && !body.querySelector('.st-block')) {
+      body.appendChild(el('p', 'sr-empty', 'مفيش ستيكر بالاسم ده'));
+    }
+
+    var tools = el('div', 'st-tools');
+    var mk = el('button', 'btn primary wide', 'ستيكر من صورة');
+    mk.type = 'button';
+    mk.addEventListener('click', pickForMaker);
+    var add = el('button', 'btn ghost wide', 'ضيف باك من لينك');
     add.type = 'button';
-    add.textContent = 'ضيف ستيكر من جهازك';
-    add.addEventListener('click', function () {
-      var inp = document.createElement('input');
-      inp.type = 'file';
-      inp.accept = 'image/*';
-      inp.hidden = true;
-      document.body.appendChild(inp);
-      inp.addEventListener('change', async function (e) {
-        var f = e.target.files && e.target.files[0];
-        inp.remove();
-        if (!f) return;
-        toast('جارٍ رفع الستيكر…');
-        var blob = f;
-        try {
-          var bmp = await createImageBitmap(f);
-          var max = 320, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
-          var c = document.createElement('canvas');
-          c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
-          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-          var out = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.9); });
-          if (out) blob = new File([out], 'sticker.webp', { type: 'image/webp' });
-        } catch (err) { /* keep original */ }
+    add.addEventListener('click', addPackFromLink);
+    tools.appendChild(mk);
+    tools.appendChild(add);
+    body.appendChild(tools);
+  }
+
+  /* ---------- sticker maker: photo -> transparent sticker ---------- */
+  function pickForMaker() {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.hidden = true;
+    document.body.appendChild(inp);
+    inp.addEventListener('change', async function (e) {
+      var f = e.target.files && e.target.files[0];
+      inp.remove();
+      if (!f) return;
+      toast('بنجهّز الستيكر…');
+      try {
+        var blob = await cutOut(f);
         var path = 'stickers/' + Date.now() + '.webp';
         var up = await S.sb.storage.from('media').upload(path, blob, { upsert: true });
         if (up.error) { toast('الرفع فشل'); return; }
-        saveOwnSticker({ id: 'own.' + Date.now(), path: path });
-        M.buildStickers(body);
-        toast('اتضاف للستيكرات');
-      });
-      inp.click();
+        var r = await S.sb.rpc('sticker_add', { p_pack: null, p_name: 'ستيكر', p_path: path, p_animated: false });
+        if (r.error || (r.data && r.data.ok === false)) { toast('مش قادر أحفظ الستيكر'); return; }
+        await loadStickers(true);
+        var body = $('sticker-body');
+        if (body) M.buildStickers(body);
+        toast('اتضاف في «بتوعي»');
+      } catch (err) { toast('مش قادر أجهّز الصورة'); }
     });
-    body.appendChild(add);
-  };
-
-  async function sendSticker(id) {
-    var sh = $('emoji-sheet');
-    if (sh) sh.classList.add('hidden');
-    var r = await S.sb.from('messages').insert({
-      seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker', body: id
-    });
-    if (r.error) { toast('الستيكر مبعتش'); return; }
-    scrollLatest();
+    inp.click();
   }
-  async function sendOwnSticker(s) {
+
+  function cutOut(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        var max = 512;
+        var sc = Math.min(1, max / Math.max(im.width, im.height));
+        var w = Math.round(im.width * sc), h = Math.round(im.height * sc);
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var x = c.getContext('2d');
+        x.drawImage(im, 0, 0, w, h);
+        var data = x.getImageData(0, 0, w, h);
+        var px = data.data;
+        function at(i, j) { return (j * w + i) * 4; }
+        var corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)];
+        var br = 0, bg = 0, bb = 0;
+        corners.forEach(function (o) { br += px[o]; bg += px[o + 1]; bb += px[o + 2]; });
+        br /= 4; bg /= 4; bb /= 4;
+        var tol = 46;
+        var seen = new Uint8Array(w * h);
+        var stack = [];
+        for (var i = 0; i < w; i++) { stack.push(i, 0); stack.push(i, h - 1); }
+        for (var j = 0; j < h; j++) { stack.push(0, j); stack.push(w - 1, j); }
+        while (stack.length) {
+          var jj = stack.pop(), ii = stack.pop();
+          if (ii < 0 || jj < 0 || ii >= w || jj >= h) continue;
+          var k = jj * w + ii;
+          if (seen[k]) continue;
+          var o = k * 4;
+          var d = Math.abs(px[o] - br) + Math.abs(px[o + 1] - bg) + Math.abs(px[o + 2] - bb);
+          if (d > tol) continue;
+          seen[k] = 1;
+          px[o + 3] = 0;
+          stack.push(ii + 1, jj, ii - 1, jj, ii, jj + 1, ii, jj - 1);
+        }
+        x.putImageData(data, 0, 0);
+        c.toBlob(function (b) {
+          URL.revokeObjectURL(url);
+          if (!b) { reject(new Error('no blob')); return; }
+          resolve(new File([b], 'sticker.webp', { type: 'image/webp' }));
+        }, 'image/webp', 0.92);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('load')); };
+      im.src = url;
+    });
+  }
+
+  async function addPackFromLink() {
+    var link = prompt('حط لينك الباك (JSON فيه اسم وستيكرز):');
+    if (!link) return;
+    try {
+      var r = await fetch(link);
+      var j = await r.json();
+      var name = j.name || j.title || 'باك';
+      var list = j.stickers || j.items || (Array.isArray(j) ? j : []);
+      var items = list.map(function (it, idx) {
+        if (typeof it === 'string') return { name: name + ' ' + (idx + 1), url: it };
+        return { name: it.name || (name + ' ' + (idx + 1)), url: it.url || it.src, animated: !!(it.animated) };
+      }).filter(function (it) { return it.url; });
+      if (!items.length) { toast('اللينك مفيهوش ستيكرز'); return; }
+      var res = await S.sb.rpc('sticker_pack_new', { p_name: name, p_kind: 'imported', p_items: items, p_source: link });
+      if (res.error || (res.data && res.data.ok === false)) { toast('مش قادر أضيف الباك'); return; }
+      await loadStickers(true);
+      var body = $('sticker-body');
+      if (body) M.buildStickers(body);
+      toast('الباك اتضاف');
+    } catch (e) { toast('مش قادر أقرا اللينك'); }
+  }
+
+  async function sendSticker(s) {
     var sh = $('emoji-sheet');
     if (sh) sh.classList.add('hidden');
-    var r = await S.sb.from('messages').insert({
-      seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker',
-      body: 'own', media_path: s.path, media_type: 'image/webp'
-    });
+    var payload = { seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'sticker' };
+    if (s.body) { payload.body = s.body; }
+    else if (s.path) { payload.body = 'own'; payload.media_path = s.path; payload.media_type = 'image/webp'; }
+    else if (s.url) { payload.body = s.url; payload.media_type = 'url'; }
+    else { toast('الستيكر مش جاهز'); return; }
+    var r = await S.sb.from('messages').insert(payload);
     if (r.error) { toast('الستيكر مبعتش'); return; }
+    S.sb.rpc('sticker_use', { p_id: s.id }).then(function () {
+      loadStickers(true);
+    });
     scrollLatest();
   }
 

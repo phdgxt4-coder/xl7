@@ -369,3 +369,23 @@
 /* self preview mirrors like every camera app; the back camera does not */
 .call-stage.video .call-local{transform:scaleX(-1)}
 .call-stage.video .call-local.no-mirror{transform:none}
+
+/* ---------- sticker store ---------- */
+.st-loading{font-size:12px;color:var(--ink-dim);padding:12px 4px}
+.st-search{
+  width:100%;margin:2px 0 8px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);color:var(--ink);font:inherit;font-size:13px;
+}
+.st-search:focus{outline:none;border-color:rgba(230,195,122,.5)}
+.st-block{margin-bottom:10px}
+.st-pack-name{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--ink-dim2,var(--ink-dim));letter-spacing:.3px;padding:2px 2px 6px}
+.st-pack-del{background:none;border:0;color:var(--ink-dim);font-size:12px;cursor:pointer;padding:2px 6px}
+.st-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.st-cell{position:relative;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:grid;place-items:center;padding:4px;overflow:hidden;cursor:pointer}
+.st-cell:active{transform:scale(.95)}
+.st-cell.fav{border-color:rgba(230,195,122,.65)}
+.st-cell .sticker svg{width:64px;height:64px}
+.st-img{width:100%;height:100%;object-fit:contain;display:block}
+.st-tools{display:flex;flex-direction:column;gap:8px;padding:8px 0 4px}
+.st-tools .btn{font-size:12.5px;padding:10px}
+.sticker-wrap.own img{width:132px;height:132px;object-fit:contain}

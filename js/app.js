@@ -340,11 +340,11 @@
         vwrap.appendChild(dlButton(vu, dlName(m, vu), m));
         b.appendChild(vwrap);
       }
-    } else if (m.kind === 'sticker' && m.media_path) {
-      var su = await signedUrl(m.media_path);
+    } else if (m.kind === 'sticker' && (m.media_path || m.media_type === 'url')) {
+      var su = m.media_type === 'url' ? m.body : await signedUrl(m.media_path);
       if (su) {
         var simg = new Image();
-        simg.src = su; simg.alt = '';
+        simg.src = su; simg.alt = ''; simg.loading = 'lazy';
         var swrap = el('div', 'sticker-wrap own');
         swrap.appendChild(simg);
         b.appendChild(swrap);
