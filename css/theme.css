@@ -324,3 +324,7 @@
 #chat[data-theme="paper"] .bubble{line-height:1.75}
 #chat[data-theme="paper"] .day-sep{background:rgba(255,255,255,.9);color:#2f6f6a;border:1px solid rgba(47,111,106,.25)}
 
+
+/* native emoji picker (system glyphs, not drawn) */
+.emoji-cell.native{font-size:23px;line-height:1;padding:3px;background:none;border:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.body-text{white-space:pre-wrap;word-break:break-word}

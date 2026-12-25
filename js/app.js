@@ -366,13 +366,9 @@
       b.appendChild(frow);
     }
     if (m.body) {
-      if (window.XL7Emoji) {
-        var span = el('span', 'body-text');
-        span.innerHTML = XL7Emoji.renderText(m.body);
-        b.appendChild(span);
-      } else {
-        b.appendChild(document.createTextNode(m.body));
-      }
+      var span = el('span', 'body-text');
+      span.textContent = m.body;
+      b.appendChild(span);
     }
     var meta = el('span', 'meta', timeLabel(m.created_at));
     b.appendChild(meta);
@@ -677,17 +673,28 @@
     t.style.height = Math.min(120, t.scrollHeight) + 'px';
   }
 
+  var EMOJI_GROUPS = [
+    { name: 'وشوش', keys: '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 😵 🤯 🤠 🥳 😎 🤓 🧐 🥺 😢 😭 😤 😠 😡 🤬 😱 😨 😰 😥 😓 🫠 🫡'.split(' ') },
+    { name: 'إيد', keys: '👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 🙏 💪 🦾 ✍️ 💅 👏 🙌 👐 🤲 🫶 🫰 🤌'.split(' ') },
+    { name: 'قلوب', keys: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 🫀'.split(' ') },
+    { name: 'حاجات', keys: '🔥 ✨ 💫 ⭐ 🌟 ⚡ 💥 💦 💨 🎉 🎊 🎁 🎈 🎀 🏆 🥇 🎯 🎵 🎶 🔔 📌 📎 ✂️ 🔑 💡 💰 💎 🧿 🪬 🕯️ 🎬 📸'.split(' ') },
+    { name: 'أكل', keys: '☕ 🍵 🥤 🧃 🍺 🍷 🥂 🍕 🍔 🍟 🌮 🍣 🍩 🍪 🍰 🎂 🍫 🍬 🍭 🍎 🍌 🍉 🍓 🥑 🌶️ 🥐 🧆 🍞 🧀 🥗'.split(' ') },
+    { name: 'طبيعة', keys: '🌙 ⭐ ☀️ 🌤️ ⛅ 🌧️ ⛈️ ❄️ 🌈 🌊 🌸 🌺 🌻 🌹 🌷 🌼 🍀 🌿 🌴 🌵 🐱 🐶 🐼 🦋 🐝 🐢 🐬 🦅 🕊️ 🌍'.split(' ') },
+    { name: 'رموز', keys: '✅ ❌ ❗ ❓ ⚠️ 💯 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🔺 🔻 ♥️ ♦️ ♣️ ♠️'.split(' ') },
+    { name: 'سفر', keys: '🚀 🛸 🚗 🚕 🚙 🚲 🛵 ✈️ 🚂 ⏰ ⌛ 📱 💻 ⌨️ 🖥️ 📷 🎧 🎤 🎮 🕹️ 📚 ✏️ 📝 📅 📍 🧭 🔍 🔒 🔓'.split(' ') }
+  ];
+
   function buildEmojiPicker() {
     var body = $('emoji-body');
-    if (!body || !window.XL7Emoji || body.dataset.built) return;
+    if (!body || body.dataset.built) return;
     body.dataset.built = '1';
-    XL7Emoji.groups.forEach(function (g) {
+    EMOJI_GROUPS.forEach(function (g) {
       body.appendChild(el('div', 'emoji-group-label', g.name));
       var row = el('div', 'emoji-row');
       g.keys.forEach(function (k) {
-        var b = el('button', 'emoji-cell');
+        var b = el('button', 'emoji-cell native');
         b.type = 'button';
-        b.innerHTML = XL7Emoji.html(k) || '';
+        b.textContent = k;
         b.addEventListener('click', function () {
           var t = $('msg-input');
           t.value += k;

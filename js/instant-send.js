@@ -40,8 +40,7 @@
       bubble.className = 'bubble';
       var body = document.createElement('span');
       body.className = 'body-text';
-      if (window.XL7Emoji && XL7Emoji.renderText) body.innerHTML = XL7Emoji.renderText(text);
-      else body.textContent = text;
+      body.textContent = text;
       bubble.appendChild(body);
       var meta = document.createElement('span');
       meta.className = 'meta';
