@@ -20,6 +20,16 @@
     signed: {},
     ready: false
   };
+  var DEVICE = (function () {
+    var k = 'xl7.dev', v = null;
+    try { v = localStorage.getItem(k); } catch (e) { v = null; }
+    if (!v) {
+      v = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem(k, v); } catch (e) { /* private mode */ }
+    }
+    return v;
+  })();
+  S.device = DEVICE;
   window.XL7 = S;
 
   var PRESETS = [
@@ -86,11 +96,15 @@
     var btn = $('pass-btn');
     btn.disabled = true; btn.textContent = '…';
     setErr('gate-error', '');
-    var r = await sb.rpc('check_pass', { p_pass: pw });
+    var r = await sb.rpc('check_pass', { p_pass: pw, p_device: DEVICE });
     btn.disabled = false; btn.textContent = 'دخول';
     if (r.error) { setErr('gate-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
     if (!d.ok) {
+      if (d.error === 'rate_limited') {
+        setErr('gate-error', 'محاولات كتير غلط. استنى ' + Math.ceil((d.retry_after || 60) / 60) + ' دقيقة وجرّب تاني.');
+        return;
+      }
       setErr('gate-error', d.error === 'bad_password' ? 'كلمة السر غلط' : 'مش قادر أدخل');
       $('pass-input').value = '';
       return;
@@ -116,7 +130,7 @@
     if (code.length < 6) { setErr('reg-error', 'الكود ٦ حروف أو أرقام على الأقل'); return; }
     if (code !== code2) { setErr('reg-error', 'الكودين مش زي بعض'); return; }
     var b = $('reg-btn'); b.disabled = true; b.textContent = '…';
-    var r = await sb.rpc('claim_seat', { p_pass: S.pass, p_name: name, p_code: code });
+    var r = await sb.rpc('claim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
     b.disabled = false; b.textContent = 'احجز مقعدي';
     if (r.error) { setErr('reg-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
@@ -125,7 +139,9 @@
         locked: 'المكانين اتملوا قبل ما تسجل.',
         short_code: 'الكود قصير.',
         bad_name: 'اكتب اسمك.',
-        bad_password: 'كلمة السر اتغيرت. ابدأ من الأول.'
+        bad_password: 'كلمة السر اتغيرت. ابدأ من الأول.',
+        rate_limited: 'محاولات كتير. استنى ربع ساعة.',
+        device_limit: 'المقعد ده على أجهزة كتير.'
       };
       setErr('reg-error', map[d.error] || 'مش قادر أسجل المقعد.');
       return;
@@ -140,7 +156,7 @@
     setErr('rc-error', '');
     if (!name || !code) { setErr('rc-error', 'اكتب الاسم والكود'); return; }
     var b = $('rc-btn'); b.disabled = true; b.textContent = '…';
-    var r = await sb.rpc('reclaim_seat', { p_pass: S.pass, p_name: name, p_code: code });
+    var r = await sb.rpc('reclaim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
     b.disabled = false; b.textContent = 'ادخل';
     if (r.error) { setErr('rc-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
@@ -149,7 +165,8 @@
         no_seat: 'مفيش مقعد بالاسم ده.',
         bad_code: 'الكود غلط.',
         device_limit: 'المقعد ده على أجهزة كتير. اقفل واحد الأول.',
-        bad_password: 'كلمة السر اتغيرت. ابدأ من الأول.'
+        bad_password: 'كلمة السر اتغيرت. ابدأ من الأول.',
+        rate_limited: 'محاولات كتير. استنى ربع ساعة.'
       };
       setErr('rc-error', map[d.error] || 'مش قادر أدخل.');
       return;
@@ -174,9 +191,11 @@
     await loadWallpaper();
     await loadMessages();
     subscribeRealtime();
+    if (window.XL7Msg) XL7Msg.init(S);
     S.ready = true;
     show('chat');
     scrollBottom(true);
+    if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
   }
 
   function renderMembers() {
@@ -189,7 +208,10 @@
   async function loadMessages() {
     var r = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(120);
     if (r.error) { toast('مش قادر أجيب الرسائل'); return; }
-    msgCache = (r.data || []).slice().reverse();
+    msgCache = (r.data || []).filter(function (m) {
+      return !(m.hidden_for && m.hidden_for.indexOf(S.seat) >= 0);
+    }).reverse();
+    S.msgCache = msgCache;
     var box = $('messages');
     box.innerHTML = '';
     if (!msgCache.length) {
@@ -317,7 +339,19 @@
         vwrap.appendChild(dlButton(vu, dlName(m, vu), m));
         b.appendChild(vwrap);
       }
-    } else if ((m.kind === 'file' || m.kind === 'voice') && m.media_path) {
+    } else if (m.kind === 'sticker' && m.media_path) {
+      var su = await signedUrl(m.media_path);
+      if (su) {
+        var simg = new Image();
+        simg.src = su; simg.alt = '';
+        var swrap = el('div', 'sticker-wrap own');
+        swrap.appendChild(simg);
+        b.appendChild(swrap);
+      }
+    } else if (m.kind === 'voice' && m.media_path) {
+      var vurl = await signedUrl(m.media_path);
+      if (vurl && window.XL7Msg) b.appendChild(XL7Msg.voicePlayer(m, vurl));
+    } else if (m.kind === 'file' && m.media_path) {
       var fu = await signedUrl(m.media_path);
       var a = el('a', 'file-chip');
       a.href = fu || '#';
@@ -342,6 +376,7 @@
     var meta = el('span', 'meta', timeLabel(m.created_at));
     b.appendChild(meta);
     row.appendChild(b);
+    if (window.XL7Msg) XL7Msg.decorate(row, b, m);
     return row;
   }
 
@@ -359,15 +394,18 @@
 
   /* ---------------- send ---------------- */
   async function sendText() {
+    if (window.XL7Msg && XL7Msg.editing()) { await XL7Msg.submitEdit(); return; }
     var input = $('msg-input');
     var text = input.value.trim();
     if (!text) return;
+    var reply = window.XL7Msg ? XL7Msg.replyTarget() : null;
     input.value = '';
     autoGrow(input);
-    var r = await sb.from('messages').insert({
-      seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'text', body: text
-    });
-    if (r.error) { toast('الرسالة مبعتتش'); input.value = text; }
+    var payload = { seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: 'text', body: text };
+    if (reply) payload.reply_to = reply.id;
+    var r = await sb.from('messages').insert(payload);
+    if (r.error) { toast('الرسالة مبعتتش'); input.value = text; return; }
+    if (window.XL7Msg) XL7Msg.clearReply();
     scrollBottom();
   }
 
@@ -425,6 +463,15 @@
         if (empty) empty.remove();
         box.appendChild(await renderMsg(m));
         scrollBottom();
+        if (window.XL7Msg) XL7Msg.onInsert(m);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, function (p) {
+        if (p.new && window.XL7Msg) XL7Msg.onUpdate(p.new);
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, function (p) {
+        var old = p.old || {};
+        var row = document.querySelector('.row[data-id="' + old.id + '"]');
+        if (row) row.remove();
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_settings' }, function (p) {
         if (p.new && p.new.wallpaper) { S.wall = p.new.wallpaper; applyWallpaper(); if (!$('wall-sheet').classList.contains('hidden')) buildWallGrid(); }
@@ -666,9 +713,17 @@
     });
   }
 
+  async function rerender(m) {
+    var row = document.querySelector('.row[data-id="' + m.id + '"]');
+    if (!row) return;
+    var fresh = await renderMsg(m);
+    row.replaceWith(fresh);
+  }
+
   window.XL7App = {
     toast: toast, show: show, setWallpaper: setWallpaper, signedUrl: signedUrl,
-    escapeHtml: escapeHtml, PRESETS: PRESETS
+    escapeHtml: escapeHtml, PRESETS: PRESETS, dlButton: dlButton, rerender: rerender,
+    scrollBottom: scrollBottom
   };
 
   document.addEventListener('DOMContentLoaded', function () {
