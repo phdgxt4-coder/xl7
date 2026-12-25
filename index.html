@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0b10'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23e6c37a' text-anchor='middle'%3EXl7%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css?v=13">
 <link rel="stylesheet" href="css/theme.css?v=6">
-<link rel="stylesheet" href="css/msg.css?v=4">
+<link rel="stylesheet" href="css/msg.css?v=5">
 </head>
 <body>
 
@@ -121,6 +121,13 @@
   </button>
   <div id="typing" class="typing hidden"></div>
 
+  <div id="push-bar" class="push-bar hidden">
+    <span>فعّل الإشعارات عشان تعرف لما رسالة توصلك والموقع مقفول</span>
+    <div class="push-row">
+      <button id="push-yes" class="btn primary">فعّل</button>
+      <button id="push-no" class="btn ghost">بعدين</button>
+    </div>
+  </div>
   <div id="reply-bar" class="reply-bar hidden"></div>
   <div id="rec-bar" class="rec-bar hidden">
     <button id="rec-cancel" class="rec-x" aria-label="إلغاء">✕</button>
@@ -252,10 +259,11 @@
 <script src="js/supabase.js?v=4"></script>
 <script src="js/emoji.js?v=1"></script>
 <script src="js/themes.js?v=6"></script>
+<script src="js/push.js?v=1"></script>
 <script src="js/progress.js?v=1"></script>
 <script src="js/call.js?v=1"></script>
 <script src="js/msg.js?v=3"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/app.js?v=11"></script>
 <script src="js/games.js?v=13"></script>
 </body>
 </html>
