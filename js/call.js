@@ -1,15 +1,20 @@
-/* Xl7 — voice and video calls over WebRTC, signalled through Supabase broadcast.
-   Works peer-to-peer on the same network out of the box; a TURN relay is needed
-   for calls across mobile data and strict NATs. */
+/* Xl7 — voice & video calls over WebRTC (Supabase broadcast signalling).
+   Peer-to-peer on same network; TURN needed across mobile data / strict NAT. */
 (function () {
   'use strict';
   var C = {};
   var S = null, chan = null, cid = 'c-' + Math.random().toString(36).slice(2, 9);
-  var pc = null, local = null, remote = null, kind = 'audio', pending = null, ringing = false;
-  var ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }];
+  var pc = null, local = null, remote = null, kind = 'audio';
+  var pending = null, ringing = false, outbound = false;
+  var iceQ = [], timer = null, timerStart = 0, ringTimer = null, vibTimer = null;
+  var ICE = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:global.stun.twilio.com:3478' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ];
+  var RING_TIMEOUT = 45000;
 
   function $(id) { return document.getElementById(id); }
-  function el(t, c, h) { var n = document.createElement(t); if (c) n.className = c; if (h != null) n.innerHTML = h; return n; }
 
   C.init = function (state) {
     S = state;
@@ -26,7 +31,7 @@
       if (r.data && Array.isArray(r.data.ice) && r.data.ice.length) ICE = ICE.concat(r.data.ice);
       if (r.data && r.data.turn === false) {
         var n = $('call-note');
-        if (n) n.textContent = 'المكالمات شغالة على نفس الشبكة. عبر الداتا محتاجة سيرفر TURN.';
+        if (n) n.textContent = 'على نفس الشبكة شغّالة. عبر الداتا محتاجة TURN.';
       }
     } catch (e) { /* keep STUN */ }
   }
@@ -47,6 +52,7 @@
       if (!t) return;
       t.enabled = !t.enabled;
       mute.classList.toggle('off', !t.enabled);
+      mute.setAttribute('aria-label', t.enabled ? 'كتم' : 'إلغاء الكتم');
     });
     var cam = $('call-cam');
     if (cam) cam.addEventListener('click', function () {
@@ -55,7 +61,10 @@
       if (!t) return;
       t.enabled = !t.enabled;
       cam.classList.toggle('off', !t.enabled);
+      cam.setAttribute('aria-label', t.enabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا');
     });
+    var flip = $('call-flip');
+    if (flip) flip.addEventListener('click', function () { flipCamera(); });
   }
 
   function send(obj) {
@@ -66,15 +75,38 @@
 
   async function getMedia(k) {
     var constraints = k === 'video'
-      ? { audio: true, video: { facingMode: 'user', width: { ideal: 640 } } }
-      : { audio: true, video: false };
+      ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } } }
+      : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
     return navigator.mediaDevices.getUserMedia(constraints);
   }
 
+  async function flipCamera() {
+    if (!local || kind !== 'video' || !pc) return;
+    var vt = local.getVideoTracks()[0];
+    if (!vt) return;
+    var cur = vt.getSettings().facingMode || 'user';
+    var next = cur === 'user' ? 'environment' : 'user';
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: next }, width: { ideal: 720 } },
+        audio: false
+      });
+      var nt = stream.getVideoTracks()[0];
+      var sender = pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
+      if (sender) await sender.replaceTrack(nt);
+      vt.stop();
+      local.removeTrack(vt);
+      local.addTrack(nt);
+      paintLocal();
+    } catch (e) { /* device may not support flip */ }
+  }
+
   async function start(k) {
-    if (pc) return;
+    if (pc || ringing) return;
     kind = k;
-    showStage(k === 'video' ? 'بتنادي…' : 'بتنادي…');
+    outbound = true;
+    showStage('بتنادي…');
+    setCallAvatar(true);
     try {
       local = await getMedia(k);
     } catch (e) {
@@ -85,59 +117,112 @@
     send({ t: 'ring', kind: k });
     await makePc();
     local.getTracks().forEach(function (t) { pc.addTrack(t, local); });
-    var off = await pc.createOffer();
+    var off = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: k === 'video' });
     await pc.setLocalDescription(off);
     send({ t: 'offer', kind: k, sdp: pc.localDescription });
     paintLocal();
+    startRingTimeout();
   }
 
   async function makePc() {
-    pc = new RTCPeerConnection({ iceServers: ICE });
-    pc.onicecandidate = function (e) { if (e.candidate) send({ t: 'ice', cand: e.candidate }); };
+    iceQ = [];
+    pc = new RTCPeerConnection({ iceServers: ICE, iceCandidatePoolSize: 4 });
+    pc.onicecandidate = function (e) {
+      if (e.candidate) send({ t: 'ice', cand: e.candidate });
+    };
     pc.ontrack = function (e) {
-      remote = e.streams[0];
+      remote = e.streams[0] || (e.track ? new MediaStream([e.track]) : null);
       var v = $('call-remote');
-      if (v) { v.srcObject = remote; v.play().catch(function () {}); }
-      setStageText('متصل');
+      if (v && remote) {
+        v.srcObject = remote;
+        v.play().catch(function () {});
+      }
+      onConnected();
     };
     pc.onconnectionstatechange = function () {
+      if (!pc) return;
       var st = pc.connectionState;
-      if (st === 'failed' || st === 'disconnected') setStageText('الاتصال وقع');
-      if (st === 'connected') setStageText('متصل');
+      if (st === 'connected') onConnected();
+      else if (st === 'failed') setStageText('فشل الاتصال');
+      else if (st === 'disconnected') setStageText('الاتصال ضعيف…');
     };
+    pc.oniceconnectionstatechange = function () {
+      if (!pc) return;
+      var st = pc.iceConnectionState;
+      if (st === 'failed') setStageText('فشل الاتصال');
+      if (st === 'disconnected') setStageText('الاتصال ضعيف…');
+    };
+  }
+
+  function onConnected() {
+    clearRingTimeout();
+    setStageText('متصل');
+    setCallAvatar(false);
+    startTimer();
+    var stage = $('call-stage');
+    if (stage) stage.classList.add('connected');
   }
 
   function paintLocal() {
     var v = $('call-local');
-    if (v && local) { v.srcObject = local; v.muted = true; v.play().catch(function () {}); }
+    if (v && local) {
+      v.srcObject = local;
+      v.muted = true;
+      v.play().catch(function () {});
+    }
+  }
+
+  async function flushIce() {
+    if (!pc || !pc.remoteDescription) return;
+    while (iceQ.length) {
+      var c = iceQ.shift();
+      try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+    }
   }
 
   async function onSig(p) {
     if (!p || p.from === cid) return;
     if (p.t === 'ring') {
-      if (pc) { send({ t: 'busy' }); return; }
+      if (pc || ringing) { send({ t: 'busy' }); return; }
       ringing = true;
+      outbound = false;
       kind = p.kind || 'audio';
       showRing(kind);
+      startRingTimeout();
       return;
     }
     if (p.t === 'offer') {
       pending = p;
-      if (!ringing) { showRing(p.kind || 'audio'); }
+      kind = p.kind || kind;
+      if (!ringing) {
+        ringing = true;
+        showRing(kind);
+        startRingTimeout();
+      }
       return;
     }
     if (p.t === 'answer' && pc) {
-      try { await pc.setRemoteDescription(new RTCSessionDescription(p.sdp)); } catch (e) {}
-      setStageText('متصل');
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
+        await flushIce();
+        onConnected();
+      } catch (e) {}
       return;
     }
-    if (p.t === 'ice' && pc) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(p.cand)); } catch (e) {}
+    if (p.t === 'ice') {
+      if (!p.cand) return;
+      if (pc && pc.remoteDescription) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(p.cand)); } catch (e) {}
+      } else {
+        iceQ.push(p.cand);
+      }
       return;
     }
     if (p.t === 'hangup' || p.t === 'busy') {
+      var wasRinging = ringing || outbound;
       end(false);
       if (p.t === 'busy') alertBox('الطرف التاني مشغول');
+      else if (wasRinging && outbound) alertBox('مفيش رد');
       return;
     }
   }
@@ -145,59 +230,185 @@
   async function accept() {
     hideRing();
     ringing = false;
+    clearRingTimeout();
     showStage('بنجهّز…');
-    try { local = await getMedia(kind); } catch (e) { hideStage(); alertBox('مش قادر أوصل للمايك/الكاميرا'); send({ t: 'hangup' }); return; }
+    setCallAvatar(true);
+    try {
+      local = await getMedia(kind);
+    } catch (e) {
+      hideStage();
+      alertBox('مش قادر أوصل للمايك/الكاميرا');
+      send({ t: 'hangup' });
+      return;
+    }
     await makePc();
     local.getTracks().forEach(function (t) { pc.addTrack(t, local); });
     paintLocal();
     if (pending) {
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(pending.sdp));
+        await flushIce();
         var a = await pc.createAnswer();
         await pc.setLocalDescription(a);
         send({ t: 'answer', sdp: pc.localDescription });
-      } catch (e) { alertBox('الاتصال فشل'); }
+      } catch (e) {
+        alertBox('الاتصال فشل');
+        end(true);
+      }
       pending = null;
     }
   }
 
-  function decline() { send({ t: 'hangup' }); hideRing(); ringing = false; pending = null; }
-
-  function end(notify) {
-    if (notify) send({ t: 'hangup' });
-    if (pc) { try { pc.close(); } catch (e) {} pc = null; }
-    if (local) { local.getTracks().forEach(function (t) { t.stop(); }); local = null; }
-    remote = null;
-    hideStage();
+  function decline() {
+    send({ t: 'hangup' });
     hideRing();
     ringing = false;
     pending = null;
+    clearRingTimeout();
+  }
+
+  function end(notify) {
+    if (notify) send({ t: 'hangup' });
+    clearRingTimeout();
+    stopTimer();
+    stopVib();
+    if (pc) {
+      try { pc.close(); } catch (e) {}
+      pc = null;
+    }
+    if (local) {
+      local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      local = null;
+    }
+    remote = null;
+    iceQ = [];
+    pending = null;
+    ringing = false;
+    outbound = false;
+    var mute = $('call-mute'), cam = $('call-cam');
+    if (mute) mute.classList.remove('off');
+    if (cam) cam.classList.remove('off');
+    var stage = $('call-stage');
+    if (stage) stage.classList.remove('connected');
+    hideStage();
+    hideRing();
+    setCallAvatar(false);
+  }
+
+  function startRingTimeout() {
+    clearRingTimeout();
+    ringTimer = setTimeout(function () {
+      if (ringing || (outbound && !timerStart)) {
+        if (outbound) send({ t: 'hangup' });
+        end(false);
+        if (outbound) alertBox('مفيش رد');
+      }
+    }, RING_TIMEOUT);
+  }
+  function clearRingTimeout() {
+    if (ringTimer) { clearTimeout(ringTimer); ringTimer = null; }
+  }
+
+  function startTimer() {
+    if (timer) return;
+    timerStart = Date.now();
+    tickTimer();
+    timer = setInterval(tickTimer, 1000);
+  }
+  function tickTimer() {
+    var el = $('call-timer');
+    if (!el || !timerStart) return;
+    var s = Math.floor((Date.now() - timerStart) / 1000);
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    el.classList.remove('hidden');
+  }
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+    timerStart = 0;
+    var el = $('call-timer');
+    if (el) { el.textContent = ''; el.classList.add('hidden'); }
   }
 
   function showRing(k) {
     var r = $('ring-sheet');
     if (!r) return;
-    $('ring-kind').textContent = k === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية';
+    var label = $('ring-kind');
+    if (label) label.textContent = k === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة';
+    var sub = $('ring-from');
+    if (sub) {
+      var other = (S.members || []).find(function (m) { return m.seat !== S.seat; });
+      sub.textContent = other && other.name ? other.name : 'الطرف التاني';
+    }
     r.classList.remove('hidden');
+    r.classList.add('ringing');
+    startVib();
   }
-  function hideRing() { var r = $('ring-sheet'); if (r) r.classList.add('hidden'); }
+  function hideRing() {
+    var r = $('ring-sheet');
+    if (r) { r.classList.add('hidden'); r.classList.remove('ringing'); }
+    stopVib();
+  }
+  function startVib() {
+    stopVib();
+    if (!navigator.vibrate) return;
+    try { navigator.vibrate([200, 120, 200, 120, 200, 600]); } catch (e) {}
+    vibTimer = setInterval(function () {
+      try { navigator.vibrate([200, 120, 200, 600]); } catch (e) {}
+    }, 1400);
+  }
+  function stopVib() {
+    if (vibTimer) { clearInterval(vibTimer); vibTimer = null; }
+    if (navigator.vibrate) try { navigator.vibrate(0); } catch (e) {}
+  }
 
   function showStage(txt) {
     var s = $('call-stage');
     if (!s) return;
     s.classList.remove('hidden');
     s.classList.toggle('video', kind === 'video');
+    s.classList.toggle('audio-only', kind !== 'video');
+    var cam = $('call-cam'), flip = $('call-flip');
+    if (cam) cam.classList.toggle('hidden', kind !== 'video');
+    if (flip) flip.classList.toggle('hidden', kind !== 'video');
     setStageText(txt || '');
   }
-  function setStageText(t) { var n = $('call-status'); if (n) n.textContent = t || ''; }
-  function hideStage() { var s = $('call-stage'); if (s) s.classList.add('hidden'); }
+  function setStageText(t) {
+    var n = $('call-status');
+    if (n) n.textContent = t || '';
+  }
+  function hideStage() {
+    var s = $('call-stage');
+    if (s) s.classList.add('hidden');
+    var rv = $('call-remote'), lv = $('call-local');
+    if (rv) rv.srcObject = null;
+    if (lv) lv.srcObject = null;
+  }
+
+  function setCallAvatar(show) {
+    var a = $('call-avatar');
+    if (!a) return;
+    a.classList.toggle('hidden', !show || kind === 'video');
+    if (show) {
+      var other = (S.members || []).find(function (m) { return m.seat !== S.seat; });
+      var name = (other && other.name) || '·';
+      a.textContent = name.charAt(0);
+      var nm = $('call-peer-name');
+      if (nm) nm.textContent = name;
+    }
+  }
 
   function alertBox(msg) {
     var n = $('call-toast');
-    if (!n) { if (window.XL7App) window.XL7App.toast(msg); return; }
+    if (!n) {
+      if (window.XL7App && window.XL7App.toast) window.XL7App.toast(msg);
+      return;
+    }
     n.textContent = msg;
     n.classList.remove('hidden');
-    setTimeout(function () { n.classList.add('hidden'); }, 3600);
+    clearTimeout(n._t);
+    n._t = setTimeout(function () { n.classList.add('hidden'); }, 3400);
   }
 
   window.XL7Call = C;
