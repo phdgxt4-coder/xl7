@@ -54,7 +54,14 @@
     }
   }
 
+  function tidyTools() {
+    var custom = document.querySelector('#dgTools .dg-custom');
+    var row2 = document.querySelector('#dgTools .dg-row2');
+    if (custom && row2 && custom.parentNode !== row2) row2.appendChild(custom);
+  }
+
   function tick() {
+    tidyTools();
     patchMenu();
     patchLobby();
     patchBack();
