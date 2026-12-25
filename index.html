@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0b10'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23e6c37a' text-anchor='middle'%3EXl7%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css?v=13">
 <link rel="stylesheet" href="css/theme.css?v=6">
-<link rel="stylesheet" href="css/msg.css?v=3">
+<link rel="stylesheet" href="css/msg.css?v=4">
 </head>
 <body>
 
@@ -93,6 +93,12 @@
       <div class="topbar-sub" id="members-line">…</div>
     </div>
     <div class="topbar-actions">
+      <button id="btn-call-audio" class="icon-btn" title="مكالمة صوتية" aria-label="مكالمة صوتية">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5c0-1 1-2 2-2h2l2 5-2 2a12 12 0 006 6l2-2 5 2v2c0 1-1 2-2 2A17 17 0 014 5z"/></svg>
+      </button>
+      <button id="btn-call-video" class="icon-btn" title="مكالمة فيديو" aria-label="مكالمة فيديو">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg>
+      </button>
       <button id="btn-gallery" class="icon-btn" title="الصور والفيديوهات" aria-label="الصور والفيديوهات">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="M16.5 10.5l4.5-3v9l-4.5-3z"/></svg>
       </button>
@@ -179,6 +185,31 @@
   </div>
 </div>
 
+<!-- ============ CALLS ============ -->
+<div id="call-stage" class="call-stage hidden">
+  <video id="call-remote" class="call-remote" playsinline autoplay></video>
+  <video id="call-local" class="call-local" playsinline autoplay muted></video>
+  <div class="call-top">
+    <span id="call-status" class="call-status">…</span>
+    <span id="call-note" class="call-note"></span>
+  </div>
+  <div class="call-actions">
+    <button id="call-mute" class="call-btn" aria-label="كتم">🎙</button>
+    <button id="call-cam" class="call-btn" aria-label="الكاميرا">🎥</button>
+    <button id="call-hang" class="call-btn hang" aria-label="إنهاء">✕</button>
+  </div>
+</div>
+<div id="ring-sheet" class="ring-sheet hidden">
+  <div class="ring-card">
+    <p id="ring-kind">مكالمة</p>
+    <div class="ring-row">
+      <button id="ring-decline" class="call-btn hang" aria-label="رفض">✕</button>
+      <button id="ring-accept" class="call-btn ok" aria-label="قبول">✓</button>
+    </div>
+  </div>
+</div>
+<div id="call-toast" class="call-toast hidden"></div>
+
 <!-- ============ GALLERY ============ -->
 <div id="gallery-sheet" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-inner glass">
@@ -222,8 +253,9 @@
 <script src="js/emoji.js?v=1"></script>
 <script src="js/themes.js?v=6"></script>
 <script src="js/progress.js?v=1"></script>
+<script src="js/call.js?v=1"></script>
 <script src="js/msg.js?v=3"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/app.js?v=10"></script>
 <script src="js/games.js?v=13"></script>
 </body>
 </html>
