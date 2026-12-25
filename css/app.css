@@ -44,8 +44,8 @@ body{
   display:inline-flex;align-items:baseline;
   background:linear-gradient(180deg,#fff8e6,var(--gold) 55%,var(--gold-deep));
   -webkit-background-clip:text;background-clip:text;color:transparent}
-.brand-mark .l,.logo .l{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;
-  display:inline-block;transform:translateY(.02em)}
+.brand-mark .l,.logo .l{display:inline-block;width:.30em;height:.66em;margin:0 .03em;vertical-align:-.03em}
+.brand-mark .l svg,.logo .l svg{width:100%;height:100%;display:block}
 .loader{width:26px;height:26px;border-radius:50%;border:2px solid rgba(230,195,122,.22);border-top-color:var(--gold);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
