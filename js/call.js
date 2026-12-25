@@ -273,12 +273,10 @@
 
   /* Orientation-aware camera constraints so faces look crisp & never over-cropped */
   function preferredVideoConstraints(fm) {
-    var portrait = window.innerHeight >= window.innerWidth;
+    /* plain default of the camera: no forced resolution and no aspect ratio, so the
+       phone hands over its whole field of view instead of cropping it to 9:16 */
     return {
       facingMode: { ideal: fm },
-      width: { ideal: portrait ? 720 : 1280 },
-      height: { ideal: portrait ? 1280 : 720 },
-      aspectRatio: { ideal: portrait ? (9 / 16) : (16 / 9) },
       frameRate: { ideal: 30, max: 30 }
     };
   }
@@ -290,7 +288,7 @@
     }
     var tries = [
       { audio: audioCfg, video: preferredVideoConstraints(facing) },
-      { audio: audioCfg, video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 } } },
+      { audio: audioCfg, video: { facingMode: { ideal: facing } } },
       { audio: audioCfg, video: true }
     ];
     var lastErr = null;
@@ -349,7 +347,7 @@
           });
         } else {
           stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } },
+            video: { facingMode: { ideal: nextFacing } },
             audio: false
           });
         }
