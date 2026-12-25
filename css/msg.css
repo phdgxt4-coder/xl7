@@ -233,3 +233,12 @@
   background:rgba(20,22,32,.95);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12.5px;
   padding:10px 14px;border-radius:14px;
 }
+
+/* ---------- push prompt ---------- */
+.push-bar{
+  margin:0 12px 6px;padding:11px 13px;border-radius:16px;display:flex;flex-direction:column;gap:9px;
+  background:var(--comp-bg);border:var(--comp-border);color:var(--ink);z-index:4;
+}
+.push-bar span{font-size:11.5px;line-height:1.6;color:var(--ink-dim2,var(--ink-dim))}
+.push-row{display:flex;gap:8px}
+.push-row .btn{padding:8px 12px;font-size:12px;border-radius:11px}
