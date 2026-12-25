@@ -286,9 +286,14 @@
     return true;
   }
 
+  var lastStart = 0;
+
   function start(level) {
     var c = core(); if (!c) return;
     var S = c.S;
+    /* ممكن يتنادى من زرار اللعبة ومن الزرار بتاعنا: مرة واحدة بس */
+    if (Date.now() - lastStart < 900) return;
+    lastStart = Date.now();
     playing = true;
     clearTimers();
     /* الفردي مالوش علاقة بالشبكة: نقفل غرفة اللعب عشان ما تسحبش الجولة */
@@ -309,6 +314,22 @@
     playing = false;
     clearTimers();
   }
+
+
+  /* نربط الزرار بنفسنا كمان، عشان وضع الفردي ما يعتمدش على ترتيب تحميل الملفات */
+  (function bind() {
+    var tries = 0;
+    var id = setInterval(function () {
+      tries++;
+      var b = document.getElementById('dgSolo');
+      if (b && !b.__xl7SoloBound) {
+        b.__xl7SoloBound = true;
+        b.addEventListener('click', function () { start((core() && core().S.level) || 'normal'); });
+        clearInterval(id);
+      }
+      if (tries > 40) clearInterval(id);
+    }, 250);
+  })();
 
   window.WaslaDgSolo = { start: start, guess: guess, expire: function () { reveal(false); }, stop: stop, state: function () { var c = core(); return c ? { round: c.S.round, phase: c.S.phase, word: c.S.word, scores: c.S.scores } : null; } };
 })();

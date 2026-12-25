@@ -528,7 +528,7 @@
     wrap.id = 'dg-frame-wrap';
     wrap.style.cssText = 'position:fixed;inset:0;z-index:80;background:#0b0d12;';
     var fr = document.createElement('iframe');
-    fr.src = 'games/dg/index.html?v=6';
+    fr.src = 'games/dg/index.html?v=7';
     fr.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#0b0d12';
     fr.setAttribute('allow', 'fullscreen');
     wrap.appendChild(fr);
