@@ -330,7 +330,15 @@
       frow.appendChild(dlButton(fu, dlName(m, fu), m));
       b.appendChild(frow);
     }
-    if (m.body) b.appendChild(document.createTextNode(m.body));
+    if (m.body) {
+      if (window.XL7Emoji) {
+        var span = el('span', 'body-text');
+        span.innerHTML = XL7Emoji.renderText(m.body);
+        b.appendChild(span);
+      } else {
+        b.appendChild(document.createTextNode(m.body));
+      }
+    }
     var meta = el('span', 'meta', timeLabel(m.created_at));
     b.appendChild(meta);
     row.appendChild(b);
@@ -568,7 +576,37 @@
     t.style.height = Math.min(120, t.scrollHeight) + 'px';
   }
 
+  function buildEmojiPicker() {
+    var body = $('emoji-body');
+    if (!body || !window.XL7Emoji || body.dataset.built) return;
+    body.dataset.built = '1';
+    XL7Emoji.groups.forEach(function (g) {
+      body.appendChild(el('div', 'emoji-group-label', g.name));
+      var row = el('div', 'emoji-row');
+      g.keys.forEach(function (k) {
+        var b = el('button', 'emoji-cell');
+        b.type = 'button';
+        b.innerHTML = XL7Emoji.html(k) || '';
+        b.addEventListener('click', function () {
+          var t = $('msg-input');
+          t.value += k;
+          t.focus();
+          autoGrow(t);
+        });
+        row.appendChild(b);
+      });
+      body.appendChild(row);
+    });
+  }
+
   function wire() {
+    var emojiBtn = $('btn-emoji');
+    if (emojiBtn) emojiBtn.addEventListener('click', function () {
+      buildEmojiPicker();
+      $('emoji-sheet').classList.toggle('hidden');
+    });
+    var emojiClose = $('emoji-close');
+    if (emojiClose) emojiClose.addEventListener('click', function () { $('emoji-sheet').classList.add('hidden'); });
     $('pass-btn').addEventListener('click', submitPass);
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
     $('reg-btn').addEventListener('click', register);
