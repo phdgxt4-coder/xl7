@@ -163,3 +163,11 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
   background:rgba(8,10,16,.55);color:var(--ink);border:1px solid var(--head-border);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;
 }
+
+/* voice calls get their own mark: a live level bar under the name */
+.call-stage:not(.video) .call-center::after{
+  content:"";display:block;width:56px;height:3px;margin:14px auto 0;border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--logo),transparent);
+  opacity:.55;animation:levelSweep 2.4s ease-in-out infinite;
+}
+@keyframes levelSweep{0%,100%{transform:scaleX(.55);opacity:.35}50%{transform:scaleX(1);opacity:.8}}
