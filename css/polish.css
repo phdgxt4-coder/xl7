@@ -128,3 +128,13 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
 }
 .net-pill.on{opacity:1}
 
+
+/* ---------- header: solid, always in place, content starts below ---------- */
+.topbar{
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--head-bg),var(--head-bg));
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border-color:var(--head-border);
+  z-index:20;
+}
+#chat.hdr-up .topbar{box-shadow:0 14px 36px -20px rgba(0,0,0,.62)}
