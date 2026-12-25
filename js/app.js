@@ -267,35 +267,34 @@
 
   async function saveMedia(url, name, btn) {
     if (!url) { toast('الرابط مش جاهز'); return; }
+    var P = window.XL7Progress;
     if (btn) { btn.classList.add('busy'); btn.style.setProperty('--p', '2%'); }
+    if (P) P.begin('بنزّل ' + (name || 'ملف'));
     try {
+      var save = function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name || 'file';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      };
+      if (P) {
+        var out = await P.download(url, name, save);
+        if (btn) { btn.classList.remove('busy'); btn.classList.add('done'); btn.style.setProperty('--p', '100%'); }
+        P.end('اتحفظ: ' + (name || 'الملف'));
+        toast('اتحفظ: ' + (name || 'الملف') + ' (' + humanSize(out.bytes) + ')');
+        return;
+      }
       var res = await fetch(url);
       if (!res.ok) throw new Error('http ' + res.status);
-      var total = Number(res.headers.get('content-length')) || 0;
-      var reader = res.body.getReader();
-      var chunks = [], got = 0;
-      for (;;) {
-        var r = await reader.read();
-        if (r.done) break;
-        chunks.push(r.value);
-        got += r.value.length;
-        if (btn) {
-          var pct = total ? Math.min(99, Math.round(got / total * 100)) : 60;
-          btn.style.setProperty('--p', pct + '%');
-          btn.setAttribute('data-pct', total ? pct + '%' : '');
-        }
-      }
-      var blob = new Blob(chunks, { type: (res.headers.get('content-type') || 'application/octet-stream') });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name || 'file';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      var blob = await res.blob();
+      save(blob);
       if (btn) { btn.classList.remove('busy'); btn.classList.add('done'); btn.style.setProperty('--p', '100%'); }
       toast('اتحفظ: ' + (name || 'الملف'));
     } catch (e) {
       if (btn) { btn.classList.remove('busy'); btn.style.setProperty('--p', '0%'); }
+      if (P) P.end('التحميل فشل', true);
       toast('التحميل فشل');
     }
   }
@@ -427,27 +426,47 @@
     } catch (e) { return file; }
   }
 
-  async function uploadAndSend(file) {
+  async function uploadAndSend(input) {
+    var list = (Array.isArray(input) ? input : [input]).filter(Boolean);
+    var P = window.XL7Progress;
     var max = 45 * 1024 * 1024;
-    if (file.size > max) { toast('الملف كبير (الحد ٤٥ ميجا)'); return; }
-    var kind = file.type.indexOf('image/') === 0 ? 'image'
-      : file.type.indexOf('video/') === 0 ? 'video' : 'file';
-    if (kind === 'image') file = await compressImage(file);
-    var ext = (file.name.match(/\.[a-z0-9]{1,6}$/i) || [''])[0] || '';
-    var path = 'chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
-    var bar = $('upload-bar'), fill = $('upload-fill'), lbl = $('upload-label');
-    bar.classList.remove('hidden'); fill.style.width = '4%'; lbl.textContent = 'جارٍ الرفع…';
-    var up = await sb.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false });
-    if (up.error) { bar.classList.add('hidden'); toast('الرفع فشل'); return; }
-    fill.style.width = '100%';
-    var r = await sb.from('messages').insert({
-      seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: kind,
-      body: '', media_path: path, media_name: file.name || '', media_type: file.type || '',
-      media_size: file.size
-    });
-    bar.classList.add('hidden'); fill.style.width = '0';
-    if (r.error) toast('الرسالة مبعتتش');
-    scrollBottom();
+    var total = list.length, done = 0;
+    for (var i = 0; i < list.length; i++) {
+      var file = list[i];
+      var nm = file.name || ('ملف ' + (i + 1));
+      if (file.size > max) {
+        toast('«' + nm + '» أكبر من ٤٥ ميجا (' + humanSize(file.size) + ')');
+        continue;
+      }
+      var kind = file.type.indexOf('image/') === 0 ? 'image'
+        : file.type.indexOf('video/') === 0 ? 'video' : 'file';
+      if (kind === 'image') file = await compressImage(file);
+      var ext = (file.name.match(/\.[a-z0-9]{1,6}$/i) || [''])[0] || '';
+      var path = 'chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+      if (P) { P.begin('برفع ' + nm); P.batch(done, total); }
+      var ok = false;
+      if (P) {
+        var up = await P.upload(file, path, function (l, t) { P.set(l, t, 'برفع ' + nm); });
+        ok = up.ok;
+        if (!ok) { P.end('الرفع فشل', true); toast('الرفع فشل: ' + nm); continue; }
+      } else {
+        var r0 = await sb.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false });
+        ok = !r0.error;
+        if (!ok) { toast('الرفع فشل'); continue; }
+      }
+      var r = await sb.from('messages').insert({
+        seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: kind,
+        body: '', media_path: path, media_name: file.name || '', media_type: file.type || '',
+        media_size: file.size
+      });
+      if (r.error) toast('الرسالة مبعتتش');
+      done++;
+      if (P) {
+        P.batch(done, total);
+        if (done === total) P.end(total > 1 ? ('اترفع ' + done + ' من ' + total) : 'اترفع');
+      }
+      scrollBottom();
+    }
   }
 
   /* ---------------- realtime ---------------- */
@@ -697,9 +716,9 @@
     });
     $('btn-attach').addEventListener('click', function () { $('file-input').click(); });
     $('file-input').addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
+      var fs = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
       e.target.value = '';
-      if (f) uploadAndSend(f);
+      if (fs.length) uploadAndSend(fs);
     });
 
     $('btn-wall').addEventListener('click', function () {
@@ -739,7 +758,7 @@
   window.XL7App = {
     toast: toast, show: show, setWallpaper: setWallpaper, signedUrl: signedUrl,
     escapeHtml: escapeHtml, PRESETS: PRESETS, dlButton: dlButton, rerender: rerender,
-    scrollBottom: scrollBottom
+    scrollBottom: scrollBottom, config: { url: SUPABASE_URL, key: SUPABASE_KEY }
   };
 
   document.addEventListener('DOMContentLoaded', function () {
