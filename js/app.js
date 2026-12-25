@@ -233,6 +233,64 @@
     return (n / 1048576).toFixed(1) + ' MB';
   }
 
+  /* ---------------- media download ---------------- */
+  function dlName(m, url) {
+    var n = m.media_name || '';
+    if (!n) {
+      var ext = (url || '').split('?')[0].match(/\.[a-z0-9]{2,5}$/i);
+      n = (m.kind === 'image' ? 'صورة' : m.kind === 'video' ? 'فيديو' : 'ملف') + (ext ? ext[0] : '');
+    }
+    return n;
+  }
+
+  async function saveMedia(url, name, btn) {
+    if (!url) { toast('الرابط مش جاهز'); return; }
+    if (btn) { btn.classList.add('busy'); btn.style.setProperty('--p', '2%'); }
+    try {
+      var res = await fetch(url);
+      if (!res.ok) throw new Error('http ' + res.status);
+      var total = Number(res.headers.get('content-length')) || 0;
+      var reader = res.body.getReader();
+      var chunks = [], got = 0;
+      for (;;) {
+        var r = await reader.read();
+        if (r.done) break;
+        chunks.push(r.value);
+        got += r.value.length;
+        if (btn) {
+          var pct = total ? Math.min(99, Math.round(got / total * 100)) : 60;
+          btn.style.setProperty('--p', pct + '%');
+          btn.setAttribute('data-pct', total ? pct + '%' : '');
+        }
+      }
+      var blob = new Blob(chunks, { type: (res.headers.get('content-type') || 'application/octet-stream') });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name || 'file';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      if (btn) { btn.classList.remove('busy'); btn.classList.add('done'); btn.style.setProperty('--p', '100%'); }
+      toast('اتحفظ: ' + (name || 'الملف'));
+    } catch (e) {
+      if (btn) { btn.classList.remove('busy'); btn.style.setProperty('--p', '0%'); }
+      toast('التحميل فشل');
+    }
+  }
+
+  function dlButton(url, name, m) {
+    var b = el('button', 'dl-btn');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'تحميل');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>';
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      saveMedia(url, dlName(m, url), b);
+    });
+    return b;
+  }
+
   async function renderMsg(m) {
     var mine = m.seat === S.seat;
     var row = el('div', 'row ' + (mine ? 'mine' : 'theirs'));
@@ -244,14 +302,20 @@
         var img = new Image();
         img.src = u; img.loading = 'lazy'; img.alt = '';
         img.addEventListener('click', function () { window.open(u, '_blank'); });
-        b.appendChild(img);
+        var wrap = el('div', 'media-wrap');
+        wrap.appendChild(img);
+        wrap.appendChild(dlButton(u, dlName(m, u), m));
+        b.appendChild(wrap);
       }
     } else if (m.kind === 'video' && m.media_path) {
       var vu = await signedUrl(m.media_path);
       if (vu) {
         var v = document.createElement('video');
         v.src = vu; v.controls = true; v.playsInline = true; v.preload = 'metadata';
-        b.appendChild(v);
+        var vwrap = el('div', 'media-wrap');
+        vwrap.appendChild(v);
+        vwrap.appendChild(dlButton(vu, dlName(m, vu), m));
+        b.appendChild(vwrap);
       }
     } else if ((m.kind === 'file' || m.kind === 'voice') && m.media_path) {
       var fu = await signedUrl(m.media_path);
@@ -261,7 +325,10 @@
       a.rel = 'noopener';
       a.innerHTML = '<span class="fc-name">' + escapeHtml(m.media_name || 'ملف') + '</span>' +
         '<span class="fc-size">' + humanSize(m.media_size) + '</span>';
-      b.appendChild(a);
+      var frow = el('div', 'file-row');
+      frow.appendChild(a);
+      frow.appendChild(dlButton(fu, dlName(m, fu), m));
+      b.appendChild(frow);
     }
     if (m.body) b.appendChild(document.createTextNode(m.body));
     var meta = el('span', 'meta', timeLabel(m.created_at));
