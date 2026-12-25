@@ -1,5 +1,5 @@
-/* Xl7 — voice & video calls over WebRTC (Supabase broadcast signalling).
-   Peer-to-peer on same network; TURN needed across mobile data / strict NAT. */
+/* Xl7 — voice & video calls (Messenger-class WebRTC).
+   Filters applied via canvas.captureStream so the peer sees them. */
 (function () {
   'use strict';
   var C = {};
@@ -7,12 +7,26 @@
   var pc = null, local = null, remote = null, kind = 'audio';
   var pending = null, ringing = false, outbound = false;
   var iceQ = [], timer = null, timerStart = 0, ringTimer = null, vibTimer = null;
+  var filterId = 'none', filterStream = null, filterRaf = 0;
+  var rawVideo = null, filterCanvas = null, filterCtx = null;
+  var facing = 'user';
   var ICE = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:global.stun.twilio.com:3478' },
     { urls: 'stun:stun1.l.google.com:19302' }
   ];
   var RING_TIMEOUT = 45000;
+
+  var FILTERS = [
+    { id: 'none',  name: 'عادي',   css: 'none' },
+    { id: 'soft',  name: 'ناعم',   css: 'brightness(1.06) contrast(0.96) saturate(1.08) blur(0.3px)' },
+    { id: 'warm',  name: 'دافئ',   css: 'sepia(0.22) saturate(1.15) brightness(1.04)' },
+    { id: 'cool',  name: 'بارد',   css: 'hue-rotate(18deg) saturate(1.05) brightness(1.03)' },
+    { id: 'vivid', name: 'حيوي',   css: 'saturate(1.45) contrast(1.08) brightness(1.02)' },
+    { id: 'glow',  name: 'توهج',   css: 'brightness(1.1) contrast(0.92) saturate(1.2)' },
+    { id: 'mono',  name: 'أبيض',   css: 'grayscale(1) contrast(1.08)' },
+    { id: 'noir',  name: 'سينما',  css: 'grayscale(0.85) contrast(1.25) brightness(0.95)' }
+  ];
 
   function $(id) { return document.getElementById(id); }
 
@@ -22,6 +36,7 @@
     chan = S.sb.channel(chName, { config: { broadcast: { self: false } } });
     chan.on('broadcast', { event: 'sig' }, function (p) { onSig(p.payload || {}); }).subscribe();
     wire();
+    buildFilterStrip();
     loadTurn();
   };
 
@@ -57,54 +72,190 @@
     var cam = $('call-cam');
     if (cam) cam.addEventListener('click', function () {
       if (!local) return;
-      var t = local.getVideoTracks()[0];
-      if (!t) return;
-      t.enabled = !t.enabled;
-      cam.classList.toggle('off', !t.enabled);
-      cam.setAttribute('aria-label', t.enabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا');
+      var tracks = getVideoTracks();
+      tracks.forEach(function (t) { t.enabled = !t.enabled; });
+      var on = tracks.length && tracks[0].enabled;
+      cam.classList.toggle('off', !on);
+      cam.setAttribute('aria-label', on ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا');
     });
     var flip = $('call-flip');
     if (flip) flip.addEventListener('click', function () { flipCamera(); });
+    var filt = $('call-filter');
+    if (filt) filt.addEventListener('click', function () { toggleFilterBar(); });
+    var rem = $('call-remote');
+    if (rem) rem.addEventListener('dblclick', swapFocus);
+    var localV = $('call-local');
+    if (localV) localV.addEventListener('click', swapFocus);
+  }
+
+  function getVideoTracks() {
+    var out = [];
+    if (filterStream) filterStream.getVideoTracks().forEach(function (t) { out.push(t); });
+    if (local) local.getVideoTracks().forEach(function (t) { out.push(t); });
+    return out;
+  }
+
+  function buildFilterStrip() {
+    var bar = $('filter-strip');
+    if (!bar) return;
+    bar.innerHTML = '';
+    FILTERS.forEach(function (f) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'filter-chip' + (f.id === filterId ? ' on' : '');
+      b.dataset.fid = f.id;
+      b.innerHTML = '<span class="fc-preview" style="filter:' + f.css + '"></span><span class="fc-name">' + f.name + '</span>';
+      b.addEventListener('click', function () { setFilter(f.id); });
+      bar.appendChild(b);
+    });
+  }
+
+  function toggleFilterBar() {
+    var bar = $('filter-strip');
+    if (!bar) return;
+    bar.classList.toggle('hidden');
+  }
+
+  function setFilter(id) {
+    filterId = id || 'none';
+    var bar = $('filter-strip');
+    if (bar) {
+      bar.querySelectorAll('.filter-chip').forEach(function (c) {
+        c.classList.toggle('on', c.dataset.fid === filterId);
+      });
+    }
+    applyFilterToLocal();
+  }
+
+  function filterCss() {
+    for (var i = 0; i < FILTERS.length; i++) if (FILTERS[i].id === filterId) return FILTERS[i].css;
+    return 'none';
+  }
+
+  function stopFilterLoop() {
+    if (filterRaf) { cancelAnimationFrame(filterRaf); filterRaf = 0; }
+    if (filterStream) {
+      filterStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      filterStream = null;
+    }
+    filterCanvas = null;
+    filterCtx = null;
+    rawVideo = null;
+  }
+
+  function applyFilterToLocal() {
+    if (kind !== 'video' || !local) return;
+    var css = filterCss();
+    var lv = $('call-local');
+    if (lv) lv.style.filter = css === 'none' ? '' : css;
+
+    if (css === 'none') {
+      stopFilterLoop();
+      var vt = local.getVideoTracks()[0];
+      if (vt && pc) {
+        var sender = pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
+        if (sender) sender.replaceTrack(vt).catch(function () {});
+      }
+      return;
+    }
+    startFilterLoop();
+  }
+
+  function startFilterLoop() {
+    if (!local) return;
+    var vt = local.getVideoTracks()[0];
+    if (!vt) return;
+
+    if (!rawVideo) {
+      rawVideo = document.createElement('video');
+      rawVideo.playsInline = true;
+      rawVideo.muted = true;
+      rawVideo.autoplay = true;
+      rawVideo.srcObject = new MediaStream([vt]);
+      rawVideo.play().catch(function () {});
+    }
+
+    if (!filterCanvas) {
+      filterCanvas = document.createElement('canvas');
+      filterCtx = filterCanvas.getContext('2d', { alpha: false });
+    }
+
+    function tick() {
+      if (!rawVideo || !filterCtx || !local) return;
+      var w = rawVideo.videoWidth || 640;
+      var h = rawVideo.videoHeight || 480;
+      if (w && h) {
+        if (filterCanvas.width !== w) filterCanvas.width = w;
+        if (filterCanvas.height !== h) filterCanvas.height = h;
+        filterCtx.filter = filterCss();
+        filterCtx.drawImage(rawVideo, 0, 0, w, h);
+        filterCtx.filter = 'none';
+      }
+      filterRaf = requestAnimationFrame(tick);
+    }
+
+    if (!filterStream) {
+      filterStream = filterCanvas.captureStream(24);
+      var ft = filterStream.getVideoTracks()[0];
+      if (ft && pc) {
+        var sender = pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
+        if (sender) sender.replaceTrack(ft).catch(function () {});
+      }
+    }
+    if (filterRaf) cancelAnimationFrame(filterRaf);
+    tick();
   }
 
   function send(obj) {
     obj.from = cid;
     obj.seat = S.seat;
-    try { chan.send({ type: 'broadcast', event: 'sig', payload: obj }); } catch (e) { /* ignore */ }
+    try { chan.send({ type: 'broadcast', event: 'sig', payload: obj }); } catch (e) {}
   }
 
   async function getMedia(k) {
     var constraints = k === 'video'
-      ? { audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } } }
-      : { audio: { echoCancellation: true, noiseSuppression: true }, video: false };
+      ? {
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: {
+            facingMode: facing,
+            width: { ideal: 720 },
+            height: { ideal: 1280 },
+            frameRate: { ideal: 30, max: 30 }
+          }
+        }
+      : { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false };
     return navigator.mediaDevices.getUserMedia(constraints);
   }
 
   async function flipCamera() {
     if (!local || kind !== 'video' || !pc) return;
-    var vt = local.getVideoTracks()[0];
-    if (!vt) return;
-    var cur = vt.getSettings().facingMode || 'user';
-    var next = cur === 'user' ? 'environment' : 'user';
+    facing = facing === 'user' ? 'environment' : 'user';
     try {
       var stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { exact: next }, width: { ideal: 720 } },
+        video: { facingMode: { ideal: facing }, width: { ideal: 720 }, height: { ideal: 1280 } },
         audio: false
       });
       var nt = stream.getVideoTracks()[0];
-      var sender = pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
-      if (sender) await sender.replaceTrack(nt);
-      vt.stop();
-      local.removeTrack(vt);
+      var old = local.getVideoTracks()[0];
+      if (old) { old.stop(); local.removeTrack(old); }
       local.addTrack(nt);
+      stopFilterLoop();
+      applyFilterToLocal();
+      var sendTrack = (filterStream && filterStream.getVideoTracks()[0]) || nt;
+      var sender = pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
+      if (sender) await sender.replaceTrack(sendTrack);
       paintLocal();
-    } catch (e) { /* device may not support flip */ }
+    } catch (e) {
+      facing = facing === 'user' ? 'environment' : 'user';
+    }
   }
 
   async function start(k) {
     if (pc || ringing) return;
     kind = k;
     outbound = true;
+    facing = 'user';
+    filterId = 'none';
     showStage('بتنادي…');
     setCallAvatar(true);
     try {
@@ -169,6 +320,7 @@
       v.srcObject = local;
       v.muted = true;
       v.play().catch(function () {});
+      v.style.filter = filterCss() === 'none' ? '' : filterCss();
     }
   }
 
@@ -272,10 +424,9 @@
     clearRingTimeout();
     stopTimer();
     stopVib();
-    if (pc) {
-      try { pc.close(); } catch (e) {}
-      pc = null;
-    }
+    stopFilterLoop();
+    filterId = 'none';
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     if (local) {
       local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
       local = null;
@@ -285,11 +436,14 @@
     pending = null;
     ringing = false;
     outbound = false;
+    facing = 'user';
     var mute = $('call-mute'), cam = $('call-cam');
     if (mute) mute.classList.remove('off');
     if (cam) cam.classList.remove('off');
     var stage = $('call-stage');
-    if (stage) stage.classList.remove('connected');
+    if (stage) { stage.classList.remove('connected'); stage.classList.remove('swapped'); }
+    var bar = $('filter-strip');
+    if (bar) bar.classList.add('hidden');
     hideStage();
     hideRing();
     setCallAvatar(false);
@@ -369,10 +523,12 @@
     s.classList.remove('hidden');
     s.classList.toggle('video', kind === 'video');
     s.classList.toggle('audio-only', kind !== 'video');
-    var cam = $('call-cam'), flip = $('call-flip');
+    var cam = $('call-cam'), flip = $('call-flip'), filt = $('call-filter');
     if (cam) cam.classList.toggle('hidden', kind !== 'video');
     if (flip) flip.classList.toggle('hidden', kind !== 'video');
+    if (filt) filt.classList.toggle('hidden', kind !== 'video');
     setStageText(txt || '');
+    buildFilterStrip();
   }
   function setStageText(t) {
     var n = $('call-status');
@@ -383,7 +539,7 @@
     if (s) s.classList.add('hidden');
     var rv = $('call-remote'), lv = $('call-local');
     if (rv) rv.srcObject = null;
-    if (lv) lv.srcObject = null;
+    if (lv) { lv.srcObject = null; lv.style.filter = ''; }
   }
 
   function setCallAvatar(show) {
@@ -397,6 +553,12 @@
       var nm = $('call-peer-name');
       if (nm) nm.textContent = name;
     }
+  }
+
+  function swapFocus() {
+    if (kind !== 'video') return;
+    var stage = $('call-stage');
+    if (stage) stage.classList.toggle('swapped');
   }
 
   function alertBox(msg) {
