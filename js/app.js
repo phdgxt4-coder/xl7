@@ -383,6 +383,36 @@
     });
   }
 
+  var hdrLast = 0, hdrAcc = 0;
+  function wireHeaderScroll() {
+    var box = $('messages');
+    if (!box) return;
+    box.addEventListener('scroll', function () {
+      var y = box.scrollTop;
+      var dy = y - hdrLast;
+      hdrLast = y;
+      if (y < 40) { $('chat').classList.remove('hdr-up'); hdrAcc = 0; return; }
+      hdrAcc = dy > 0 ? Math.max(0, hdrAcc + dy) : 0;
+      if (hdrAcc > 26) $('chat').classList.add('hdr-up');
+      else if (dy < -6) $('chat').classList.remove('hdr-up');
+    }, { passive: true });
+  }
+
+  function haptic(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) { /* ignore */ }
+  }
+
+  function wireNet() {
+    var pill = document.createElement('div');
+    pill.className = 'net-pill';
+    pill.textContent = 'مفيش نت — هنبعت أول ما يرجع';
+    document.body.appendChild(pill);
+    var upd = function () { pill.classList.toggle('on', !navigator.onLine); };
+    window.addEventListener('online', upd);
+    window.addEventListener('offline', upd);
+    upd();
+  }
+
   function scrollBottom(instant) {
     var box = $('messages');
     if (!box) return;
@@ -403,6 +433,7 @@
     var r = await sb.from('messages').insert(payload);
     if (r.error) { toast('الرسالة مبعتتش'); input.value = text; return; }
     if (window.XL7Msg) XL7Msg.clearReply();
+    haptic(8);
     scrollBottom();
     try {
       var n = Number(localStorage.getItem('xl7.msgs') || '0') + 1;
@@ -674,6 +705,8 @@
   }
 
   function wire() {
+    wireHeaderScroll();
+    wireNet();
     var stickerBtn = $('btn-sticker');
     var stickerBody = $('sticker-body');
     function openStickers() {
