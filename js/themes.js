@@ -412,7 +412,7 @@
     var box = document.getElementById('messages');
     var root = document.documentElement;
     if (!chat) return;
-    var light = isLightInk(t.ink);
+    var light = !isLightInk(t.ink);   /* ink dark => the surface itself is light */
     var vars = {
       '--ink': t.ink, '--ink-dim': t.inkDim,
       '--head-bg': t.headBg, '--head-border': t.headBorder, '--logo': t.logo,
