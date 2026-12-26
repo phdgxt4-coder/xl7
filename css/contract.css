@@ -1,0 +1,43 @@
+/* Xl7 design contract: one spacing scale, one type scale, one header height,
+   one row height, one edge. Loaded last so every screen answers to it. */
+:root{
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --f-meta:11px; --f-label:12.5px; --f-body:14px; --f-title:16px; --f-logo:20px;
+  --head-h:60px; --row-h:44px;
+  --edge:16px;
+}
+
+/* every screen starts at the same header, at the same height */
+.topbar{
+  min-height:var(--head-h);
+  padding:var(--s2) var(--s3) var(--s2);
+  box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s2);
+}
+.topbar .topbar-main{display:flex;align-items:center;gap:var(--s2);min-width:0}
+.topbar .logo{font-size:var(--f-logo);line-height:1.05}
+.topbar-sub{font-size:var(--f-meta);line-height:1.1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#games .topbar{min-height:var(--head-h)}
+#games .topbar-sub{margin-top:0}
+
+/* sheet headers are the same header, one step quieter */
+.pick-head,.sheet-head{
+  min-height:var(--head-h);
+  padding:var(--s2) var(--s3);
+  box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s2);
+  font-size:var(--f-title);
+}
+.pick-head .sheet-title,.sheet-head h2,.pick-head span{font-size:var(--f-title);line-height:1.2}
+.pick-head .icon-btn,.sheet-head .icon-btn,.wall-close{width:var(--row-h);height:var(--row-h);min-width:var(--row-h);min-height:var(--row-h)}
+
+/* one row height for anything you can tap */
+.theme-tab{min-height:var(--row-h);padding:var(--s2) var(--s4);display:inline-flex;align-items:center}
+.icon-btn{min-width:var(--row-h);min-height:var(--row-h)}
+
+/* one edge: sheet bodies and hubs share the same inline padding */
+.sheet-inner,.more-inner,.pick-body,.games-hub,.gallery-grid{padding-inline:var(--edge)}
+.wall-sheet .theme-tabs,[class*="theme-tabs"]{padding-inline:var(--edge);margin-inline:0;scroll-padding-inline:var(--edge)}
+
+/* no dead space: consistent block rhythm */
+.sheet-head,.pick-head{margin-bottom:var(--s2)}

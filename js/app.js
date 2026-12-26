@@ -26,12 +26,12 @@
     return lazyScripts[src];
   }
   function ensureCall() {
-    return loadScriptOnce('js/call.js?v=85')
+    return loadScriptOnce('js/call.js?v=86')
       .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
       .catch(function () {});
   }
   function ensureGames() {
-    return loadScriptOnce('js/games.js?v=85').catch(function () {});
+    return loadScriptOnce('js/games.js?v=86').catch(function () {});
   }
 
   var S = {

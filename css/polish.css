@@ -50,7 +50,7 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
   position:absolute;top:-5px;inset-inline-start:-5px;
   min-width:19px;height:19px;padding:0 5px;border-radius:999px;
   background:var(--send-bg);color:var(--send-fg);
-  font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;
   box-shadow:0 2px 8px rgba(0,0,0,.4);
 }
 
@@ -64,16 +64,16 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
 }
 .bubble{font-size:var(--t-body);line-height:1.58;padding:9px 13px}
 .bubble .meta{font-size:var(--t-meta);font-variant-numeric:tabular-nums;letter-spacing:.2px}
-.who{font-size:10.5px;font-weight:600;opacity:.85}
+.who{font-size:11px;font-weight:600;opacity:.85}
 .day-sep{font-size:var(--t-label);padding:4px 12px;border-radius:20px}
 .composer textarea{font-size:16px}
 .sheet-head h2{font-size:var(--t-title)}
-.sr-item,.gal-tile,.wall-chip{font-size:13px}
+.sr-item,.gal-tile,.wall-chip{font-size:14px}
 
 /* ---------- empty states that feel designed ---------- */
 .empty{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  margin:auto;padding:34px 24px;text-align:center;line-height:1.8;font-size:13.5px;color:var(--ink-dim2,var(--ink-dim));
+  margin:auto;padding:34px 24px;text-align:center;line-height:1.8;font-size:14px;color:var(--ink-dim2,var(--ink-dim));
   max-width:280px;
 }
 .empty::before{
@@ -81,7 +81,7 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
   background:var(--chip-bg);border:1px solid var(--head-border);
   box-shadow:inset 0 0 0 8px rgba(127,127,127,.06);
 }
-.sr-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 18px;line-height:1.8;font-size:13px;color:var(--ink-dim2,var(--ink-dim));text-align:center}
+.sr-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 18px;line-height:1.8;font-size:14px;color:var(--ink-dim2,var(--ink-dim));text-align:center}
 .sr-empty::before{content:"";width:38px;height:38px;border-radius:50%;background:var(--chip-bg);border:1px solid var(--head-border)}
 
 /* ---------- send button + press states ---------- */
@@ -121,7 +121,7 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
 /* ---------- offline / status pill ---------- */
 .net-pill{
   position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--safe-t));z-index:70;
-  padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;
+  padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;
   background:rgba(20,22,32,.92);color:#ffd9a8;
   border:1px solid rgba(255,160,90,.42);opacity:0;transition:opacity .2s ease;pointer-events:none;
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -141,7 +141,7 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
 /* ---------- a voice call and a video call must not look alike ---------- */
 .call-stage .call-center::before{
   content:"مكالمة صوتية";
-  display:block;margin-bottom:10px;font-size:11.5px;letter-spacing:.6px;
+  display:block;margin-bottom:10px;font-size:12.5px;letter-spacing:.6px;
   color:var(--logo);opacity:.95;
 }
 .call-stage.video .call-center::before{content:"مكالمة فيديو"}
