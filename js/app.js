@@ -26,12 +26,12 @@
     return lazyScripts[src];
   }
   function ensureCall() {
-    return loadScriptOnce('js/call.js?v=97')
+    return loadScriptOnce('js/call.js?v=98')
       .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
       .catch(function () {});
   }
   function ensureGames() {
-    return loadScriptOnce('js/games.js?v=97').catch(function () {});
+    return loadScriptOnce('js/games.js?v=98').catch(function () {});
   }
 
   var S = {
@@ -127,10 +127,19 @@
     var d = r.data || {};
     if (!d.ok) {
       if (d.error === 'rate_limited') {
-        setErr('gate-error', 'محاولات كتير غلط. استنى ' + Math.ceil((d.retry_after || 60) / 60) + ' دقيقة وجرّب تاني.');
+        var secs = Math.ceil(d.retry_after || 60);
+        setErr('gate-error', secs < 60
+          ? ('محاولات كتير غلط. استنى ' + secs + ' ثانية وجرّب تاني.')
+          : ('محاولات كتير غلط. استنى ' + Math.ceil(secs / 60) + ' دقيقة وجرّب تاني.'));
         return;
       }
-      setErr('gate-error', d.error === 'bad_password' ? 'كلمة السر غلط' : 'مش قادر أدخل');
+      if (d.error === 'bad_password' && typeof d.remaining === 'number') {
+        setErr('gate-error', d.remaining > 0
+          ? ('كلمة السر غلط · فاضل ' + d.remaining + ' محاولة')
+          : 'كلمة السر غلط');
+      } else {
+        setErr('gate-error', d.error === 'bad_password' ? 'كلمة السر غلط' : 'مش قادر أدخل');
+      }
       $('pass-input').value = '';
       return;
     }
