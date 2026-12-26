@@ -1329,6 +1329,7 @@
         crop: null,        // {sx,sy,sw,sh} in image pixels
         packName: ''
       };
+      try { window.__st = state; } catch (e) {}
 
       var w = el('div', 'confirm-wrap studio-wrap');
       var card = el('div', 'confirm-card studio-card');
@@ -1410,7 +1411,8 @@
         var tx = tmp.getContext('2d');
 
         var inner = size - pad * 2;
-        var crop = state.crop || { sx: 0, sy: 0, sw: img.width, sh: img.height };
+        var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        var crop = state.crop || { sx: 0, sy: 0, sw: iw, sh: ih };
         var sc = Math.min(inner / crop.sw, inner / crop.sh);
         var dw = Math.round(crop.sw * sc), dh = Math.round(crop.sh * sc);
         var dx = Math.round((size - dw) / 2), dy = Math.round((size - dh) / 2);
@@ -1585,7 +1587,8 @@
           cropStart = null;
           octx.clearRect(0, 0, 512, 512);
           if (ww > 24 && hh > 24) {
-            var cur = state.crop || { sx: 0, sy: 0, sw: img.width, sh: img.height };
+            var iw2 = img.naturalWidth || img.width, ih2 = img.naturalHeight || img.height;
+            var cur = state.crop || { sx: 0, sy: 0, sw: iw2, sh: ih2 };
             var inner = 512 - 56;
             var sc = Math.min(inner / cur.sw, inner / cur.sh);
             var dw = Math.round(cur.sw * sc), dh = Math.round(cur.sh * sc);
@@ -1595,10 +1598,10 @@
             var sw = (Math.min(dw, ww) / dw) * cur.sw;
             var sh = (Math.min(dh, hh) / dh) * cur.sh;
             state.crop = {
-              sx: Math.max(0, Math.min(sx, img.width - 8)),
-              sy: Math.max(0, Math.min(sy, img.height - 8)),
-              sw: Math.max(16, Math.min(sw, img.width - sx)),
-              sh: Math.max(16, Math.min(sh, img.height - sy))
+              sx: Math.max(0, Math.min(sx, iw2 - 8)),
+              sy: Math.max(0, Math.min(sy, ih2 - 8)),
+              sw: Math.max(16, Math.min(sw, iw2 - sx)),
+              sh: Math.max(16, Math.min(sh, ih2 - sy))
             };
             renderPreview();
             haptic(8);
