@@ -186,6 +186,38 @@
     enterChat();
   }
 
+  async function releaseSeat(seat) {
+    if (!S.pass) { setErr('gate-error', 'ادخل كلمة السر الأول'); return; }
+    var ok = window.confirm('متأكد إنك عايز تحرّر المقعد رقم ' + seat + '؟ الاسم والكود هيتفضّوا، واللي عليه هيسجل من جديد. الرسايل والصور هتفضل.');
+    if (!ok) return;
+    var r = await sb.rpc('release_seat', { p_pass: S.pass, p_seat: seat });
+    if (r.error) { setErr('gate-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
+    var d = r.data || {};
+    if (!d.ok) {
+      var map = { bad_password: 'كلمة السر غلط.', already_empty: 'المقعد ده فاضي أصلاً.', no_seat: 'مفيش مقعد بالرقم ده.' };
+      setErr('gate-error', map[d.error] || 'مش قادر أحرر المقعد.');
+      return;
+    }
+    var box = $('release-box'); if (box) box.classList.add('hidden');
+    setErr('gate-error', '');
+    var st = await sb.rpc('site_state'); S.state = st.data || S.state;
+    if (S.state && S.state.locked) {
+      setErr('gate-error', 'اتحرر المقعد ' + d.seat + '. جرّب تدخل تاني.');
+    } else {
+      $('gate-step-locked').classList.add('hidden');
+      $('gate-step-register').classList.remove('hidden');
+      setErr('reg-error', 'اتحرر المقعد ' + d.seat + ' — سجّل مكانه دلوقتي.');
+    }
+  }
+
+  function wireRelease() {
+    var open = $('release-open'), box = $('release-box');
+    if (open && box) open.addEventListener('click', function () { box.classList.toggle('hidden'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.release-pick'), function (b) {
+      b.addEventListener('click', function () { releaseSeat(parseInt(b.getAttribute('data-seat'), 10)); });
+    });
+  }
+
   async function reclaim() {
     var name = $('rc-name').value.trim();
     var code = $('rc-code').value.trim();
@@ -1029,6 +1061,7 @@
     var stickerClose = $('sticker-close');
     if (stickerClose) stickerClose.addEventListener('click', function () { $('sticker-sheet').classList.add('hidden'); });
     $('pass-btn').addEventListener('click', submitPass);
+    wireRelease();
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
     $('reg-btn').addEventListener('click', register);
     $('rc-btn').addEventListener('click', reclaim);
