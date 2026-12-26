@@ -2,8 +2,10 @@
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'https://tmxvjezrydvuncpgeidg.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
+  /* production defaults; a staging build may override before app.js loads */
+  var OVERRIDE = window.XL7_SUPABASE || {};
+  var SUPABASE_URL = OVERRIDE.url || 'https://tmxvjezrydvuncpgeidg.supabase.co';
+  var SUPABASE_KEY = OVERRIDE.key || 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
 
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
