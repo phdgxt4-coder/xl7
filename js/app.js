@@ -26,12 +26,12 @@
     return lazyScripts[src];
   }
   function ensureCall() {
-    return loadScriptOnce('js/call.js?v=105')
+    return loadScriptOnce('js/call.js?v=106')
       .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
       .catch(function () {});
   }
   function ensureGames() {
-    return loadScriptOnce('js/games.js?v=105').catch(function () {});
+    return loadScriptOnce('js/games.js?v=106').catch(function () {});
   }
 
   var S = {
@@ -880,7 +880,7 @@
     st.innerHTML = '';
 
     var list = [{ u: url, n: name || dlName(m || {}, url), m: m }];
-    if (kind !== 'video' && window.S && S.msgCache) {
+    if (kind !== 'video' && S && S.msgCache) {
       list = [];
       S.msgCache.forEach(function (x) {
         if (x.kind === 'image' && x.media_path && S.signed[x.media_path]) {
