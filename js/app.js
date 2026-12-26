@@ -222,21 +222,26 @@
     }
     var lastDay = '';
     var prevMsg = null;
+    /* render every row in parallel, then attach once — a serial await per message
+       was the reason a long chat took seconds to appear */
+    var rendered = await Promise.all(msgCache.map(function (mm) { return renderMsg(mm); }));
+    var frag = document.createDocumentFragment();
     for (var i = 0; i < msgCache.length; i++) {
       var m = msgCache[i];
       var day = dayKey(m.created_at);
       if (day !== lastDay) {
-        box.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
+        frag.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
         lastDay = day;
         prevMsg = null;
       }
-      var rowEl = await renderMsg(m);
+      var rowEl = rendered[i];
       if (prevMsg && prevMsg.seat === m.seat && (new Date(m.created_at) - new Date(prevMsg.created_at)) < 180000 && !prevMsg.deleted_all && !m.deleted_all) {
         rowEl.classList.add('grouped');
       }
-      box.appendChild(rowEl);
+      frag.appendChild(rowEl);
       prevMsg = m;
     }
+    box.appendChild(frag);
   }
 
   function dayKey(iso) { return new Date(iso).toDateString(); }
