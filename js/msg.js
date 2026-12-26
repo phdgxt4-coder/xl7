@@ -1597,13 +1597,26 @@
             var sy = cur.sy + (Math.max(0, y - dy) / dh) * cur.sh;
             var sw = (Math.min(dw, ww) / dw) * cur.sw;
             var sh = (Math.min(dh, hh) / dh) * cur.sh;
-            state.crop = {
+            var box = {
               sx: Math.max(0, Math.min(sx, iw2 - 8)),
               sy: Math.max(0, Math.min(sy, ih2 - 8)),
               sw: Math.max(16, Math.min(sw, iw2 - sx)),
               sh: Math.max(16, Math.min(sh, ih2 - sy))
             };
-            renderPreview();
+            /* bake the crop into a new source image: the drawn rectangle becomes
+               the picture, so every later redraw starts from the cropped pixels */
+            var cut = document.createElement('canvas');
+            cut.width = Math.round(box.sw);
+            cut.height = Math.round(box.sh);
+            cut.getContext('2d').drawImage(img, box.sx, box.sy, box.sw, box.sh, 0, 0, cut.width, cut.height);
+            var next = new Image();
+            next.onload = function () {
+              img = next;
+              state.crop = null;
+              state.strokes = [];
+              renderPreview();
+            };
+            next.src = cut.toDataURL('image/png');
             haptic(8);
           }
         }
