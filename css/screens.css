@@ -270,3 +270,8 @@
 /* games hub: only the cards speak. One icon-only sound control, no titles or badges */
 .games-ctrl-row{justify-content:flex-end}
 .g-sound-btn{min-width:44px;width:44px;padding:0;justify-content:center}
+
+/* games header: the screen name must paint like every other header */
+#games .topbar{display:flex;flex-direction:row;align-items:center;height:var(--head-h);min-height:var(--head-h);gap:var(--s2)}
+#games .topbar-main{flex:0 0 auto;flex-direction:row;align-items:center;gap:var(--s2);height:auto;overflow:visible}
+#games .topbar-sub{height:auto;min-height:12px;line-height:1.2;align-self:center;margin:0;font-size:var(--f-meta);color:var(--ink-dim);overflow:visible;max-width:60vw}

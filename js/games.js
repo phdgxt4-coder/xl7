@@ -233,8 +233,6 @@
       if (Array.isArray(m.data)) {
         window.XL7.members = m.data;
         var names = m.data.map(function (x) { return x.name; }).filter(Boolean);
-        var g = $('games-with');
-        if (g) g.textContent = 'الألعاب';
         var ml = $('members-line');
         if (ml) ml.textContent = names.join(' · ');
       }
