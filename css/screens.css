@@ -266,3 +266,7 @@
 }
 .st-cell .st-take:active{transform:scale(.9)}
 .st-hint{margin:10px 2px 0;font-size:12.5px;line-height:1.7;color:var(--ink-dim2)}
+
+/* games hub: only the cards speak. One icon-only sound control, no titles or badges */
+.games-ctrl-row{justify-content:flex-end}
+.g-sound-btn{min-width:44px;width:44px;padding:0;justify-content:center}

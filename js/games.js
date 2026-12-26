@@ -207,7 +207,7 @@
   var GAMES = [
 {
       id: 'draw',
-      art: 'games/img/draw.svg',
+      art: 'games/img/draw-cover.webp',
       icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/><path d="M14 6l3 3"/></svg>',
       name: 'ارسم وخمّن',
       tag: 'لاعبين لايف — واحد يرسم والتاني يخمّن',
@@ -234,7 +234,7 @@
         window.XL7.members = m.data;
         var names = m.data.map(function (x) { return x.name; }).filter(Boolean);
         var g = $('games-with');
-        if (g) g.textContent = names.length === 2 ? 'العبوا مع بعض' : 'ألعاب Xl7';
+        if (g) g.textContent = '';
         var ml = $('members-line');
         if (ml) ml.textContent = names.join(' · ');
       }
@@ -253,14 +253,12 @@
     hub.innerHTML = '';
 
     var ctrl = el('div', 'games-ctrl-row');
-    ctrl.innerHTML = '<span class="games-ctrl-title">كل الألعاب للاعبين اتنين لايف</span>';
     function soundFace(on) {
       var spk = '<path d="M4 9v6h3l5 4V5L7 9H4z"/>';
       var extra = on
         ? '<path d="M16 9.5a3.5 3.5 0 010 5"/><path d="M18.5 7a7 7 0 010 10"/>'
         : '<path d="M16.5 10l4 4M20.5 10l-4 4"/>';
-      return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + spk + extra + '</svg>' +
-        '<span>' + (on ? 'الصوت شغال' : 'الصوت مقفول') + '</span>';
+      return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + spk + extra + '</svg>';
     }
     var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''));
     sBtn.type = 'button';
