@@ -171,3 +171,11 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
   opacity:.55;animation:levelSweep 2.4s ease-in-out infinite;
 }
 @keyframes levelSweep{0%,100%{transform:scaleX(.55);opacity:.35}50%{transform:scaleX(1);opacity:.8}}
+
+/* ---------- the phone is the frame: visual viewport, not 100vh ---------- */
+html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
+.screen{height:var(--app-h,100dvh);bottom:auto;min-height:0}
+#chat,#gate,#games{height:var(--app-h,100dvh)}
+#chat{display:flex;flex-direction:column}
+#chat .messages{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
+.composer{flex:0 0 auto;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}

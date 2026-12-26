@@ -931,7 +931,24 @@
     haptic: haptic, config: { url: SUPABASE_URL, key: SUPABASE_KEY }
   };
 
+  /* الارتفاع الحقيقي للشاشة: من غير شريط المتصفح ولا الكيبورد */
+  function syncAppHeight() {
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    if (!h) return;
+    document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+    if (window.scrollY) window.scrollTo(0, 0);
+  }
+  window.addEventListener('resize', syncAppHeight);
+  window.addEventListener('orientationchange', syncAppHeight);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncAppHeight);
+    window.visualViewport.addEventListener('scroll', syncAppHeight);
+  }
+  syncAppHeight();
+
   document.addEventListener('DOMContentLoaded', function () {
+    syncAppHeight();
     applyCachedTheme();
     wire();
     boot();
