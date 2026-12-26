@@ -41,3 +41,24 @@
 
 /* no dead space: consistent block rhythm */
 .sheet-head,.pick-head{margin-bottom:var(--s2)}
+
+/* the header is exactly one height on every screen */
+.topbar{
+  height:var(--head-h);
+  min-height:var(--head-h);
+  max-height:var(--head-h);
+  flex-wrap:nowrap;
+  align-items:center;
+}
+.topbar .topbar-main{height:calc(var(--head-h) - 2*var(--s2));align-items:center;overflow:hidden}
+.topbar .logo{line-height:1;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+.topbar-sub{line-height:1;margin:0;align-self:center}
+#games .topbar-sub{margin-inline-start:auto;padding-inline-start:var(--s2)}
+
+/* one base text size so nothing falls back to the browser's 13.33px default */
+body{font-size:var(--f-body);line-height:1.5}
+button,input,select,textarea{font-size:inherit;font-family:inherit}
+
+/* one row height for the theme chips, and no chip crossing the edge */
+.theme-tabs{padding-inline:var(--edge);margin-inline:0;scroll-padding-inline:var(--edge)}
+.theme-tabs .theme-tab:first-child{margin-inline-start:0}
