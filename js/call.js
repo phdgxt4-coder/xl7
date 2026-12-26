@@ -464,6 +464,7 @@
 
   function onConnected() {
     clearRingTimeout();
+    startQuality();
     stopRingTone();
     setConnState('', 'متصل');
     setCallAvatar(false);
@@ -602,6 +603,7 @@
     clearTimeout(restartTimer);
     stopRingTone();
     stopTimer();
+    stopQuality();
     stopVib();
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     if (local) {
@@ -641,6 +643,47 @@
   }
   function clearRingTimeout() {
     if (ringTimer) { clearTimeout(ringTimer); ringTimer = null; }
+  }
+
+  /* network quality from getStats, every 2s */
+  var qTimer = null;
+  function startQuality() {
+    if (qTimer) return;
+    pollQuality();
+    qTimer = setInterval(pollQuality, 2000);
+  }
+  function stopQuality() {
+    if (qTimer) { clearInterval(qTimer); qTimer = null; }
+    var el = $('call-quality');
+    if (el) el.classList.add('hidden');
+  }
+  async function pollQuality() {
+    if (!pc || !pc.getStats) return;
+    var rtt = null, lost = 0, seen = 0;
+    try {
+      var stats = await pc.getStats();
+      stats.forEach(function (r) {
+        if (r.type === 'candidate-pair' && r.state === 'succeeded' && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime * 1000;
+        if (r.type === 'remote-inbound-rtp' && r.roundTripTime != null && rtt == null) rtt = r.roundTripTime * 1000;
+        if (r.type === 'inbound-rtp') { lost += (r.packetsLost || 0); seen += (r.packetsReceived || 0); }
+      });
+    } catch (e) { return; }
+    var lossPct = (lost > 0 && (lost + seen) > 0) ? (lost / (lost + seen)) * 100 : 0;
+    var level = 3, label = 'الشبكة ممتازة';
+    if ((rtt != null && rtt > 300) || lossPct > 5) { level = 1; label = 'الشبكة ضعيفة'; }
+    else if ((rtt != null && rtt > 150) || lossPct > 2) { level = 2; label = 'الشبكة متوسطة'; }
+    renderQuality(level, label, rtt, lossPct);
+  }
+  function renderQuality(level, label, rtt, lossPct) {
+    var box = $('call-quality');
+    if (!box) return;
+    box.classList.remove('hidden');
+    box.setAttribute('data-level', String(level));
+    var bars = box.querySelectorAll('.q-bar');
+    for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('on', i < level);
+    var t = $('call-quality-text');
+    if (t) t.textContent = label;
+    box.title = (rtt != null ? 'RTT ' + Math.round(rtt) + 'ms' : '') + (lossPct > 0 ? ' · ' + lossPct.toFixed(1) + '% فقد' : '');
   }
 
   function startTimer() {
