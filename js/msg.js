@@ -130,7 +130,7 @@
     if (m.kind === 'image') return '📷 صورة';
     if (m.kind === 'video') return '🎬 فيديو';
     if (m.kind === 'voice') return '🎤 رسالة صوتية';
-    if (m.kind === 'sticker') return '✨ ستيكر';
+    if (m.kind === 'sticker') return 'ستيكر';
     if (m.kind === 'file') return '📎 ' + (m.media_name || 'ملف');
     return String(m.body || 'رسالة').slice(0, 90);
   }
@@ -801,59 +801,8 @@
       (sub ? '<text x="50" y="67" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-weight="600" font-size="11" fill="' + fg + '" opacity=".82">' + sub + '</text>' : '');
   }
 
-  var PACKS = [
-    {
-      id: 'egy', name: 'كلام مصري', icon: '💬', items: [
-        { id: 'egy.ya_lahwi', name: 'يا لهوي', svg: bubbleSticker('#ff5c77', '#fff', 'يا لهوي!', '😱', 19) },
-        { id: 'egy.ok', name: 'أوكي تمام', svg: bubbleSticker('#2ec4b6', '#042420', 'تمام أوي', '👌', 17) },
-        { id: 'egy.malesh', name: 'معلش', svg: bubbleSticker('#5e60ce', '#fff', 'معلش 🥺', 'ولا يهمك', 17) },
-        { id: 'egy.asal', name: 'عسل', svg: bubbleSticker('#ffb703', '#3b2400', 'عسل والله', '🍯', 16) },
-        { id: 'egy.yalla', name: 'يلا بينا', svg: bubbleSticker('#e6c37a', '#1b1408', 'يلا بينا!', '🔥', 18) },
-        { id: 'egy.gn', name: 'تصبح على خير', svg: bubbleSticker('#161b2e', '#e6c37a', 'تصبح ع خير', '🌙✨', 14) },
-        { id: 'egy.love', name: 'بحبك', svg: bubbleSticker('#ef476f', '#fff', 'بحبك أوي', '❤️', 18) },
-        { id: 'egy.haha', name: 'ههههه', svg: bubbleSticker('#ffd166', '#3b2b12', 'هههههه', '😂', 18) }
-      ]
-    },
-    {
-      id: 'mood', name: 'مزاج', icon: '😊', items: [
-        { id: 'mood.smile', name: 'ابتسامة سعيد', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="37" cy="42" r="5" fill="#3b2b12"/><circle cx="63" cy="42" r="5" fill="#3b2b12"/><path d="M32 60q18 16 36 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
-        { id: 'mood.love', name: 'قلب حب', svg: '<path d="M50 86C22 66 12 48 22 34c9-13 26-10 28 4 2-14 19-17 28-4 10 14 0 32-28 52z" fill="#ef476f"/><circle cx="38" cy="42" r="3.4" fill="#fff" opacity=".75"/>' },
-        { id: 'mood.laugh', name: 'ضحك', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><path d="M28 38q8-8 16 0M56 38q8-8 16 0" stroke="#3b2b12" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M30 56h40q-6 24-20 24T30 56z" fill="#3b2b12"/><path d="M38 70q12 6 24 0" stroke="#ef476f" stroke-width="6" fill="none" stroke-linecap="round"/>' },
-        { id: 'mood.sad', name: 'زعلان حزين', svg: '<circle cx="50" cy="50" r="40" fill="#8ecae6"/><circle cx="37" cy="44" r="4.5" fill="#123"/><circle cx="63" cy="44" r="4.5" fill="#123"/><path d="M34 70q16-14 32 0" stroke="#123" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 50q4 12 0 16-6-4 0-16z" fill="#219ebc"/>' },
-        { id: 'mood.angry', name: 'غاضب متعصب', svg: '<circle cx="50" cy="50" r="40" fill="#ef476f"/><path d="M28 34l16 8M72 34l-16 8" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="50" r="4" fill="#fff"/><circle cx="62" cy="50" r="4" fill="#fff"/><path d="M34 70h32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' },
-        { id: 'mood.cool', name: 'جامد كول', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><rect x="22" y="40" width="56" height="16" rx="8" fill="#0b0b0b"/><path d="M34 66q16 10 32 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
-        { id: 'mood.wink', name: 'غمزة', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="36" cy="42" r="5" fill="#3b2b12"/><path d="M56 43q8-7 15 0" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M34 62q16 13 32-2" stroke="#3b2b12" stroke-width="5" fill="none" stroke-linecap="round"/>' },
-        { id: 'mood.wow', name: 'مصدوم واو', svg: '<circle cx="50" cy="50" r="40" fill="#ffd166"/><circle cx="36" cy="40" r="5.5" fill="#3b2b12"/><circle cx="64" cy="40" r="5.5" fill="#3b2b12"/><ellipse cx="50" cy="67" rx="10" ry="13" fill="#3b2b12"/>' }
-      ]
-    },
-    {
-      id: 'love', name: 'قلوب وحب', icon: '❤️', items: [
-        { id: 'love.spark', name: 'قلب لامع', svg: '<path d="M50 84C20 63 10 45 21 31c10-13 27-9 29 5 2-14 19-18 29-5 11 14 1 32-29 53z" fill="#ff4d6d"/><path d="M74 14l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffd166"/><path d="M22 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd166"/>' },
-        { id: 'love.two', name: 'قلبين', svg: '<path d="M38 72C16 56 10 42 18 32c7-9 20-7 20 4 0-11 13-13 20-4 8 10 2 24-20 40z" fill="#ff758f"/><path d="M62 84C42 69 36 56 44 46c7-9 18-7 18 4 0-11 11-13 18-4 8 10 2 23-18 38z" fill="#e63946"/>' },
-        { id: 'love.kiss', name: 'بوسة', svg: '<path d="M16 50c12-16 24-12 34-4 10-8 22-12 34 4-10 18-24 22-34 22S26 68 16 50z" fill="#e63946"/><path d="M20 50c16 5 44 5 60 0" stroke="#7a111a" stroke-width="4" fill="none" stroke-linecap="round"/>' },
-        { id: 'love.rose', name: 'وردة', svg: '<path d="M50 52v36" stroke="#2d6a4f" stroke-width="7" stroke-linecap="round"/><path d="M50 70c-12-2-16-10-16-16 10 2 16 8 16 16z" fill="#40916c"/><circle cx="50" cy="36" r="20" fill="#d62828"/><path d="M38 36c0-10 24-10 24 0s-20 12-20 2" stroke="#ffccd5" stroke-width="4" fill="none" stroke-linecap="round"/>' }
-      ]
-    },
-    {
-      id: 'hand', name: 'إيد', icon: '👏', items: [
-        { id: 'hand.ok', name: 'موافق أوك', svg: '<circle cx="50" cy="58" r="30" fill="#f4c98a"/><path d="M50 28v-10" stroke="#f4c98a" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="52" r="3" fill="#6b4a1d"/><circle cx="60" cy="52" r="3" fill="#6b4a1d"/><path d="M40 66q10 8 20 0" stroke="#6b4a1d" stroke-width="4" fill="none" stroke-linecap="round"/>' },
-        { id: 'hand.clap', name: 'تصفيق برافو', svg: '<path d="M30 62c-6-16 2-30 12-32l4 12 4-16 8 16 6-12c8 8 10 24 2 34-10 12-28 10-36-2z" fill="#f4c98a"/><path d="M18 30l6 6M82 30l-6 6M50 12v8" stroke="#ffb703" stroke-width="4" stroke-linecap="round"/>' },
-        { id: 'hand.pray', name: 'يارب شكرا', svg: '<path d="M50 14c8 14 10 30 6 46l-6 12-6-12c-4-16-2-32 6-46z" fill="#f4c98a"/><path d="M34 40c-6 12-6 24 0 34M66 40c6 12 6 24 0 34" stroke="#e0a76a" stroke-width="6" fill="none" stroke-linecap="round"/>' },
-        { id: 'hand.heart', name: 'قلب بإيد', svg: '<path d="M50 78C30 62 24 48 32 38c6-8 16-6 18 3 2-9 12-11 18-3 8 10 2 24-18 40z" fill="#f4c98a"/><path d="M50 60c-8-6-10-12-7-15 2-2 6-1 7 2 1-3 5-4 7-2 3 3 1 9-7 15z" fill="#ef476f"/>' },
-        { id: 'hand.up', name: 'لايك ممتاز', svg: '<path d="M40 84V46c0-4 6-4 6 0v-6c0-4 6-4 6 0v-4c0-4 6-4 6 0v6c0-4 6-4 6 0v22c0 12-8 20-12 20H40z" fill="#f4c98a"/><path d="M34 60c-4 0-6 4-4 8l6 12" stroke="#f4c98a" stroke-width="7" fill="none" stroke-linecap="round"/>' }
-      ]
-    },
-    {
-      id: 'xl7', name: 'Xl7 ذهبي', icon: '👑', items: [
-        { id: 'xl7.heart', name: 'قلب ذهبي', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 78C30 62 24 48 32 38c6-8 16-6 18 3 2-9 12-11 18-3 8 10 2 24-18 40z" fill="#e6c37a"/>' },
-        { id: 'xl7.star', name: 'نجمة ذهبي', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 22l8 18 20 2-15 14 4 20-17-10-17 10 4-20-15-14 20-2z" fill="#e6c37a"/>' },
-        { id: 'xl7.moon', name: 'هلال', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M62 24a28 28 0 100 52 34 34 0 010-52z" fill="#e6c37a"/>' },
-        { id: 'xl7.fire', name: 'نار ولعة', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M50 20c12 16 22 24 22 38a22 22 0 01-44 0c0-10 6-16 12-24 2 8 6 10 10 12-2-10 0-18 0-26z" fill="#e6c37a"/>' },
-        { id: 'xl7.tea', name: 'شاي قهوة', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M28 42h40v18a18 18 0 01-18 18h-4a18 18 0 01-18-18V42z" fill="#e6c37a"/><path d="M68 48h6a8 8 0 010 16h-6" stroke="#e6c37a" stroke-width="5" fill="none"/><path d="M40 30q4-6 0-12M52 30q4-6 0-12" stroke="#e6c37a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>' },
-        { id: 'xl7.crown', name: 'تاج ملك', svg: '<rect x="6" y="6" width="88" height="88" rx="24" fill="#0f1320"/><path d="M20 68l6-30 16 14 8-22 8 22 16-14 6 30z" fill="#e6c37a"/><rect x="22" y="71" width="56" height="6" rx="3" fill="#e6c37a"/>' }
-      ]
-    }
-  ];
+  /* no ready-made stickers: every sticker here is one he makes himself */
+  var PACKS = [];
 
   function builtinAsStorePacks() {
     return PACKS.map(function (p) {
@@ -1145,8 +1094,8 @@
     var tabs = el('div', 'st-tabs');
     var tabDefs = [
       { id: 'all', label: 'الكل' },
-      { id: 'recent', label: '🕒' },
-      { id: 'favs', label: '★' },
+      { id: 'recent', label: 'الأخيرة' },
+      { id: 'favs', label: 'المفضلة' },
       { id: 'mine', label: 'بتوعي' }
     ];
     (stCache || []).forEach(function (p) {
@@ -1239,7 +1188,7 @@
         return;
       }
       var tOnly = el('div', 'st-tools');
-      var mk1 = el('button', 'btn primary wide', '✨ استوديو الستيكرز (من صورة)');
+      var mk1 = el('button', 'btn primary wide', 'استوديو الستيكرز (من صورة)');
       mk1.type = 'button';
       mk1.addEventListener('click', pickForMaker);
       var add1 = el('button', 'btn ghost wide', 'ضيف باك من لينك JSON');
@@ -1280,7 +1229,7 @@
       return;
     }
     var tools = el('div', 'st-tools');
-    var mk = el('button', 'btn primary wide', '✨ اصنع ستيكر من صورة');
+    var mk = el('button', 'btn primary wide', 'اصنع ستيكر من صورة');
     mk.type = 'button';
     mk.addEventListener('click', pickForMaker);
     var add = el('button', 'btn ghost wide', 'ضيف باك من لينك');
