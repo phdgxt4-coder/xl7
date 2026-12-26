@@ -62,3 +62,6 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 /* one row height for the theme chips, and no chip crossing the edge */
 .theme-tabs{padding-inline:var(--edge);margin-inline:0;scroll-padding-inline:var(--edge)}
 .theme-tabs .theme-tab:first-child{margin-inline-start:0}
+
+/* every tap target clears 44px, including the composer's two side buttons */
+.composer .icon-btn,.composer .send-btn{width:var(--row-h);height:var(--row-h);min-width:var(--row-h);min-height:var(--row-h)}
