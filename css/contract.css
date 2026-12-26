@@ -79,6 +79,6 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 .studio-card .dialog-input{margin-top:8px}
 
 /* sticker sheet: every chip and cell clears the 44px row height too */
-#sticker-sheet .st-tab{min-height:var(--row-h);padding:var(--s2) var(--s3);display:inline-flex;align-items:center}
+#sticker-sheet .st-tab{min-height:var(--row-h);min-width:var(--row-h);padding:var(--s2) var(--s3);display:inline-flex;align-items:center;justify-content:center}
 #sticker-sheet .st-cell,#sticker-sheet .st-item{min-height:var(--row-h);min-width:var(--row-h)}
 #sticker-sheet .st-make-btn,#sticker-sheet .st-search{min-height:var(--row-h)}
