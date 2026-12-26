@@ -89,3 +89,8 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 .game-card .g-art{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--chip-bg)}
 .game-card .g-name{display:block;padding:var(--s3) var(--s2);font-size:var(--f-title);font-weight:600;line-height:1.2}
 .game-card .g-emoji,.game-card .g-info,.game-card .g-badge,.game-card .g-tag,.game-card .g-go{display:none !important}
+
+/* media: the bubble reserves the picture's shape and shows the small twin first */
+.media-wrap img{display:block;width:100%;height:auto;border-radius:14px;background:var(--chip-bg);transition:filter .18s ease,opacity .18s ease}
+.media-wrap img.is-thumb{filter:blur(10px);transform:scale(1.01)}
+.media-wrap video{width:100%;height:auto;display:block;border-radius:14px;background:#000}

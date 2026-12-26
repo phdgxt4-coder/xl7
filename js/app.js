@@ -26,12 +26,12 @@
     return lazyScripts[src];
   }
   function ensureCall() {
-    return loadScriptOnce('js/call.js?v=102')
+    return loadScriptOnce('js/call.js?v=103')
       .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
       .catch(function () {});
   }
   function ensureGames() {
-    return loadScriptOnce('js/games.js?v=102').catch(function () {});
+    return loadScriptOnce('js/games.js?v=103').catch(function () {});
   }
 
   var S = {
@@ -371,8 +371,32 @@
     if (m.kind === 'image' && m.media_path) {
       var u = await signedUrl(m.media_path);
       if (u) {
+        var mt = m.meta || {};
         var img = new Image();
-        img.src = u; img.loading = 'lazy'; img.alt = '';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        if (mt.w && mt.h) {
+          img.width = mt.w;
+          img.height = mt.h;
+          img.style.aspectRatio = mt.w + ' / ' + mt.h;
+        }
+        var thumbUrl = null;
+        if (mt.thumb) thumbUrl = await signedUrl(mt.thumb);
+        if (thumbUrl) {
+          img.src = thumbUrl;
+          img.classList.add('is-thumb');
+        } else {
+          img.src = u;
+        }
+        img.addEventListener('load', function () { img.classList.remove('is-thumb'); });
+        var full = new Image();
+        full.decoding = 'async';
+        full.addEventListener('load', function () {
+          img.src = u;
+          img.classList.remove('is-thumb');
+        });
+        full.src = u;
         img.addEventListener('click', function () { openLightbox(u, 'image', dlName(m, u), m); });
         var wrap = el('div', 'media-wrap');
         wrap.appendChild(img);
@@ -509,6 +533,21 @@
     } catch (e) { return file; }
   }
 
+  /* a small WebP twin of every photo, so a bubble never waits on the full file */
+  async function makeThumb(file) {
+    try {
+      var bmp = await createImageBitmap(file);
+      var max = 360;
+      var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      var w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      var blob = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.62); });
+      return { blob: blob, w: bmp.width, h: bmp.height };
+    } catch (e) { return null; }
+  }
+
   async function uploadAndSend(input) {
     var list = (Array.isArray(input) ? input : [input]).filter(Boolean);
     var P = window.XL7Progress;
@@ -523,9 +562,22 @@
       }
       var kind = file.type.indexOf('image/') === 0 ? 'image'
         : file.type.indexOf('video/') === 0 ? 'video' : 'file';
-      if (kind === 'image') file = await compressImage(file);
+      var thumbInfo = null;
+      if (kind === 'image') {
+        thumbInfo = await makeThumb(file);
+        file = await compressImage(file);
+      }
       var ext = (file.name.match(/\.[a-z0-9]{1,6}$/i) || [''])[0] || '';
-      var path = 'chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+      var base = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      var path = 'chat/' + base + ext;
+      var thumbPath = null;
+      if (thumbInfo && thumbInfo.blob) {
+        thumbPath = 'chat/t-' + base + '.webp';
+        try {
+          var tr = await sb.storage.from('media').upload(thumbPath, thumbInfo.blob, { cacheControl: '31536000', upsert: false, contentType: 'image/webp' });
+          if (tr.error) thumbPath = null;
+        } catch (e) { thumbPath = null; }
+      }
       if (P) { P.begin('برفع ' + nm); P.batch(done, total); }
       var ok = false;
       if (P) {
@@ -540,7 +592,12 @@
       var r = await sb.from('messages').insert({
         seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: kind,
         body: '', media_path: path, media_name: file.name || '', media_type: file.type || '',
-        media_size: file.size
+        media_size: file.size,
+        meta: (thumbPath || thumbInfo) ? {
+          thumb: thumbPath || null,
+          w: thumbInfo ? thumbInfo.w : null,
+          h: thumbInfo ? thumbInfo.h : null
+        } : null
       });
       if (r.error) toast('الرسالة مبعتتش');
       done++;
