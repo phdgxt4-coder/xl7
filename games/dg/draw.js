@@ -1,5 +1,5 @@
 // ارسم وخمّن — أول ألعاب مركز الألعاب: رسم على كانفس بالمليم، تخمين في الشات، ونقط من السيرفر.
-// Draw & Guess for Wasla: paper-look canvas, Arabic-first RTL, solo against an AI opponent
+// Draw & Guess for Xl7: two seats only, paper-look canvas, Arabic-first RTL.
 // and real online rooms over the app's own WebSocket. Rules live in engine.js (shared with the server).
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   const TXT = {
     ar: {
       title: 'ارسم وخمّن', sub: 'ارسم كلمة وخلي الباقي يخمنها',
-      solo: 'العب لوحدك', online: 'العب مع أصحابك', howto: 'إزاي تلعب',
+      online: 'العب مع أصحابك', howto: 'إزاي تلعب',
       rules: 'واحد بيرسم كلمة سر، والباقي بيخمنوا في الشات. كل ما تخمّن أسرع، نقطك أكتر. الراسم بياخد نقط على كل واحد يعرف.',
       level: 'الصعوبة', easy: 'سهل', normal: 'متوسط', hard: 'صعب',
       best: 'أحسن نتيجة', firstYou: 'أنت أول واحد عرفها!', firstAi: 'الخصم عرفها الأول', create: 'اعمل غرفة', join: 'انضم لغرفة', codePh: 'كود الغرفة',
@@ -35,7 +35,7 @@
     },
     en: {
       title: 'Draw & Guess', sub: 'Draw a word, let the others guess it',
-      solo: 'Play solo', online: 'Play with friends', howto: 'How to play',
+      online: 'Play with friends', howto: 'How to play',
       rules: 'One player draws a secret word and the rest guess in chat. The faster you guess, the more points. The drawer scores for every correct guess.',
       level: 'Difficulty', easy: 'Easy', normal: 'Normal', hard: 'Hard',
       best: 'Best score', firstYou: 'You guessed it first!', firstAi: 'The opponent got it first', create: 'Create a room', join: 'Join a room', codePh: 'Room code',
@@ -281,7 +281,7 @@
   let dirty = false, raf = 0;
   let fullRedraws = 0, appends = 0;   // عدّادات للاختبار: إعادة رسم كاملة مقابل زيادة على الخط
   const S = {
-    mode: 'solo', phase: 'menu', level: 'normal',
+    mode: 'online', phase: 'menu', level: 'normal',
     round: 0, rounds: 4, drawer: '', word: '', mask: '', category: '',
     deadline: 0, duration: 60000, scores: {}, players: [],
     isDrawer: false, myName: '', host: '', code: '',
@@ -292,7 +292,7 @@
   let drawing = null;    // الخط اللي بيتعمل دلوقتي (راسم بس)
   let pending = [];      // نقاط لسه ما اتبعتتش للسيرفر
   let aiQueue = [];      // خطوط الخصم اللي بتترسم بالتدريج
-  let tickTimer = 0, soloTimers = [];
+  let tickTimer = 0;
 
   // ---------- الكانفس ----------
   // الرسم بيتم على بافر ثابت المقاس (٧٢٠×٧٢٠) وبعدين بيتكبّر على الشاشة:
@@ -478,7 +478,6 @@
         ]),
         h('h3', { text: T.title }),
         h('p', { text: T.sub }),
-        h('button', { class: 'dg-big-btn', id: 'dgSolo', type: 'button', text: T.solo }),
         h('div', { class: 'dg-seg', id: 'dgLevel' }, ['easy', 'normal', 'hard'].map(k =>
           h('button', { type: 'button', 'data-level': k, text: T[k] }))),
         h('button', { class: 'dg-big-btn ghost', id: 'dgOnline', type: 'button', text: T.online }),
@@ -571,7 +570,7 @@
       words: $('dgWords'), resRows: $('dgResRows'), resTitle: $('dgResTitle'), again: $('dgAgain'),
       level: $('dgLevel'), best: $('dgBest'), netBox: $('dgNetBox'), netNote: $('dgNetNote'),
       lobbyNote: $('dgLobbyNote'), resNote: $('dgResNote'), toMenu: $('dgToMenu'), create: $('dgCreate'),
-      join: $('dgJoin'), codeIn: $('dgCodeIn'), solo: $('dgSolo'), online: $('dgOnline'),
+      join: $('dgJoin'), codeIn: $('dgCodeIn'), online: $('dgOnline'),
     };
     cv = $('dgCanvas');
     ctx = cv ? cv.getContext('2d') : null;
@@ -863,7 +862,7 @@
         S.lastTickAt = Math.ceil(left / 1000);
         if (window.WaslaDgSound) window.WaslaDgSound.tick();
       }
-      if (left <= 0 && S.mode === 'solo' && window.WaslaDgSolo) window.WaslaDgSolo.expire();
+      if (left <= 0 && window.WaslaDgNet) window.WaslaDgNet.send({ type: 'dg:timeup' });
     } else setTimer(0, false);
   }
 
@@ -1007,8 +1006,7 @@
     const text = String(ui.guess.value || '').trim();
     if (!text) return;
     ui.guess.value = '';
-    if (S.mode === 'solo') { if (window.WaslaDgSolo) window.WaslaDgSolo.guess(text); }
-    else if (window.WaslaDgNet) {
+    if (window.WaslaDgNet) {
       if (S.isDrawer) window.WaslaDgNet.send({ type: 'dg:say', text });
       else window.WaslaDgNet.send({ type: 'dg:guess', text });
     }
@@ -1016,7 +1014,6 @@
 
   function bindUi() {
     if (ui.back) ui.back.onclick = () => close();
-    if (ui.solo) ui.solo.onclick = () => { dismissTut(); if (window.WaslaDgSolo) window.WaslaDgSolo.start(S.level); };
     if (ui.level) {
       ui.level.querySelectorAll('[data-level]').forEach(b => {
         b.onclick = () => { S.level = b.getAttribute('data-level'); paintLevel(); };
@@ -1046,8 +1043,7 @@
       goMenu();
     };
     if (ui.again) ui.again.onclick = () => {
-      if (S.mode === 'solo') { if (window.WaslaDgSolo) window.WaslaDgSolo.start(S.level); }
-      else if (window.WaslaDgNet) window.WaslaDgNet.send({ type: 'dg:again' });
+      if (window.WaslaDgNet) window.WaslaDgNet.send({ type: 'dg:again' });
     };
     if (ui.toMenu) ui.toMenu.onclick = () => {
       if (S.mode === 'online' && window.WaslaDgNet) window.WaslaDgNet.send({ type: 'dg:leave' });
@@ -1065,9 +1061,8 @@
   }
 
   function goMenu() {
-    if (window.WaslaDgSolo) window.WaslaDgSolo.stop();
-    strokes = []; drawing = null; pending = []; aiQueue = [];
-    S.mode = 'solo'; S.round = 0; S.rounds = 0; S.drawer = ''; S.word = ''; S.mask = '';
+        strokes = []; drawing = null; pending = []; aiQueue = [];
+    S.mode = 'online'; S.round = 0; S.rounds = 0; S.drawer = ''; S.word = ''; S.mask = '';
     S.isDrawer = false; S.deadline = 0; S.scores = {};
     S.players = [{ name: T.you, username: 'you', score: 0, mine: true }];
     if (ui.chat) ui.chat.replaceChildren();
@@ -1106,8 +1101,7 @@
   }
 
   function close() {
-    if (window.WaslaDgSolo) window.WaslaDgSolo.stop();
-    if (window.WaslaDgNet) window.WaslaDgNet.close();
+        if (window.WaslaDgNet) window.WaslaDgNet.close();
     if (tickTimer) { clearInterval(tickTimer); tickTimer = 0; }
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (ro) { try { ro.disconnect(); } catch (e) { /* ignore */ } ro = null; }
@@ -1123,7 +1117,7 @@
   function state() {
     return {
       mode: S.mode, phase: S.phase, round: S.round, rounds: S.rounds, drawer: S.drawer,
-      isDrawer: S.isDrawer, word: S.mode === 'solo' ? S.word : '', mask: S.mask, category: S.category,
+      isDrawer: S.isDrawer, word: S.word, mask: S.mask, category: S.category,
       scores: Object.assign({}, S.scores), players: S.players.map(p => ({ username: p.username, name: p.name, score: p.score })),
       left: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
       strokes: strokes.length, redo: redoOps.length, tool: { color: tool.color, size: tool.size, eraser: !!tool.eraser, fill: !!tool.fill },
@@ -1168,7 +1162,7 @@
       return [d[0], d[1], d[2], d[3]];
     },
     tools: () => ({ color: tool.color, size: tool.size, eraser: !!tool.eraser, fill: !!tool.fill }),
-    startSolo: level => { if (window.WaslaDgSolo) window.WaslaDgSolo.start(level); },
+    
     guess: text => submitGuess(),
     mode: m => { S.mode = m; },
   };

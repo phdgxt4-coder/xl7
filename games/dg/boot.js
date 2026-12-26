@@ -38,6 +38,13 @@
       } catch (e) {}
     }
     if (!seat) { fail('افتح الموقع وسجّل دخولك الأول عشان تلعب مع صاحبك.'); return; }
+    /* اللعبة للاتنين بس: من غير مقعدين مسجلين مفيش لعب */
+    var taken = 0;
+    Object.keys(seats || {}).forEach(function (k) { if (seats[k]) taken++; });
+    if (taken < 2) {
+      fail('اللعبة دي محتاجة اتنين. المقعد التاني لسه فاضي — يستنى صاحبك يسجّل مقعده وبعدها العبوا مع بعض.');
+      return;
+    }
     window.XL7_SEATS = seats;
     window.XL7_ME = { seat: seat, name: myName || ('لاعب ' + seat) };
     var b = document.getElementById('dgBoot');
