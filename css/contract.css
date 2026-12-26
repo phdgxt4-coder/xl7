@@ -82,3 +82,10 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 #sticker-sheet .st-tab{min-height:var(--row-h);min-width:var(--row-h);padding:var(--s2) var(--s3);display:inline-flex;align-items:center;justify-content:center}
 #sticker-sheet .st-cell,#sticker-sheet .st-item{min-height:var(--row-h);min-width:var(--row-h)}
 #sticker-sheet .st-make-btn,#sticker-sheet .st-search{min-height:var(--row-h)}
+
+/* games hub: one picture and its name under it, nothing else */
+.games-grid{gap:var(--s4)}
+.game-card{padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+.game-card .g-art{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--chip-bg)}
+.game-card .g-name{display:block;padding:var(--s3) var(--s2);font-size:var(--f-title);font-weight:600;line-height:1.2}
+.game-card .g-emoji,.game-card .g-info,.game-card .g-badge,.game-card .g-tag,.game-card .g-go{display:none !important}

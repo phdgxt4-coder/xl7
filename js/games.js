@@ -207,6 +207,7 @@
   var GAMES = [
 {
       id: 'draw',
+      art: 'games/img/draw.svg',
       icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/><path d="M14 6l3 3"/></svg>',
       name: 'ارسم وخمّن',
       tag: 'لاعبين لايف — واحد يرسم والتاني يخمّن',
@@ -215,6 +216,7 @@
     },
 {
       id: 'xo',
+      art: 'games/img/xo.svg',
       icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l5 5M10 5l-5 5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="M4 16.5h4M19 5v4"/></svg>',
       name: 'إكس أو',
       tag: 'تحدي ٣×٣ أونلاين بينكم أو نفس الموبايل',
@@ -280,13 +282,8 @@
       var c = el('button', 'game-card ' + (g.cls || ''));
       c.type = 'button';
       c.innerHTML =
-        '<div class="g-emoji g-icon">' + (g.icon || '') + '</div>' +
-        '<div class="g-info">' +
-          '<div class="g-name-row"><span class="g-name">' + esc(g.name) + '</span>' +
-          (g.badge ? '<span class="g-badge">' + esc(g.badge) + '</span>' : '') + '</div>' +
-          '<div class="g-tag">' + esc(g.tag) + '</div>' +
-        '</div>' +
-        '<span class="g-go" aria-hidden="true">←</span>';
+        '<img class="g-art" src="' + (g.art || '') + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="g-name">' + esc(g.name) + '</span>';
       c.addEventListener('click', function () { sfxTap(); haptic(8); openGame(g.id); });
       grid.appendChild(c);
     });
