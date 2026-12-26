@@ -294,3 +294,7 @@
 .call-quality .q-bar.on{opacity:1;background:var(--accent,var(--send-bg))}
 .call-quality[data-level="1"] .q-bar.on{background:#e06a5a}
 .call-quality .q-text{font-size:11px;color:var(--ink-dim);line-height:1}
+
+/* connected video call: the centre block sits below the local camera pip, never under it */
+.call-stage.connected.video .call-center{top:calc(14px + 154px + var(--s3,12px));padding-inline:16px}
+.call-stage.connected.video .call-center .call-avatar{width:88px;height:88px;font-size:30px}
