@@ -251,14 +251,14 @@
     hub.innerHTML = '';
 
     var ctrl = el('div', 'games-ctrl-row');
-    ctrl.innerHTML = '<span class="games-ctrl-title">كل الألعاب شغالة للاعبين اتنين لايف 🔥</span>';
-    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), G.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول');
+    ctrl.innerHTML = '<span class="games-ctrl-title">كل الألعاب للاعبين اتنين لايف</span>';
+    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), G.sound ? 'الصوت شغال' : 'الصوت مقفول');
     sBtn.type = 'button';
     sBtn.addEventListener('click', function () {
       G.sound = !G.sound;
       try { localStorage.setItem('xl7.gsound', G.sound ? '1' : '0'); } catch (e) {}
       sBtn.classList.toggle('on', G.sound);
-      sBtn.textContent = G.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول';
+      sBtn.textContent = G.sound ? 'الصوت شغال' : 'الصوت مقفول';
       if (G.sound) sfxTap();
     });
     ctrl.appendChild(sBtn);
