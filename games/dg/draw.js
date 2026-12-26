@@ -252,6 +252,11 @@
     + '.dg-hist .dg-hrow b{color:var(--logo,#e6c37a)}'
     + '.dg-canvaswrap{border:1px solid var(--head-border,rgba(255,255,255,.1));border-radius:18px;overflow:hidden;background:#fff}'
     + '.dg-timer{color:var(--logo,#e6c37a)}'
+    + 'html,body{height:100%;overflow:hidden;overscroll-behavior:none}'
+    + '#dgOverlay{height:100dvh;max-height:100dvh;overflow:hidden}'
+    + '.dg-canvaswrap{flex:0 0 auto}'
+    + '.dg-chat{flex:0 0 auto;max-height:88px;overflow-y:auto;overscroll-behavior:contain}'
+    + '@media (max-height:700px){.dg-chat{max-height:64px}}'
     + '.dg-players{color:var(--ink,#f4f1ea)}';
 
   function inject() {
@@ -709,6 +714,7 @@
   function setPhase(phase) {
     S.phase = phase;
     const playing = phase === 'draw';
+    if (playing && ui.chat) chatLine('— جولة جديدة —', 'sys');
     if (ui.tools) ui.tools.classList.toggle('hidden', !(playing && S.isDrawer));
     // الكومبوزر شغال للاتنين: الراسم بيكتب كلام عادي في نفس الشات
     if (ui.guessForm) ui.guessForm.classList.toggle('hidden', !playing);
