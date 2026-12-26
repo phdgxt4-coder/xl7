@@ -26,12 +26,12 @@
     return lazyScripts[src];
   }
   function ensureCall() {
-    return loadScriptOnce('js/call.js?v=104')
+    return loadScriptOnce('js/call.js?v=105')
       .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
       .catch(function () {});
   }
   function ensureGames() {
-    return loadScriptOnce('js/games.js?v=104').catch(function () {});
+    return loadScriptOnce('js/games.js?v=105').catch(function () {});
   }
 
   var S = {
@@ -407,9 +407,34 @@
       var vu = await signedUrl(m.media_path);
       if (vu) {
         var v = document.createElement('video');
-        v.src = vu; v.controls = true; v.playsInline = true; v.preload = 'metadata';
-        var vwrap = el('div', 'media-wrap');
+        v.src = vu + '#t=0.1';
+        v.controls = true;
+        v.playsInline = true;
+        v.setAttribute('playsinline', '');
+        v.setAttribute('webkit-playsinline', '');
+        v.preload = 'metadata';
+        var vmeta = m.meta || {};
+        if (vmeta.thumb) {
+          var pv = await signedUrl(vmeta.thumb);
+          if (pv) v.poster = pv;
+        }
+        var vwrap = el('div', 'media-wrap video-wrap');
+        var play = el('button', 'video-play');
+        play.type = 'button';
+        play.setAttribute('aria-label', 'تشغيل');
+        play.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+        play.addEventListener('click', function (e) {
+          e.stopPropagation();
+          v.play();
+        });
+        v.addEventListener('play', function () { play.classList.add('hidden'); });
+        v.addEventListener('pause', function () { play.classList.remove('hidden'); });
+        v.addEventListener('ended', function () { play.classList.remove('hidden'); });
+        v.addEventListener('click', function () {
+          if (v.paused) { v.play(); } else { v.pause(); }
+        });
         vwrap.appendChild(v);
+        vwrap.appendChild(play);
         vwrap.appendChild(dlButton(vu, dlName(m, vu), m));
         b.appendChild(vwrap);
       }
