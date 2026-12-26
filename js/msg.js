@@ -887,6 +887,7 @@
 
   /* ---------- server + local merged sticker store ---------- */
   var stCache = null;
+  var stPerms = { owner: false, seat: null };
   var stMarks = { recent: [], favs: [] };
   var stQuery = '';
   var stTab = 'all';
@@ -1002,6 +1003,14 @@
         var star = el('span', 'st-fav-dot', '★');
         cell.appendChild(star);
       }
+      if (opts.pack && !opts.mine && opts.pack.kind !== 'builtin') {
+        var take = el('button', 'st-take', '+');
+        take.type = 'button';
+        take.setAttribute('aria-label', 'خدها عندك');
+        take.title = 'خدها عندك';
+        take.addEventListener('click', function (e) { e.stopPropagation(); copySticker(s); });
+        cell.appendChild(take);
+      }
       cell.addEventListener('click', function () {
         haptic(8);
         sendSticker(s);
@@ -1018,6 +1027,16 @@
     });
     wrap.appendChild(g);
     return wrap;
+  }
+
+  async function copySticker(s) {
+    var r = await S.sb.rpc('sticker_copy', { p_id: s.id });
+    if (r.error || !r.data || !r.data.ok) { toast('مش قادر آخدها دلوقتي'); return; }
+    toast(r.data.already ? 'دي بتاعتك أصلاً' : 'اتضافت عندك');
+    haptic(8);
+    await loadStickers(true);
+    var body = $('sticker-body');
+    if (body) M.buildStickers(body);
   }
 
   async function toggleFav(s) {
@@ -1115,6 +1134,10 @@
   M.buildStickers = async function (body) {
     if (!body) return;
     body.innerHTML = '<div class="st-loading">جارٍ التحميل…</div>';
+    try {
+      var pr = await S.sb.rpc('sticker_perms');
+      if (pr && pr.data) stPerms = { owner: !!pr.data.owner, seat: pr.data.seat };
+    } catch (e) { /* ignore */ }
     await loadStickers(true);
     body.innerHTML = '';
 
@@ -1155,6 +1178,7 @@
       renderStickerBody(body);
     });
     var mkBtn = el('button', 'st-make-btn', '+ اصنع');
+    if (!stPerms.owner) mkBtn.classList.add('hidden');
     mkBtn.type = 'button';
     mkBtn.addEventListener('click', pickForMaker);
     bar.appendChild(search);
@@ -1210,6 +1234,10 @@
       } else {
         body.appendChild(el('p', 'sr-empty', 'اصنع ستيكر من أي صورة أو ضيف باك من لينك'));
       }
+      if (!stPerms.owner) {
+        body.appendChild(el('p', 'st-hint', 'الستيكرات هنا من صاحبك. تقدر تاخد أي واحدة عندك بالزرار + وتستخدمها عادي.'));
+        return;
+      }
       var tOnly = el('div', 'st-tools');
       var mk1 = el('button', 'btn primary wide', '✨ استوديو الستيكرز (من صورة)');
       mk1.type = 'button';
@@ -1247,6 +1275,10 @@
 
     addHint();
 
+    if (!stPerms.owner) {
+      body.appendChild(el('p', 'st-hint', 'الستيكرات هنا من صاحبك. تقدر تاخد أي واحدة عندك بالزرار + وتستخدمها عادي.'));
+      return;
+    }
     var tools = el('div', 'st-tools');
     var mk = el('button', 'btn primary wide', '✨ اصنع ستيكر من صورة');
     mk.type = 'button';
