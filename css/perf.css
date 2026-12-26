@@ -1,0 +1,47 @@
+/* Xl7 perf pass: blurred layers are the single most expensive thing on a phone.
+   Keep the frosted look on the header only; everything else becomes a flat surface. */
+.bubble,
+.mine .bubble,
+.messages,
+.day-sep,
+.file-chip,
+.gal-tile,
+.game-card,
+.g-card-glass,
+.games-hub,
+.composer,
+.confirm-card,
+.studio-card,
+.ctx-menu,
+.sheet,
+.sheet-inner,
+.sticker-sheet,
+.jump-btn,
+.lightbox,
+.react-picker,
+.call-btn,
+.call-toast,
+.call-note,
+.call-local,
+.call-actions,
+.call-stage::after,
+#gate .gate-card,
+#gate::after,
+#games .deco,
+#gate .deco,
+.d-grain,
+.dl-btn{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+/* bubbles were translucent + blurred; make them read the same without the blur */
+.bubble{background-color:var(--chip-bg, rgba(255,255,255,.07))}
+.mine .bubble{background:var(--me-bg)}
+/* one frosted layer, small area: the header */
+.topbar,
+.topbar.glass{
+  -webkit-backdrop-filter:blur(12px) saturate(140%) !important;
+  backdrop-filter:blur(12px) saturate(140%) !important;
+}
+/* animate compositor-only properties */
+.deco,.d-grain,.jump-btn{will-change:auto}

@@ -1,0 +1,17 @@
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/js/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/css/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/games/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
