@@ -1,5 +1,5 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v107';
+var CACHE = 'xl7-shell-v108';
 var PRECACHE = [
   './',
   './index.html',

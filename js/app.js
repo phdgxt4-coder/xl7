@@ -369,9 +369,10 @@
     if (!mine) row.appendChild(el('div', 'who', escapeHtml(m.author_name || '')));
     var b = el('div', 'bubble');
     if (m.kind === 'image' && m.media_path) {
-      var u = await signedUrl(m.media_path);
+      var mt = m.meta || {};
+      var dispPath = mt.view || m.media_path;
+      var u = await signedUrl(dispPath);
       if (u) {
-        var mt = m.meta || {};
         var img = new Image();
         img.alt = '';
         img.loading = 'lazy';
