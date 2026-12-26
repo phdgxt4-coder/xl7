@@ -66,3 +66,7 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 
 /* every tap target clears 44px, including the composer's two side buttons */
 .composer .icon-btn,.composer .send-btn{width:var(--row-h);height:var(--row-h);min-width:var(--row-h);min-height:var(--row-h)}
+
+/* the empty state sits in the middle of the space it owns, not at the top */
+#messages{display:flex;flex-direction:column}
+#messages .empty{margin:auto;text-align:center;padding-block:var(--s6)}
