@@ -9,6 +9,31 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
 
+  /* Calls and games are not needed to read a message. They load after the
+     first screen is up (or on first use), which keeps them off the critical path. */
+  var lazyScripts = {};
+  function loadScriptOnce(src) {
+    if (!lazyScripts[src]) {
+      lazyScripts[src] = new Promise(function (res, rej) {
+        var sc = document.createElement('script');
+        sc.src = src;
+        sc.async = true;
+        sc.onload = function () { res(); };
+        sc.onerror = function () { lazyScripts[src] = null; rej(new Error('load ' + src)); };
+        document.head.appendChild(sc);
+      });
+    }
+    return lazyScripts[src];
+  }
+  function ensureCall() {
+    return loadScriptOnce('js/call.js?v=85')
+      .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
+      .catch(function () {});
+  }
+  function ensureGames() {
+    return loadScriptOnce('js/games.js?v=85').catch(function () {});
+  }
+
   var S = {
     sb: sb,
     seat: null,
@@ -189,7 +214,7 @@
     if (me && me.name) S.name = me.name;
     renderMembers();
     if (window.XL7Msg) XL7Msg.init(S);
-    if (window.XL7Call) XL7Call.init(S);
+    (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () { ensureCall(); });
     if (window.XL7Push) XL7Push.wire(S);
     await loadWallpaper();
     await loadMessages();
@@ -914,8 +939,13 @@
       });
     });
 
+    /* if someone taps call before the idle loader finished, load then hand over */
+    var callBtn = $('btn-call');
+    if (callBtn) callBtn.addEventListener('click', function () {
+      if (!window.XL7Call) { ensureCall().then(function () { if (window.XL7Call) callBtn.click(); }); }
+    }, true);
     $('btn-games').addEventListener('click', function () {
-      if (window.XL7Games) window.XL7Games.openHub();
+      ensureGames().then(function () { if (window.XL7Games) window.XL7Games.openHub(); });
     });
     $('games-back').addEventListener('click', function () {
       if (window.XL7Games) window.XL7Games.back();
