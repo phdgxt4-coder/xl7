@@ -529,7 +529,6 @@
   }
 
   G.openDg = openDg;
-  G.openDuel = openDuel;
   G.openHub = openHub;
   G.back = back;
 })();
