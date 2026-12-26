@@ -37,25 +37,25 @@ create index if not exists messages_pinned_idx on public.messages using btree (p
 
 -- ---------- سياسات RLS ----------
 -- تعتمد على الدالتين is_member() و my_seat()، فيجب إنشاؤهما أولًا.
-create policy cs_read on public.chat_settings as select to authenticated using (is_member());
-create policy cs_write on public.chat_settings as update to authenticated using (is_member()) with check (is_member());
-create policy games_read on public.games as select to authenticated using (is_member());
-create policy games_write on public.games as insert to authenticated with check (is_member());
-create policy games_update on public.games as update to authenticated using (is_member()) with check (is_member());
-create policy mora_content_read on public.mora_content as select to authenticated, anon using (true);
-create policy mora_content_write on public.mora_content as all to authenticated using (((auth.jwt() ->> 'email') = 'mora-admin@mora-xl7.local')) with check (((auth.jwt() ->> 'email') = 'mora-admin@mora-xl7.local'));
-create policy messages_read on public.messages as select to authenticated using (is_member());
-create policy messages_insert on public.messages as insert to authenticated with check ((is_member() and (author_uid = auth.uid()) and (seat = my_seat())));
-create policy messages_delete on public.messages as delete to authenticated using ((is_member() and (author_uid = auth.uid())));
-create policy read_state_read on public.read_state as select to authenticated using (is_member());
-create policy devices_read on public.devices as select to authenticated using (is_member());
-create policy auth_log_read on public.auth_log as select to authenticated using (is_member());
-create policy sp_read on public.sticker_packs as select to authenticated using (is_member());
-create policy st_read on public.stickers as select to authenticated using (is_member());
-create policy se_read on public.sticker_events as select to authenticated using (is_member());
+create policy cs_read on public.chat_settings for select to authenticated using (is_member());
+create policy cs_write on public.chat_settings for update to authenticated using (is_member()) with check (is_member());
+create policy games_read on public.games for select to authenticated using (is_member());
+create policy games_write on public.games for insert to authenticated with check (is_member());
+create policy games_update on public.games for update to authenticated using (is_member()) with check (is_member());
+create policy mora_content_read on public.mora_content for select to authenticated, anon using (true);
+create policy mora_content_write on public.mora_content for all to authenticated using (((auth.jwt() ->> 'email') = 'mora-admin@mora-xl7.local')) with check (((auth.jwt() ->> 'email') = 'mora-admin@mora-xl7.local'));
+create policy messages_read on public.messages for select to authenticated using (is_member());
+create policy messages_insert on public.messages for insert to authenticated with check ((is_member() and (author_uid = auth.uid()) and (seat = my_seat())));
+create policy messages_delete on public.messages for delete to authenticated using ((is_member() and (author_uid = auth.uid())));
+create policy read_state_read on public.read_state for select to authenticated using (is_member());
+create policy devices_read on public.devices for select to authenticated using (is_member());
+create policy auth_log_read on public.auth_log for select to authenticated using (is_member());
+create policy sp_read on public.sticker_packs for select to authenticated using (is_member());
+create policy st_read on public.stickers for select to authenticated using (is_member());
+create policy se_read on public.sticker_events for select to authenticated using (is_member());
 
 -- ---------- الدوال المطلوبة (53) ----------
--- الأجسام تُنقل من pg_get_functiondef في الجزء الثاني.
+-- الأجسام متاحة من pg_get_functiondef (انظر الجزء الثاني أدناه).
 -- site_state(), is_member(), my_seat(), members(), mark_read(), msg_action(uuid,text,text), search_msgs(text,int),
 -- check_pass(text,text), claim_seat(text,text,text,text), reclaim_seat(text,text,text,text), pass_lock_seconds(int), rl_block(text),
 -- req_ip(), log_auth(text,boolean,text,text),
