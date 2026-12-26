@@ -116,6 +116,9 @@
       <button class="chip" data-v="hardcore" type="button">احترافي قاسٍ</button>
     </div>
 
+    <span class="sec-lbl">حساسية التحكم: <span id="sens-lbl">100%</span></span>
+    <input id="sel-sens" type="range" min="40" max="150" value="100" style="width:100%;accent-color:#0ea5e9;cursor:pointer">
+
     <div class="cta-row">
       <button id="btn-launch" class="btn btn-go" type="button">بدء الرحلة</button>
       <button id="btn-menu-snd" class="btn btn-sec" type="button">🔊 صوت</button>
@@ -141,8 +144,11 @@
   <div class="warn-strip">
     <span id="w-stall" class="warn-tag hide">STALL انهيار</span>
     <span id="w-gpws" class="warn-tag hide">PULL UP ارفع فورًا</span>
+    <span id="w-gear" class="warn-tag hide">GEAR افتح العجلات</span>
     <span id="w-fuel" class="warn-tag amb hide">LOW FUEL وقود منخفض</span>
     <span id="w-eng" class="warn-tag hide">ENG FAIL عطل محرك</span>
+    <span id="w-egt" class="warn-tag amb hide">EGT حرارة محرك</span>
+    <span id="w-aqua" class="warn-tag amb hide">HYDROPLANING انزلاق</span>
     <span id="w-spd" class="warn-tag amb hide">OVERSPEED</span>
   </div>
   <div id="radio-line" class="radio-line">برج المراقبة: جاهز للإقلاع.</div>
@@ -154,6 +160,7 @@
     <div class="inst-card"><div class="inst-k">VS عمودي</div><div class="inst-v"><span id="v-vs">0</span> <span class="inst-u">fpm</span></div></div>
     <div class="inst-card"><div class="inst-k">HDG اتجاه</div><div class="inst-v"><span id="v-hdg">360</span><span class="inst-u">°</span></div></div>
     <div class="inst-card"><div class="inst-k">FUEL / G</div><div class="inst-v"><span id="v-fuel">85</span><span class="inst-u">%</span> <span id="v-g" style="font-size:11px;color:#cbd5e1">1.0G</span></div></div>
+    <div class="inst-card"><div class="inst-k">EGT / BRK</div><div class="inst-v"><span id="v-egt">320</span><span class="inst-u">°</span> <span id="v-brk" style="font-size:10px;color:#cbd5e1">0%</span></div></div>
   </div>
 
   <!-- Attitude Indicator (ADI) -->
@@ -190,6 +197,7 @@
       <button id="btn-spoiler" class="s-btn" type="button">سبويلر</button>
       <button id="btn-brake" class="s-btn" type="button">فرامل</button>
       <button id="btn-lights" class="s-btn on" type="button">أضواء</button>
+      <button id="btn-elec" class="s-btn on" type="button">كهرباء</button>
       <button id="btn-rud-l" class="s-btn" type="button">دفة يمين</button>
       <button id="btn-rud-r" class="s-btn" type="button">دفة يسار</button>
       <button id="btn-trim" class="s-btn" type="button">توازن: 0</button>
@@ -226,6 +234,6 @@ window.__xl7ShowErr = function(e){
 window.addEventListener('error', function(ev){ window.__xl7ShowErr(ev.error || ev.message); });
 window.addEventListener('unhandledrejection', function(ev){ window.__xl7ShowErr(ev.reason); });
 </script>
-<script type="module" src="flight.js?v=3"></script>
+<script type="module" src="flight.js?v=5"></script>
 </body>
 </html>

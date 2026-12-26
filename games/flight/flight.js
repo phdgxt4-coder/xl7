@@ -113,6 +113,9 @@ let prevTouchdownCount = 0;
 let lastMpSend = 0;
 let peerConnected = false;
 let peerTarget = null;
+const FIXED_DT = 1 / 120;
+const MAX_SUBSTEPS = 6;
+let physAccum = 0;
 
 // Pre-allocated math helpers (zero GC in render loop)
 const _v1 = new THREE.Vector3();
@@ -148,6 +151,7 @@ function startFlight() {
   clearSceneObjects();
   audio.init();
   sim = createFlightState(cfg);
+  physAccum = 0;
   prevTouchdownCount = sim.touchdownCount;
   const wx = WEATHERS[sim.weatherId] || WEATHERS.clear;
   const tod = TIMES_OF_DAY[sim.timeId] || TIMES_OF_DAY.day;
@@ -271,6 +275,19 @@ document.getElementById('btn-gear').addEventListener('click', toggleGear);
 document.getElementById('btn-flaps').addEventListener('click', cycleFlaps);
 document.getElementById('btn-spoiler').addEventListener('click', toggleSpoilers);
 document.getElementById('btn-lights').addEventListener('click', toggleLights);
+document.getElementById('btn-elec').addEventListener('click', () => {
+  if (!sim) return;
+  sim.electricalOn = !sim.electricalOn;
+  sim.radioMsg = sim.electricalOn ? 'تم تشغيل النظام الكهربائي.' : 'تحذير: تم فصل الكهرباء — المحرك والأجهزة متوقفة!';
+  document.getElementById('btn-elec').classList.toggle('on', sim.electricalOn);
+  audio.playRadioClick();
+});
+let sensitivity = 1.0;
+const selSens = document.getElementById('sel-sens');
+selSens.addEventListener('input', () => {
+  sensitivity = Number(selSens.value) / 100;
+  document.getElementById('sens-lbl').textContent = `${selSens.value}%`;
+});
 document.getElementById('btn-ap').addEventListener('click', toggleAP);
 document.getElementById('btn-cam').addEventListener('click', cycleCam);
 document.getElementById('btn-trim').addEventListener('click', () => {
@@ -301,7 +318,12 @@ document.getElementById('btn-end-menu').addEventListener('click', () => {
   document.getElementById('start-ov').classList.remove('hidden');
 });
 function exitGame() {
+  disposed = true;
+  cancelAnimationFrame(rafId);
+  clearTimeout(timerId);
   audio.dispose();
+  clearSceneObjects();
+  renderer.dispose();
   try { if (window.parent && window.parent !== window) { window.parent.postMessage({ xl7: 'game-close' }, '*'); return; } } catch {}
   window.history.back();
 }
@@ -390,9 +412,9 @@ function readInput() {
   } catch {}
 
   return {
-    pitch: THREE.MathUtils.clamp(pitch, -1, 1),
-    roll: THREE.MathUtils.clamp(roll, -1, 1),
-    yaw: THREE.MathUtils.clamp(yaw, -1, 1),
+    pitch: THREE.MathUtils.clamp(pitch * sensitivity, -1, 1),
+    roll: THREE.MathUtils.clamp(roll * sensitivity, -1, 1),
+    yaw: THREE.MathUtils.clamp(yaw * sensitivity, -1, 1),
     throttleDelta,
     brakes: brakeHeld || !!keys['KeyB']
   };
@@ -405,8 +427,10 @@ function updateHUD(s, ac) {
   document.getElementById('v-vs').textContent = Math.round(s.vsFpm);
   const hdg = ((Math.round((-s.yaw * 180 / Math.PI) % 360)) + 360) % 360;
   document.getElementById('v-hdg').textContent = s.navFailed ? 'ERR' : String(hdg || 360).padStart(3, '0');
-  document.getElementById('v-fuel').textContent = Math.round((s.fuel / ac.fuelMax) * 100);
+  document.getElementById('v-fuel').textContent = s.electricalOn ? Math.round((s.fuel / ac.fuelMax) * 100) : 'OFF';
   document.getElementById('v-g').textContent = `${s.loadG.toFixed(1)}G`;
+  document.getElementById('v-egt').textContent = s.electricalOn ? Math.round(s.engineTemp) : '---';
+  document.getElementById('v-brk').textContent = `${Math.round(s.brakes * 100)}%`;
   document.getElementById('radio-line').textContent = s.radioMsg;
 
   document.getElementById('btn-gear').textContent = `عجلات ${s.gear > 0.5 ? '✓' : 'مرفوعة'}`;
@@ -420,8 +444,11 @@ function updateHUD(s, ac) {
 
   document.getElementById('w-stall').classList.toggle('hide', !s.stallWarn);
   document.getElementById('w-gpws').classList.toggle('hide', !s.gpwsPullUp);
+  document.getElementById('w-gear').classList.toggle('hide', !s.gearWarn);
   document.getElementById('w-fuel').classList.toggle('hide', !s.lowFuelWarn);
   document.getElementById('w-eng').classList.toggle('hide', !s.engineFailed);
+  document.getElementById('w-egt').classList.toggle('hide', !s.egtWarn);
+  document.getElementById('w-aqua').classList.toggle('hide', !s.hydroplaning);
   document.getElementById('w-spd').classList.toggle('hide', !s.overspeed);
 
   // SVG Attitude Indicator
@@ -453,8 +480,17 @@ function tick() {
     const ac = AIRCRAFT[sim.aircraftId];
     const wx = WEATHERS[sim.weatherId] || WEATHERS.clear;
     const inp = readInput();
-    stepFlightPhysics(sim, inp, dt, groundHeightAt);
+    physAccum = Math.min(physAccum + dt, FIXED_DT * MAX_SUBSTEPS);
+    while (physAccum >= FIXED_DT) {
+      stepFlightPhysics(sim, inp, FIXED_DT, groundHeightAt);
+      physAccum -= FIXED_DT;
+      if (sim.crashed || sim.parkedSuccess) { physAccum = 0; break; }
+    }
 
+    if (sim.calloutPending) {
+      sim.calloutPending = 0;
+      audio.playCallout();
+    }
     if (sim.touchdownCount > prevTouchdownCount) {
       prevTouchdownCount = sim.touchdownCount;
       audio.playTouchdown(sim.lastTouchdownFpm);

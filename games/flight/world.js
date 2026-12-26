@@ -550,15 +550,23 @@ export function buildFlightWorld(scene, rwyLen, wx, tod) {
     roughness: 0.35, metalness: 0.55
   });
   world.cityMat = cityMat;
+  const cityFarMat = new THREE.MeshBasicMaterial({ color: tod.nightFactor > 0.4 ? 0x26334a : 0x64748b });
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
   for (let i = 0; i < 34; i++) {
     const bx = 560 + Math.random() * 680;
     const bz = -1100 + Math.random() * 2200;
     const bw = 28 + Math.random() * 44;
     const bd = 28 + Math.random() * 44;
     const bh = 45 + Math.random() * 195;
-    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), cityMat);
-    b.position.set(bx, bh / 2 + groundHeightAt(bx, bz), bz);
-    scene.add(b);
+    const lod = new THREE.LOD();
+    const nearMesh = new THREE.Mesh(unitBox, cityMat);
+    nearMesh.scale.set(bw, bh, bd);
+    const farMesh = new THREE.Mesh(unitBox, cityFarMat);
+    farMesh.scale.set(bw, bh, bd);
+    lod.addLevel(nearMesh, 0);
+    lod.addLevel(farMesh, 2600);
+    lod.position.set(bx, bh / 2 + groundHeightAt(bx, bz), bz);
+    scene.add(lod);
   }
 
   // Instanced Forest Trees (zero GC, fast draw call!)

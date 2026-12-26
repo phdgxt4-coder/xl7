@@ -149,7 +149,7 @@ export function updateFighter(f, inp, opp, arena, dt, callbacks) {
       f.blockStartTime = f.stateTime;
       f.parryWindow = true;
     }
-    if (f.stateTime - f.blockStartTime > 0.22) f.parryWindow = false;
+    if (f.stateTime - f.blockStartTime > 0.24) f.parryWindow = false;
     f.state = 'guard';
   } else {
     f.blocking = false;
@@ -222,21 +222,38 @@ export function updateFighter(f, inp, opp, arena, dt, callbacks) {
       if (f.posture < 15) f.posture = 60;
     }
   } else {
-    // Weighted grounded locomotion (no skating!)
+    // Weighted grounded locomotion with bounded acceleration & deceleration (no skating!)
     let mx = inp.moveX || 0, mz = inp.moveZ || 0;
     const mag = Math.min(1, Math.hypot(mx, mz));
     f.moveInputMag = mag;
+    const fatigueFactor = f.exhausted ? 0.72 : (f.stamina < 25 ? 0.85 : 1.0);
+    const MAX_ACCEL = 8.5 * fatigueFactor;
+    const MAX_DECEL = 11.5;
     if (mag > 0.08) {
-      const maxSpd = f.blocking ? 2.1 : (inp.sprint && !f.exhausted ? 5.6 : (mag > 0.7 ? 3.8 : 2.3));
-      const accel = f.blocking ? 10 : 14;
-      f.vx = lerp(f.vx, (mx / Math.max(mag, 0.001)) * maxSpd * mag, 1 - Math.exp(-accel * dt));
-      f.vz = lerp(f.vz, (mz / Math.max(mag, 0.001)) * maxSpd * mag, 1 - Math.exp(-accel * dt));
+      const corridorScale = arena && arena.id === 'corridor' ? 0.92 : 1.0;
+      const maxSpd = (f.blocking ? 2.1 : (inp.sprint && !f.exhausted ? 5.6 : (mag > 0.7 ? 3.8 : 2.3))) * corridorScale;
+      const tgtVx = (mx / Math.max(mag, 0.001)) * maxSpd * mag;
+      const tgtVz = (mz / Math.max(mag, 0.001)) * maxSpd * mag;
+      const dvx = tgtVx - f.vx, dvz = tgtVz - f.vz;
+      const dvLen = Math.hypot(dvx, dvz);
+      const maxDelta = (f.blocking ? MAX_ACCEL * 0.8 : MAX_ACCEL) * dt;
+      if (dvLen <= maxDelta || dvLen < 0.0001) {
+        f.vx = tgtVx; f.vz = tgtVz;
+      } else {
+        f.vx += (dvx / dvLen) * maxDelta;
+        f.vz += (dvz / dvLen) * maxDelta;
+      }
       if (inp.sprint && !f.blocking && mag > 0.6) f.stamina = Math.max(0, f.stamina - 8 * dt);
       if (!f.blocking) f.state = inp.sprint ? 'sprint' : (mag > 0.7 ? 'jog' : 'walk');
     } else {
-      const decel = 14.5;
-      f.vx *= Math.exp(-decel * dt);
-      f.vz *= Math.exp(-decel * dt);
+      const spd = Math.hypot(f.vx, f.vz);
+      const maxDrop = MAX_DECEL * dt;
+      if (spd <= maxDrop || spd < 0.0001) {
+        f.vx = 0; f.vz = 0;
+      } else {
+        const s = (spd - maxDrop) / spd;
+        f.vx *= s; f.vz *= s;
+      }
       if (!f.blocking) f.state = Math.hypot(f.vx, f.vz) > 0.6 ? 'stop' : 'idle';
     }
   }
@@ -314,10 +331,11 @@ function resolveHit(att, def, move, callbacks) {
     return;
   }
 
-  // Clean Hit!
+  // Clean Hit! Cycle through 3 distinct physical hit reactions (left snap, right snap, gut fold)
   def.hp = Math.max(0, def.hp - move.dmg);
   def.posture = Math.max(0, def.posture - move.posture);
   def.hitFlash = 1.0;
+  def.hitVariant = ((def.hitVariant || 0) + 1) % 3;
   def.vx = nx * move.knock;
   def.vz = nz * move.knock;
   att.focus = Math.min(100, att.focus + (move.heavy ? 24 : 14));
@@ -347,8 +365,17 @@ export function constrainArena(f, arena) {
       f.z = f.z / d * maxR;
     }
   } else {
-    f.x = clamp(f.x, -(arena.halfW - pad), arena.halfW - pad);
-    f.z = clamp(f.z, -(arena.halfD - pad), arena.halfD - pad);
+    const maxX = arena.halfW - pad;
+    const maxZ = arena.halfD - pad;
+    if (Math.abs(f.x) > maxX) {
+      f.x = Math.sign(f.x) * maxX;
+      // Subtle corridor wall bounce/damp so fighters feel real confined edge resistance
+      f.vx *= arena.id === 'corridor' ? -0.25 : 0;
+    }
+    if (Math.abs(f.z) > maxZ) {
+      f.z = Math.sign(f.z) * maxZ;
+      f.vz *= 0;
+    }
   }
 }
 
@@ -357,6 +384,7 @@ export function createAI() {
   return {
     timer: 0.25,
     mode: 'neutral', // neutral | pressure | retreat | circle
+    decision: 'idle', // idle | patrol | advance | attack | defend | retreat
     strafeSign: 1,
     blockHold: 0
   };
@@ -408,7 +436,13 @@ export function computeAIInput(ai, me, opp, levelId, dt) {
     }
   }
 
-  // Movement according to intent
+  // Movement according to intent & update explicit decision label
+  if (inp.block) ai.decision = 'defend';
+  else if (inp.light || inp.heavy || inp.special) ai.decision = 'attack';
+  else if (ai.mode === 'pressure' && dist > 1.75) ai.decision = 'advance';
+  else if (ai.mode === 'retreat') ai.decision = 'retreat';
+  else ai.decision = 'patrol';
+
   if (ai.mode === 'pressure' && dist > 1.75) {
     inp.moveX = nx * 0.85 + sx * 0.28;
     inp.moveZ = nz * 0.85 + sz * 0.28;

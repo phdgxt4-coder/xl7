@@ -130,7 +130,8 @@ export function animateFighter(rig, f, time, dt) {
   let llHx = -0.18, llKx = 0.32;
   let lrHx = 0.16, lrKx = 0.28;
 
-  const breath = Math.sin(time * 3.1 + (f.id === 'p1' ? 0 : 1.7));
+  const tired = f.exhausted || f.stamina < 25 || f.hp < 28 ? 1 : 0;
+  const breath = Math.sin(time * (tired ? 5.6 : 3.1) + (f.id === 'p1' ? 0 : 1.7));
 
   if (f.state === 'ko') {
     const t = Math.min(1, f.stateTime * 2.2);
@@ -152,7 +153,17 @@ export function animateFighter(rig, f, time, dt) {
     hdX = 0.12;
   } else if (f.state === 'hitstun') {
     const t = Math.sin(Math.min(1, f.stateTime / 0.24) * Math.PI);
-    spX = -0.38 * t; chY = 0.28 * t; hdX = -0.45 * t;
+    const v = f.hitVariant || 0;
+    if (v === 0) {
+      // Left jaw snap
+      spX = -0.32 * t; chY = -0.34 * t; hdY = -0.42 * t; hdX = -0.25 * t;
+    } else if (v === 1) {
+      // Right jaw snap
+      spX = -0.32 * t; chY = 0.34 * t; hdY = 0.42 * t; hdX = -0.25 * t;
+    } else {
+      // Gut / torso fold
+      pelY = 0.94 - 0.1 * t; spX = 0.48 * t; hdX = 0.32 * t;
+    }
     alSx = -0.35; arSx = -0.25;
   } else if (f.state === 'stagger' || f.state === 'guardbreak') {
     const wobble = Math.sin(time * 12) * 0.18;
@@ -211,12 +222,12 @@ export function animateFighter(rig, f, time, dt) {
     alSx = -0.82 + s * 0.26 * amp;
     arSx = -0.82 - s * 0.26 * amp;
   } else {
-    // Active Fighting Guard Idle Sway
-    pelY = 0.93 + breath * 0.018;
-    spX = 0.10 + breath * 0.025;
+    // Active Fighting Guard Idle Sway (shows real exhaustion slump when stamina or HP low!)
+    pelY = 0.93 - tired * 0.05 + breath * (tired ? 0.028 : 0.018);
+    spX = 0.10 + tired * 0.14 + breath * (tired ? 0.055 : 0.025);
     spY = -0.28; // realistic bladed fighting stance
-    alSx = -0.86 + breath * 0.04;
-    arSx = -0.96 - breath * 0.04;
+    alSx = -0.86 + tired * 0.22 + breath * 0.04;
+    arSx = -0.96 + tired * 0.22 - breath * 0.04;
   }
 
   const k = f.state === 'attack' || f.state === 'hitstun' ? 24 : 13;
@@ -243,4 +254,17 @@ export function animateFighter(rig, f, time, dt) {
   rig.legL.knee.rotation.x = damp(rig.legL.knee.rotation.x, llKx, k, dt);
   rig.legR.hip.rotation.x = damp(rig.legR.hip.rotation.x, lrHx, k, dt);
   rig.legR.knee.rotation.x = damp(rig.legR.knee.rotation.x, lrKx, k, dt);
+
+  // Analytical vertical foot-grounding IK: keep lowest planted boot flush at y=0 (no floating or sinking!)
+  if (f.state !== 'ko') {
+    const THIGH = 0.42;
+    const SHIN_AND_SOLE = 0.485;
+    const HIP_OFFSET = -0.06;
+    const dropL = Math.cos(rig.legL.hip.rotation.x) * THIGH + Math.cos(rig.legL.hip.rotation.x + rig.legL.knee.rotation.x) * SHIN_AND_SOLE;
+    const dropR = Math.cos(rig.legR.hip.rotation.x) * THIGH + Math.cos(rig.legR.hip.rotation.x + rig.legR.knee.rotation.x) * SHIN_AND_SOLE;
+    const lowestDrop = Math.max(dropL, dropR);
+    const ikPelvisY = Math.max(0.45, lowestDrop - HIP_OFFSET);
+    // Blend gently so jump/bob nuance stays alive while preventing floor clipping/floating
+    rig.pelvis.position.y = damp(rig.pelvis.position.y, ikPelvisY, 26, dt);
+  }
 }

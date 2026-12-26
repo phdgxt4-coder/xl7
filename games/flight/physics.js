@@ -276,9 +276,16 @@ export function createFlightState(cfg) {
     score: 100,
     damage: 0,
     gpwsPullUp: false,
+    gearWarn: false,
+    egtWarn: false,
     lowFuelWarn: false,
+    hydroplaning: false,
+    lastCalloutAlt: 9999,
+    v1Called: false,
     radioMsg: 'برج المراقبة: المسار سالك، جاهز للإقلاع.',
-    radioTimer: 6
+    radioTimer: 6,
+    cgOffset: 0,
+    telemetry: { alt: 0, ias: 0, tas: 0, aoa: 0, cl: 0, cd: 0, lift: 0, drag: 0, thrust: 0, cg: 0, phase: 'LINEUP' }
   };
 
   // Apply starting scenario
@@ -341,6 +348,21 @@ export function createFlightState(cfg) {
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
 
+// Deterministic smooth 1D value-noise (Perlin-style cubic Hermite interpolation) for gusts & turbulence
+function hash1(n) {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return (s - Math.floor(s)) * 2 - 1;
+}
+function smoothNoise1D(x) {
+  const i = Math.floor(x);
+  const f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return hash1(i) * (1 - u) + hash1(i + 1) * u;
+}
+function fbmNoise1D(x) {
+  return smoothNoise1D(x) * 0.58 + smoothNoise1D(x * 2.13 + 11.4) * 0.28 + smoothNoise1D(x * 4.27 + 29.1) * 0.14;
+}
+
 export function stepFlightPhysics(s, input, dt, groundHeightAt) {
   if (s.crashed || s.parkedSuccess) return;
   dt = Math.min(dt, 0.05);
@@ -352,7 +374,10 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
   // Assist tuning
   const assistLevel = s.assist === 'beginner' ? 1 : (s.assist === 'hardcore' ? 0 : 0.45);
 
-  // Total mass (empty + fuel)
+  // Total mass (empty + fuel) and fuel-dependent Center of Gravity (CG) offset
+  const fuelRatio = ac.fuelMax > 0 ? clamp(s.fuel / ac.fuelMax, 0, 1) : 0;
+  // Positive cgOffset = heavier forward nose (more stable, slight nose-down tendency); full fuel shifts CG subtly
+  s.cgOffset = (fuelRatio - 0.5) * (ac.type === 'airliner' ? 0.14 : ac.type === 'fighter' ? 0.08 : 0.11);
   const totalMass = ac.massEmpty + s.fuel;
   const g = 9.81;
 
@@ -422,16 +447,17 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
   const tempK = Math.max(216.65, 288.15 - 0.0065 * altM);
   s.airDensity = 1.225 * Math.pow(tempK / 288.15, 4.256);
 
-  // Weather: wind + gusts + wind shear near ground
+  // Weather: wind + smooth fBM value-noise gusts + wind shear near ground
   const t = s.flightTime;
-  const gustWave = Math.sin(t * 0.7) * 0.5 + Math.sin(t * 1.9 + 1.2) * 0.35 + Math.cos(t * 3.1) * 0.15;
-  const shear = altM < 90 && wx.windSpeed > 8 ? Math.sin(t * 1.3) * 0.35 * (1 - altM / 90) : 0;
+  const gustWave = fbmNoise1D(t * 0.48);
+  const altTurbScale = clamp(0.35 + altM / 180, 0.35, 1.0);
+  const shear = altM < 90 && wx.windSpeed > 8 ? smoothNoise1D(t * 0.9 + 5.2) * 0.38 * (1 - altM / 90) : 0;
   const curWind = Math.max(0, wx.windSpeed + gustWave * wx.gust + shear * wx.windSpeed);
   s.windX = Math.sin(wx.windDir) * curWind;
   s.windZ = Math.cos(wx.windDir) * curWind;
 
-  const turbMult = wx.turbulence * (s.assist === 'hardcore' ? 1.25 : s.assist === 'beginner' ? 0.35 : 0.85);
-  s.turbulenceShake = turbMult * (0.25 + 0.75 * Math.abs(Math.sin(t * 4.3) * Math.cos(t * 2.7)));
+  const turbMult = wx.turbulence * altTurbScale * (s.assist === 'hardcore' ? 1.25 : s.assist === 'beginner' ? 0.35 : 0.85);
+  s.turbulenceShake = turbMult * (0.2 + 0.8 * Math.abs(fbmNoise1D(t * 2.1 + 41.7)));
 
   // Build aircraft local orthonormal basis (Yaw Y -> Pitch X -> Roll Z)
   const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw);
@@ -493,7 +519,8 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
   const qDyn = 0.5 * s.airDensity * vFwd * Math.max(0, vFwd);
   const liftMag = qDyn * ac.wingArea * cl;
   const cdInd = (cl * cl) / (Math.PI * ac.aspectRatio * 0.82) * (1 - s.groundEffect * 0.28);
-  const cdTot = ac.cd0 + ac.cdFlap * s.flaps + ac.cdGear * s.gear + ac.cdSpoiler * s.spoilers + cdInd;
+  const cdWindmill = s.engineFailed ? 0.018 : 0;
+  const cdTot = ac.cd0 + ac.cdFlap * s.flaps + ac.cdGear * s.gear + ac.cdSpoiler * s.spoilers + cdInd + cdWindmill;
   const dragMag = qDyn * ac.wingArea * cdTot;
   const sideForce = -0.5 * s.airDensity * vRight * Math.abs(vRight) * ac.wingArea * 0.36;
 
@@ -506,11 +533,11 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
   let fy = fwdY * (thrustMag - dragMag) + upY * liftMag + rightY * sideForce - totalMass * g;
   let fz = fwdZ * (thrustMag - dragMag) + upZ * liftMag + rightZ * sideForce;
 
-  // Turbulence gust forces
+  // Turbulence gust forces (smooth fBM noise — no unnatural periodic sine bobbing)
   if (!s.onGround && wx.turbulence > 0.05) {
     const tForce = totalMass * turbMult * 2.1;
-    fy += Math.sin(t * 3.7) * tForce;
-    fx += Math.cos(t * 2.9 + 0.5) * tForce * 0.6;
+    fy += fbmNoise1D(t * 1.65 + 7.3) * tForce;
+    fx += fbmNoise1D(t * 1.35 + 19.8) * tForce * 0.6;
   }
 
   // Smooth control surface animations
@@ -522,8 +549,8 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
   const ctrlFactor = clamp(Math.pow(Math.max(0, s.ias) / Math.max(20, ac.vRotate), 1.1), 0.14, 1.35);
 
   if (!s.onGround) {
-    // Airborne angular dynamics
-    const trimPitch = s.trim * 0.25;
+    // Airborne angular dynamics (with fuel CG pitch trim effect)
+    const trimPitch = s.trim * 0.25 - s.cgOffset * 0.65;
     let pTgt = -inRoll * ac.rollAuth * ctrlFactor;
     let qTgt = (-inPitch + trimPitch) * ac.pitchAuth * ctrlFactor;
     let rTgt = -inYaw * ac.yawAuth * ctrlFactor;
@@ -536,15 +563,15 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
     }
     if (s.stall && s.assist !== 'beginner') {
       qTgt -= 0.48; // nose naturally drops in a real stall
-      pTgt += Math.sin(t * 9.0) * 0.32; // wing drop buffet
+      pTgt += fbmNoise1D(t * 4.5 + 3.1) * 0.34; // wing drop buffet
     } else if (s.stall && s.assist === 'beginner') {
       qTgt -= 0.2;
     }
 
     // Turbulence angular kicks
     if (wx.turbulence > 0.1) {
-      pTgt += Math.sin(t * 4.8) * turbMult * 0.26;
-      qTgt += Math.cos(t * 3.9) * turbMult * 0.15;
+      pTgt += fbmNoise1D(t * 2.4 + 55.2) * turbMult * 0.26;
+      qTgt += fbmNoise1D(t * 1.9 + 82.4) * turbMult * 0.15;
     }
 
     s.pRate = lerp(s.pRate, pTgt, dt * ac.dampRoll);
@@ -582,9 +609,12 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
     const inRunwayBounds = Math.abs(s.x) <= RUNWAY.width * 0.6 && Math.abs(s.z) <= s.rwyLen * 0.54;
     s.onRunway = inRunwayBounds;
 
-    // Friction: wet runway cuts braking grip dramatically!
+    // Friction: wet runway cuts braking grip dramatically, and high speed triggers hydroplaning!
+    s.hydroplaning = wx.wetRunway && inRunwayBounds && s.groundSpeed > 38;
     const muRoll = inRunwayBounds ? (wx.wetRunway ? 0.022 : 0.018) : 0.095;
-    const muBrake = inRunwayBounds ? (wx.wetRunway ? 0.36 : 0.68) : 0.28;
+    const muBrake = inRunwayBounds
+      ? (s.hydroplaning ? 0.19 : (wx.wetRunway ? 0.36 : 0.68))
+      : 0.28;
     const normalForce = Math.max(0, totalMass * g - liftMag);
 
     // Ground resistance + braking
@@ -593,10 +623,14 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
     const groundFwdForce = (thrustMag - dragMag - dragRoll - brakeDecel * (vFwd >= 0 ? 1 : 0));
 
     // Align horizontal motion with fuselage (tire lateral grip)
-    const latGrip = wx.wetRunway ? 4.2 : 8.5;
+    const latGrip = s.hydroplaning ? 2.6 : (wx.wetRunway ? 4.2 : 8.5);
     let speedFwd = s.vx * fwdX + s.vz * fwdZ;
     let speedLat = s.vx * rightX + s.vz * rightZ;
     speedFwd += (groundFwdForce / totalMass) * dt;
+    if (!s.v1Called && s.touchdownCount === 0 && speedFwd > ac.vRotate * 0.9) {
+      s.v1Called = true;
+      setRadio(s, 'V1 — Rotate! اسحب المقود بلطف للإقلاع.');
+    }
     if (s.brakes > 0.2 && Math.abs(speedFwd) < 1.2 && thrustMag < totalMass * 1.1) speedFwd = 0;
     speedFwd = Math.max(-6, speedFwd);
     speedLat = lerp(speedLat, 0, dt * latGrip);
@@ -695,11 +729,44 @@ export function stepFlightPhysics(s, input, dt, groundHeightAt) {
     s.y = minCenterY;
   }
 
-  // GPWS ground proximity warning
+  // GPWS, Gear & EGT warnings
+  const altFt = s.altAgl * 3.28084;
   s.gpwsPullUp = !s.onGround && s.altAgl < 95 && s.vsFpm < -850 && s.gear < 0.7;
+  s.gearWarn = !s.onGround && altFt < 320 && s.vs < -1.0 && s.gear < 0.85 && ac.gearRetractable;
+  s.egtWarn = !s.engineFailed && s.engineTemp > 760;
+
+  // Descending altitude radio callouts
+  if (!s.onGround && s.vs < -1.2) {
+    for (const h of [500, 200, 100, 50]) {
+      if (s.lastCalloutAlt > h && altFt <= h) {
+        s.lastCalloutAlt = h;
+        s.calloutPending = h;
+        setRadio(s, `نداء ارتفاع: ${h} قدم${h === 50 ? ' — ابدأ رفع المقدمة برفق (Flare)' : ''}`);
+        break;
+      }
+    }
+  } else if (altFt > 650) {
+    s.lastCalloutAlt = 9999;
+  }
 
   // Update Flight Phase state machine
   updatePhase(s, ac);
+
+  // Zero-GC telemetry snapshot update
+  const tel = s.telemetry;
+  if (tel) {
+    tel.alt = s.alt;
+    tel.ias = s.ias;
+    tel.tas = s.tas;
+    tel.aoa = s.aoa;
+    tel.cl = cl;
+    tel.cd = cdTot;
+    tel.lift = liftMag;
+    tel.drag = dragMag;
+    tel.thrust = thrustMag;
+    tel.cg = s.cgOffset;
+    tel.phase = s.phase;
+  }
 }
 
 function setRadio(s, text) {

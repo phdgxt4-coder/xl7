@@ -142,7 +142,7 @@ export class FlightAudio {
     const rainTarget = (wx.rain * 0.14) + (s.onGround && wx.wetRunway && s.groundSpeed > 15 ? 0.11 : 0);
     this.rainGain.gain.setTargetAtTime(rainTarget * (inCockpit ? 0.55 : 1.0), now, 0.2);
 
-    // Stall horn / GPWS alarm
+    // Stall horn / GPWS / Landing Gear alarm
     if (s.stallWarn && now - this.lastBeep > 0.36) {
       this.lastBeep = now;
       this.tone(880, 0.14, 'square', 0.08);
@@ -150,6 +150,17 @@ export class FlightAudio {
       this.lastBeep = now;
       this.tone(540, 0.16, 'sawtooth', 0.09);
       setTimeout(() => this.tone(720, 0.18, 'sawtooth', 0.09), 190);
+    } else if (s.gearWarn && now - this.lastBeep > 0.85) {
+      this.lastBeep = now;
+      this.tone(440, 0.22, 'triangle', 0.07);
+    }
+    // Occasional distant thunder rumble during storm weather
+    if (wx.id === 'storm' && Math.random() < 0.0022) {
+      this.tone(52 + Math.random() * 22, 0.9, 'sawtooth', 0.08 * cabinMuffle);
+    }
+    // Runway rollout low tire rumble
+    if (s.onGround && s.groundSpeed > 12 && Math.random() < 0.18) {
+      this.tone(48 + Math.min(40, s.groundSpeed * 0.4), 0.08, 'triangle', 0.025 * cabinMuffle);
     }
   }
 
@@ -178,6 +189,7 @@ export class FlightAudio {
 
   playServo() { this.tone(240, 0.14, 'triangle', 0.04); }
   playRadioClick() { this.tone(1250, 0.045, 'square', 0.035); }
+  playCallout() { this.tone(980, 0.09, 'sine', 0.05); }
   playCrash() {
     this.tone(58, 0.55, 'sawtooth', 0.28);
     this.tone(120, 0.35, 'square', 0.16);

@@ -100,6 +100,15 @@ export class CombatAudio {
     this.noiseBurst(0.38, 420, 0.8, 0.2);
   }
 
+  playExertion(heavy = false) {
+    this.noiseBurst(heavy ? 0.14 : 0.08, heavy ? 520 : 760, 2.2, heavy ? 0.075 : 0.04);
+  }
+
+  playHeartbeat() {
+    this.tone(68, 42, 0.14, 0.14, 'sine');
+    setTimeout(() => this.tone(58, 36, 0.16, 0.10, 'sine'), 190);
+  }
+
   dispose() {
     try { this.ctx?.close(); } catch {}
     this.ctx = null;

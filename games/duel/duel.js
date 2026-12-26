@@ -145,6 +145,7 @@ function startRound(resetWins = false) {
   roundTimer = 99;
   roundPaused = false;
   hitstopTimer = 0;
+  physAccum = 0;
   camShake = 0;
   matchActive = true;
 
@@ -252,7 +253,12 @@ document.getElementById('btn-end-menu').addEventListener('click', () => {
   document.getElementById('start-ov').classList.remove('hidden');
 });
 function exitGame() {
+  disposed = true;
+  cancelAnimationFrame(rafId);
+  clearTimeout(timerId);
   audio.dispose();
+  clearScene();
+  renderer.dispose();
   try { if (window.parent && window.parent !== window) { window.parent.postMessage({ xl7: 'game-close' }, '*'); return; } } catch {}
   window.history.back();
 }
@@ -278,6 +284,30 @@ window.addEventListener('message', e => {
   if (d.xl7mp === 'event' && d.event === 'state' && d.payload) {
     remoteState = d.payload;
   }
+  if (d.xl7mp === 'event' && d.event === 'action' && d.payload && p1 && p2) {
+    const a = d.payload;
+    if (a.kind === 'hit') {
+      p1.hp = Math.max(0, p1.hp - (a.dmg || 0));
+      p1.posture = Math.max(0, p1.posture - (a.posture || 0));
+      p1.hitVariant = ((p1.hitVariant || 0) + 1) % 3;
+      p1.state = a.heavy ? 'stagger' : 'hitstun';
+      p1.stateTime = 0; p1.stateDur = a.heavy ? 0.45 : 0.24;
+      audio.playHit(!!a.heavy);
+      camShake = a.heavy ? 0.22 : 0.09;
+      spawnSparks(p1.x, 1.35, p1.z, a.heavy ? 0xfbbf24 : 0xfff5e0, a.heavy ? 10 : 6);
+      if (p1.hp <= 0) {
+        p1.state = 'ko'; p1.stateTime = 0; p2.state = 'victory';
+        slowMoTimer = 0.85;
+        finishRound('p2', 'سقوط! K.O');
+      }
+    } else if (a.kind === 'parry') {
+      p1.state = 'stagger'; p1.stateTime = 0; p1.stateDur = 0.65;
+      audio.playParry(); showBanner('تصدّى لـ ضربتك!', 0.75);
+    } else if (a.kind === 'gb') {
+      p1.state = 'guardbreak'; p1.stateTime = 0; p1.stateDur = 1.15;
+      audio.playGuardBreak(); showBanner('انكسر دفاعك!', 0.85);
+    }
+  }
 });
 try { window.parent?.postMessage({ xl7mp: 'ready', room: 'duel' }, '*'); } catch {}
 
@@ -289,6 +319,9 @@ const callbacks = {
     hitstopTimer = move.heavy ? 0.065 : 0.032;
     camShake = move.heavy ? 0.24 : 0.09;
     spawnSparks((att.x + def.x) * 0.5, 1.35, (att.z + def.z) * 0.5, move.heavy ? 0xfbbf24 : 0xfff5e0, move.heavy ? 12 : 6);
+    if (cfg.mode === 'pvp' && peerConnected && att.id === 'p1') {
+      try { window.parent?.postMessage({ xl7mp: 'send', event: 'action', payload: { kind: 'hit', dmg: move.dmg, posture: move.posture, heavy: move.heavy } }, '*'); } catch {}
+    }
   },
   onBlock: (att, def, move) => {
     audio.playBlock(move.heavy);
@@ -302,22 +335,31 @@ const callbacks = {
     camShake = 0.16;
     showBanner('صدّ مثالي! PARRY', 0.75);
     spawnSparks((att.x + def.x) * 0.5, 1.4, (att.z + def.z) * 0.5, 0x38bdf8, 16);
+    if (cfg.mode === 'pvp' && peerConnected && def.id === 'p1') {
+      try { window.parent?.postMessage({ xl7mp: 'send', event: 'action', payload: { kind: 'parry' } }, '*'); } catch {}
+    }
   },
   onGuardBreak: (att, def) => {
     audio.playGuardBreak();
     hitstopTimer = 0.09;
     camShake = 0.28;
-    showBanner('كسر الدفاع!', 0.9);
+    showBanner('كسر الدفاع! — FINISH', 1.0);
     spawnSparks(def.x, 1.3, def.z, 0xf97316, 18);
+    if (cfg.mode === 'pvp' && peerConnected && att.id === 'p1') {
+      try { window.parent?.postMessage({ xl7mp: 'send', event: 'action', payload: { kind: 'gb' } }, '*'); } catch {}
+    }
   },
-  onEvade: () => {
+  onEvade: (def) => {
     audio.playWhoosh(false);
+    spawnSparks(def.x, 0.12, def.z, 0x94a3b8, 5);
     showBanner('مراوغة!', 0.45);
   },
   onKO: (att, def) => {
     hitstopTimer = 0.12;
+    slowMoTimer = 0.85;
     camShake = 0.35;
     spawnSparks(def.x, 1.25, def.z, 0xef4444, 22);
+    spawnSparks(def.x, 0.12, def.z, 0xa8a29e, 14);
     finishRound(att.id, att.id === 'p1' ? 'ضربة قاضية! K.O' : 'سقوط! K.O');
   }
 };
@@ -325,6 +367,10 @@ const callbacks = {
 /* ---------------- Main Render & Physics Loop ---------------- */
 let disposed = false, rafId = 0, timerId = 0;
 let lastTime = performance.now();
+let slowMoTimer = 0, lastHeartbeat = 0;
+const FIXED_DT = 1 / 120;
+const MAX_SUBSTEPS = 6;
+let physAccum = 0;
 const _camPos = new THREE.Vector3(0, 2.8, 7.6);
 const _camLook = new THREE.Vector3(0, 1.2, 0);
 const _camTarget = new THREE.Vector3();
@@ -386,28 +432,48 @@ function tick() {
         }
       }
 
-      const prevState1 = p1.state;
+      if (slowMoTimer > 0) { slowMoTimer -= dt; dt *= 0.35; }
       const inp1 = readLocalInput();
-      updateFighter(p1, inp1, p2, arena, dt, callbacks);
-      if (p1.state === 'attack' && prevState1 !== 'attack') audio.playWhoosh(p1.moveId === 'heavy' || p1.moveId === 'special');
+      physAccum = Math.min(physAccum + dt, FIXED_DT * MAX_SUBSTEPS);
+      let firstSubstep = true;
+      while (physAccum >= FIXED_DT) {
+        const prevState1 = p1.state;
+        const subInp1 = firstSubstep
+          ? inp1
+          : { moveX: inp1.moveX, moveZ: inp1.moveZ, light: false, heavy: false, special: false, dodge: false, block: inp1.block, sprint: inp1.sprint };
+        firstSubstep = false;
 
-      if (cfg.mode === 'pvp' && peerConnected && remoteState) {
-        // Mirror online friend smoothly
-        p2.x = THREE.MathUtils.lerp(p2.x, -(remoteState.x || 0), 1 - Math.exp(-14 * dt));
-        p2.z = THREE.MathUtils.lerp(p2.z, -(remoteState.z || 0), 1 - Math.exp(-14 * dt));
-        p2.yaw = (remoteState.yaw || 0) + Math.PI;
-        p2.state = remoteState.state || 'idle';
-        p2.moveId = remoteState.moveId || null;
-        p2.stateTime = remoteState.stateTime || 0;
-        p2.blocking = !!remoteState.blocking;
-        p2.hp = typeof remoteState.hp === 'number' ? remoteState.hp : p2.hp;
-        p2.stamina = typeof remoteState.stamina === 'number' ? remoteState.stamina : p2.stamina;
-        p2.posture = typeof remoteState.posture === 'number' ? remoteState.posture : p2.posture;
-      } else {
-        const prevState2 = p2.state;
-        const inp2 = computeAIInput(aiState, p2, p1, cfg.aiLevel, dt);
-        updateFighter(p2, inp2, p1, arena, dt, callbacks);
-        if (p2.state === 'attack' && prevState2 !== 'attack') audio.playWhoosh(p2.moveId === 'heavy');
+        updateFighter(p1, subInp1, p2, arena, FIXED_DT, callbacks);
+        if (p1.state === 'attack' && prevState1 !== 'attack') {
+          const isH = p1.moveId === 'heavy' || p1.moveId === 'special' || p1.moveId === 'finisher';
+          audio.playWhoosh(isH);
+          audio.playExertion(isH);
+        }
+
+        if (cfg.mode === 'pvp' && peerConnected && remoteState) {
+          // Mirror online friend smoothly
+          p2.x = THREE.MathUtils.lerp(p2.x, -(remoteState.x || 0), 1 - Math.exp(-14 * FIXED_DT));
+          p2.z = THREE.MathUtils.lerp(p2.z, -(remoteState.z || 0), 1 - Math.exp(-14 * FIXED_DT));
+          p2.yaw = (remoteState.yaw || 0) + Math.PI;
+          p2.state = remoteState.state || 'idle';
+          p2.moveId = remoteState.moveId || null;
+          p2.stateTime = remoteState.stateTime || 0;
+          p2.blocking = !!remoteState.blocking;
+          p2.hp = typeof remoteState.hp === 'number' ? remoteState.hp : p2.hp;
+          p2.stamina = typeof remoteState.stamina === 'number' ? remoteState.stamina : p2.stamina;
+          p2.posture = typeof remoteState.posture === 'number' ? remoteState.posture : p2.posture;
+        } else {
+          const prevState2 = p2.state;
+          const inp2 = computeAIInput(aiState, p2, p1, cfg.aiLevel, FIXED_DT);
+          updateFighter(p2, inp2, p1, arena, FIXED_DT, callbacks);
+          if (p2.state === 'attack' && prevState2 !== 'attack') audio.playWhoosh(p2.moveId === 'heavy');
+        }
+        physAccum -= FIXED_DT;
+        if (hitstopTimer > 0) { physAccum = 0; break; }
+      }
+      if (!roundPaused && p1.hp > 0 && p1.hp < 26 && now - lastHeartbeat > 1100) {
+        lastHeartbeat = now;
+        audio.playHeartbeat();
       }
 
       // Broadcast local fighter state for online 1v1
@@ -451,6 +517,11 @@ function tick() {
     _lookTarget.set(midX, 1.18, midZ);
     _camPos.lerp(_camTarget, 1 - Math.exp(-7 * dt));
     _camLook.lerp(_lookTarget, 1 - Math.exp(-9 * dt));
+    const targetFov = THREE.MathUtils.clamp(43 + dist * 1.4, 43, 52);
+    if (Math.abs(camera.fov - targetFov) > 0.08) {
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6 * dt));
+      camera.updateProjectionMatrix();
+    }
     camShake = Math.max(0, camShake - dt * 1.4);
     const shkX = (Math.random() - 0.5) * camShake;
     const shkY = (Math.random() - 0.5) * camShake;
