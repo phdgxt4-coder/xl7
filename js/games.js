@@ -130,8 +130,6 @@
     closeMpChannel();
     var dg = $('dg-frame-wrap');
     if (dg) dg.remove();
-    var g3d = $('g3d-frame-wrap');
-    if (g3d) g3d.remove();
   }
 
   /* ---------------- Listen for embedded game iframe messages ---------------- */
@@ -207,47 +205,22 @@
 
   /* ---------------- Games catalog (ALL 4 games support 2 players!) ---------------- */
   var GAMES = [
-    {
+{
       id: 'draw',
       name: 'ارسم وخمّن',
-      emoji: '🎨',
       tag: 'لاعبين لايف — واحد يرسم والتاني يخمّن',
       badge: '2 لاعبين لايف',
       cls: 'g-card-draw'
     },
-    {
+{
       id: 'xo',
       name: 'إكس أو',
-      emoji: '✨',
       tag: 'تحدي ٣×٣ أونلاين بينكم أو نفس الموبايل',
       badge: '2 لاعبين',
       cls: 'g-card-xo'
-    },
-    {
-      id: 'flight',
-      name: 'محاكي الطيران الواقعي 3D',
-      emoji: '✈️',
-      tag: 'سيسنا، F-16، A320 — فيزياء جوية، طقس، قمرة، ١٣ تحدي ولاعبين لايف!',
-      badge: '3D · 2 لاعبين',
-      cls: 'g-card-flight'
-    },
-    {
-      id: 'duel',
-      name: 'قتال 1 ضد 1 واقعي',
-      emoji: '🥊',
-      tag: 'مواجهة فردية حادة — صدّ احترافي، لياقة، ٧ ساحات، 4 مستويات AI ولايف!',
-      badge: '3D · 1v1 لايف',
-      cls: 'g-card-duel'
-    },
-    {
-      id: 'shooter',
-      name: 'حرب وضرب نار 3D',
-      emoji: '🎯',
-      tag: 'معركة تكتيكية بجنود حقيقيين — تعاوني أو 1v1 ضد بعض!',
-      badge: '3D · 2 لاعبين',
-      cls: 'g-card-shooter'
     }
   ];
+
 
   async function refreshMembers() {
     try {
@@ -309,7 +282,7 @@
   }
 
   function back() {
-    var hasFrame = $('dg-frame-wrap') || $('g3d-frame-wrap');
+    var hasFrame = $('dg-frame-wrap');
     if (hasFrame) {
       closeEmbeddedFrames();
       G.current = null;
@@ -538,40 +511,9 @@
   }
 
   /* ---------------- 3 & 4. Full-screen 3D multiplayer game launcher ---------------- */
-  function open3D(id, url, bg) {
-    closeEmbeddedFrames();
-    var wrap = el('div');
-    wrap.id = 'g3d-frame-wrap';
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:80;background:' + (bg || '#070a10') + ';';
-    var fr = document.createElement('iframe');
-    var q = new URLSearchParams({
-      v: '3',
-      sound: G.sound ? '1' : '0',
-      seat: String(seat()),
-      name: myName(),
-      peer: peerName()
-    });
-    fr.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + q.toString();
-    fr.style.cssText = 'width:100%;height:100%;border:0;display:block;background:' + (bg || '#070a10');
-    fr.setAttribute('allow', 'fullscreen; autoplay; pointer-lock');
-    wrap.appendChild(fr);
-    document.body.appendChild(wrap);
-    G.render = null;
-    G.current = id;
-    openMpChannel(id, fr);
-  }
 
-  function openFlight() {
-    open3D('flight', 'games/flight/index.html', '#071324');
-  }
 
-  function openDuel() {
-    open3D('duel', 'games/duel/index.html', '#0d0e12');
-  }
 
-  function openShooter() {
-    open3D('shooter', 'games/shooter/index.html', '#1c130b');
-  }
 
   /* ---------------- router ---------------- */
   async function openGame(id) {
@@ -579,9 +521,6 @@
     if ($('games-hub')) $('games-hub').classList.add('hidden');
     if ($('game-stage')) $('game-stage').classList.remove('hidden');
     if (id === 'draw') { openDg(); return; }
-    if (id === 'flight') { openFlight(); return; }
-    if (id === 'duel') { openDuel(); return; }
-    if (id === 'shooter') { openShooter(); return; }
     if (id === 'xo') {
       var r1 = await loadRow('xo', xoInit());
       xoMount(); G.render = xoRender; xoRender(r1.state);
@@ -590,9 +529,7 @@
   }
 
   G.openDg = openDg;
-  G.openFlight = openFlight;
   G.openDuel = openDuel;
-  G.openShooter = openShooter;
   G.openHub = openHub;
   G.back = back;
 })();
