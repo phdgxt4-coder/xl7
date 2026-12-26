@@ -275,3 +275,9 @@
 #games .topbar{display:flex;flex-direction:row;align-items:center;height:var(--head-h);min-height:var(--head-h);gap:var(--s2)}
 #games .topbar-main{flex:0 0 auto;flex-direction:row;align-items:center;gap:var(--s2);height:auto;overflow:visible}
 #games .topbar-sub{height:auto;min-height:12px;line-height:1.2;align-self:center;margin:0;font-size:var(--f-meta);color:var(--ink-dim);overflow:visible;max-width:60vw}
+
+/* games header: title paints in the same 60px row as the back button */
+#games .topbar{display:flex;flex-direction:row;align-items:center;gap:var(--s2);height:var(--head-h);min-height:var(--head-h);overflow:visible}
+#games .topbar-main{display:flex;flex-direction:row;align-items:center;gap:var(--s2);flex:1 1 auto;min-width:0;height:auto;overflow:visible}
+#games .games-title{margin:0;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink);white-space:nowrap}
+#games .topbar-sub{display:none}
