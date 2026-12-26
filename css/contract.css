@@ -94,3 +94,9 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 .media-wrap img{display:block;width:100%;height:auto;border-radius:14px;background:var(--chip-bg);transition:filter .18s ease,opacity .18s ease}
 .media-wrap img.is-thumb{filter:blur(10px);transform:scale(1.01)}
 .media-wrap video{width:100%;height:auto;display:block;border-radius:14px;background:#000}
+
+/* lightbox: black stage, pinch/drag gestures, a page counter */
+.lightbox{background:#000}
+.lb-stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.lb-stage img.lb-img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .12s ease,opacity .12s ease;will-change:transform;user-select:none;-webkit-user-drag:none}
+.lb-count{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:var(--f-meta);color:rgba(255,255,255,.75);background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px}
