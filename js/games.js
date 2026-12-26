@@ -252,13 +252,24 @@
 
     var ctrl = el('div', 'games-ctrl-row');
     ctrl.innerHTML = '<span class="games-ctrl-title">كل الألعاب للاعبين اتنين لايف</span>';
-    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''), G.sound ? 'الصوت شغال' : 'الصوت مقفول');
+    function soundFace(on) {
+      var spk = '<path d="M4 9v6h3l5 4V5L7 9H4z"/>';
+      var extra = on
+        ? '<path d="M16 9.5a3.5 3.5 0 010 5"/><path d="M18.5 7a7 7 0 010 10"/>'
+        : '<path d="M16.5 10l4 4M20.5 10l-4 4"/>';
+      return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + spk + extra + '</svg>' +
+        '<span>' + (on ? 'الصوت شغال' : 'الصوت مقفول') + '</span>';
+    }
+    var sBtn = el('button', 'g-sound-btn' + (G.sound ? ' on' : ''));
     sBtn.type = 'button';
+    sBtn.innerHTML = soundFace(G.sound);
+    sBtn.setAttribute('aria-label', G.sound ? 'الصوت شغال' : 'الصوت مقفول');
     sBtn.addEventListener('click', function () {
       G.sound = !G.sound;
       try { localStorage.setItem('xl7.gsound', G.sound ? '1' : '0'); } catch (e) {}
       sBtn.classList.toggle('on', G.sound);
-      sBtn.textContent = G.sound ? 'الصوت شغال' : 'الصوت مقفول';
+      sBtn.innerHTML = soundFace(G.sound);
+      sBtn.setAttribute('aria-label', G.sound ? 'الصوت شغال' : 'الصوت مقفول');
       if (G.sound) sfxTap();
     });
     ctrl.appendChild(sBtn);
