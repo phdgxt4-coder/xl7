@@ -257,3 +257,12 @@
 /* thumb-sized controls in the games hub */
 #games-back{min-width:44px;min-height:44px}
 .g-sound-btn{min-height:44px;padding:0 12px;display:inline-flex;align-items:center;gap:7px}
+
+/* sticker: take someone else's sticker into your own set */
+.st-cell .st-take{
+  position:absolute;inset-block-start:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;
+  border:1px solid var(--head-border);background:var(--me-bg);color:var(--me-fg);
+  font:700 12px/1 var(--font);display:grid;place-items:center;padding:0;z-index:2;
+}
+.st-cell .st-take:active{transform:scale(.9)}
+.st-hint{margin:10px 2px 0;font-size:12px;line-height:1.7;color:var(--ink-dim2)}
