@@ -70,3 +70,10 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 /* the empty state sits in the middle of the space it owns, not at the top */
 #messages{display:flex;flex-direction:column}
 #messages .empty{margin:auto;text-align:center;padding-block:var(--s6)}
+
+/* sticker studio: overlay canvas for the crop marquee + tool chips */
+.studio-preview{position:relative}
+#st-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#st-tools-row{flex-wrap:wrap}
+#st-tools-row .st-chip{min-height:36px}
+.studio-card .dialog-input{margin-top:8px}

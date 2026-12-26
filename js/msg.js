@@ -1323,14 +1323,19 @@
         text: '',
         textColor: '#ffffff',
         textPos: 'bottom',
-        name: 'ستيكر'
+        name: 'ستيكر',
+        tool: 'none',      // 'none' | 'pen' | 'erase' | 'crop'
+        strokes: [],       // {mode:'pen'|'erase', color, size, pts:[[x,y],…]}
+        crop: null,        // {sx,sy,sw,sh} in image pixels
+        packName: ''
       };
 
       var w = el('div', 'confirm-wrap studio-wrap');
       var card = el('div', 'confirm-card studio-card');
       card.innerHTML =
         '<div class="studio-head"><b>استوديو الستيكرز</b><button type="button" class="icon-btn" id="st-x" aria-label="إغلاق">✕</button></div>' +
-        '<div class="studio-preview"><canvas id="st-canvas" width="512" height="512"></canvas></div>' +
+        '<div class="studio-preview"><canvas id="st-canvas" width="512" height="512"></canvas>' +
+          '<canvas id="st-overlay" width="512" height="512"></canvas></div>' +
         '<div class="studio-controls">' +
           '<div class="studio-row" id="st-shapes">' +
             '<button type="button" class="st-chip" data-shape="full">كامل</button>' +
@@ -1343,7 +1348,15 @@
             '<label class="st-toggle"><input type="checkbox" id="st-brd" checked><span>إطار أبيض</span></label>' +
           '</div>' +
           '<div class="studio-slider" id="st-tol-row"><span>حساسية القص</span><input type="range" id="st-tol" min="15" max="110" value="48"></div>' +
+          '<div class="studio-row" id="st-tools-row">' +
+            '<button type="button" class="st-chip" data-tool="crop">قص</button>' +
+            '<button type="button" class="st-chip" data-tool="pen">قلم</button>' +
+            '<button type="button" class="st-chip" data-tool="erase">مسّاحة</button>' +
+            '<button type="button" class="st-chip" id="st-undo">تراجع</button>' +
+            '<button type="button" class="st-chip" id="st-reset-crop">الصورة كاملة</button>' +
+          '</div>' +
           '<input type="text" class="dialog-input st-cap-inp" id="st-text" maxlength="28" placeholder="اكتب جملة على الستيكر (اختياري)…">' +
+          '<input type="text" class="dialog-input" id="st-pack" maxlength="20" placeholder="اسم الباك (اختياري — سيبه فاضي للباك الأساسي)…">' +
           '<div class="studio-row" id="st-colors">' +
             '<button type="button" class="st-col active" data-col="#ffffff" style="background:#ffffff"></button>' +
             '<button type="button" class="st-col" data-col="#ffd166" style="background:#ffd166"></button>' +
@@ -1397,8 +1410,9 @@
         var tx = tmp.getContext('2d');
 
         var inner = size - pad * 2;
-        var sc = Math.min(inner / img.width, inner / img.height);
-        var dw = Math.round(img.width * sc), dh = Math.round(img.height * sc);
+        var crop = state.crop || { sx: 0, sy: 0, sw: img.width, sh: img.height };
+        var sc = Math.min(inner / crop.sw, inner / crop.sh);
+        var dw = Math.round(crop.sw * sc), dh = Math.round(crop.sh * sc);
         var dx = Math.round((size - dw) / 2), dy = Math.round((size - dh) / 2);
 
         tx.save();
@@ -1406,7 +1420,7 @@
           applyShapePath(tx, size, pad);
           tx.clip();
         }
-        tx.drawImage(img, dx, dy, dw, dh);
+        tx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, dx, dy, dw, dh);
         tx.restore();
 
         if (state.cutout) {
@@ -1473,6 +1487,24 @@
 
         ctx.drawImage(tmp, 0, 0);
 
+        // Pen / eraser strokes, replayed in canvas space
+        if (state.strokes.length) {
+          ctx.save();
+          state.strokes.forEach(function (st) {
+            if (!st.pts || st.pts.length < 2) return;
+            ctx.globalCompositeOperation = st.mode === 'erase' ? 'destination-out' : 'source-over';
+            ctx.strokeStyle = st.color || '#ffffff';
+            ctx.lineWidth = st.size || 14;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(st.pts[0][0], st.pts[0][1]);
+            for (var pi = 1; pi < st.pts.length; pi++) ctx.lineTo(st.pts[pi][0], st.pts[pi][1]);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
         // Optional bold Arabic/English caption with outline
         if (state.text.trim()) {
           var txt = state.text.trim();
@@ -1492,6 +1524,106 @@
       }
 
       renderPreview();
+
+      /* crop / pen / eraser work directly on the preview canvas */
+      var ov = card.querySelector('#st-overlay');
+      var octx = ov.getContext('2d');
+      function canvasPt(e) {
+        var r = cv.getBoundingClientRect();
+        return [(e.clientX - r.left) * 512 / r.width, (e.clientY - r.top) * 512 / r.height];
+      }
+      var drawing = null, cropStart = null;
+      cv.addEventListener('pointerdown', function (e) {
+        if (state.tool === 'pen' || state.tool === 'erase') {
+          drawing = { mode: state.tool, color: state.textColor, size: 16, pts: [canvasPt(e)] };
+          try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+          e.preventDefault();
+        } else if (state.tool === 'crop') {
+          cropStart = canvasPt(e);
+          e.preventDefault();
+        }
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (drawing) {
+          var p = canvasPt(e), last = drawing.pts[drawing.pts.length - 1];
+          if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 2) return;
+          drawing.pts.push(p);
+          ctx.save();
+          ctx.globalCompositeOperation = drawing.mode === 'erase' ? 'destination-out' : 'source-over';
+          ctx.strokeStyle = drawing.color;
+          ctx.lineWidth = drawing.size;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(last[0], last[1]);
+          ctx.lineTo(p[0], p[1]);
+          ctx.stroke();
+          ctx.restore();
+          e.preventDefault();
+        } else if (cropStart) {
+          var q = canvasPt(e);
+          octx.clearRect(0, 0, 512, 512);
+          octx.save();
+          octx.strokeStyle = 'rgba(255,255,255,.92)';
+          octx.lineWidth = 2;
+          octx.setLineDash([9, 7]);
+          octx.strokeRect(Math.min(cropStart[0], q[0]), Math.min(cropStart[1], q[1]), Math.abs(q[0] - cropStart[0]), Math.abs(q[1] - cropStart[1]));
+          octx.restore();
+          e.preventDefault();
+        }
+      });
+      function endStroke(e) {
+        if (drawing) {
+          state.strokes.push(drawing);
+          drawing = null;
+          renderPreview();
+        }
+        if (cropStart) {
+          var q = canvasPt(e);
+          var x = Math.min(cropStart[0], q[0]), y = Math.min(cropStart[1], q[1]);
+          var ww = Math.abs(q[0] - cropStart[0]), hh = Math.abs(q[1] - cropStart[1]);
+          cropStart = null;
+          octx.clearRect(0, 0, 512, 512);
+          if (ww > 24 && hh > 24) {
+            var cur = state.crop || { sx: 0, sy: 0, sw: img.width, sh: img.height };
+            var inner = 512 - 56;
+            var sc = Math.min(inner / cur.sw, inner / cur.sh);
+            var dw = Math.round(cur.sw * sc), dh = Math.round(cur.sh * sc);
+            var dx = Math.round((512 - dw) / 2), dy = Math.round((512 - dh) / 2);
+            var sx = cur.sx + (Math.max(0, x - dx) / dw) * cur.sw;
+            var sy = cur.sy + (Math.max(0, y - dy) / dh) * cur.sh;
+            var sw = (Math.min(dw, ww) / dw) * cur.sw;
+            var sh = (Math.min(dh, hh) / dh) * cur.sh;
+            state.crop = {
+              sx: Math.max(0, Math.min(sx, img.width - 8)),
+              sy: Math.max(0, Math.min(sy, img.height - 8)),
+              sw: Math.max(16, Math.min(sw, img.width - sx)),
+              sh: Math.max(16, Math.min(sh, img.height - sy))
+            };
+            renderPreview();
+            haptic(8);
+          }
+        }
+      }
+      cv.addEventListener('pointerup', endStroke);
+      cv.addEventListener('pointercancel', endStroke);
+      card.querySelectorAll('[data-tool]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var want = b.getAttribute('data-tool');
+          state.tool = state.tool === want ? 'none' : want;
+          card.querySelectorAll('[data-tool]').forEach(function (x) {
+            x.classList.toggle('active', x.getAttribute('data-tool') === state.tool);
+          });
+          cv.style.touchAction = state.tool === 'none' ? '' : 'none';
+          cv.style.cursor = state.tool === 'none' ? 'default' : 'crosshair';
+        });
+      });
+      card.querySelector('#st-undo').addEventListener('click', function () {
+        if (state.strokes.length) { state.strokes.pop(); renderPreview(); return; }
+        if (state.crop) { state.crop = null; renderPreview(); }
+      });
+      card.querySelector('#st-reset-crop').addEventListener('click', function () { state.crop = null; renderPreview(); });
+      card.querySelector('#st-pack').addEventListener('input', function (e) { state.packName = e.target.value.trim(); });
 
       card.querySelectorAll('[data-shape]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1555,7 +1687,21 @@
             var path = 'stickers/' + Date.now() + '.webp';
             var up = await S.sb.storage.from('media').upload(path, fileObj, { upsert: true, contentType: 'image/webp' });
             if (up.error) throw new Error('upload');
-            var r = await S.sb.rpc('sticker_add', { p_pack: null, p_name: state.name.slice(0, 24), p_path: path, p_animated: false });
+            var r = null;
+            if (state.packName) {
+              var pub = '';
+              try { pub = S.sb.storage.from('media').getPublicUrl(path).data.publicUrl; } catch (err) {}
+              if (pub) {
+                r = await S.sb.rpc('sticker_pack_new', {
+                  p_name: state.packName.slice(0, 20),
+                  p_kind: 'own',
+                  p_items: [{ name: state.name.slice(0, 24), url: pub, animated: false }],
+                  p_source: null
+                });
+              }
+              if (!r || r.error || (r.data && r.data.ok === false)) r = null;
+            }
+            if (!r) r = await S.sb.rpc('sticker_add', { p_pack: null, p_name: state.name.slice(0, 24), p_path: path, p_animated: false });
             if (r.error || (r.data && r.data.ok === false)) throw new Error('rpc');
             close();
             // Send immediately to chat like WhatsApp!
