@@ -135,10 +135,14 @@
     copyBtn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (navigator.clipboard) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(function () {
           if (window.XL7App && XL7App.toast) XL7App.toast('اتنسخ الرابط');
-        }, function () {});
+        }, function () {
+          if (window.XL7App && XL7App.toast) XL7App.toast('مش قادر أنسخ الرابط');
+        });
+      } else if (window.XL7App && XL7App.toast) {
+        XL7App.toast('النسخ مش متاح على المتصفح ده');
       }
     });
 
@@ -290,39 +294,71 @@
       };
       if (reply && reply.id) payload.reply_to = reply.id;
 
-      S.sb.from('messages').insert(payload).select('*').single().then(function (r) {
-        if (r.error) {
+      function sendAttempt() {
+        row.classList.remove('failed');
+        row.classList.add('pending');
+        var oldActs = row.querySelector('.fail-actions');
+        if (oldActs) oldActs.remove();
+
+        S.sb.from('messages').insert(payload).select('*').single().then(function (r) {
+          if (r.error) {
+            row.classList.remove('pending');
+            row.classList.add('failed');
+            if (!row.querySelector('.fail-actions')) {
+              var acts = document.createElement('div');
+              acts.className = 'fail-actions';
+              var retryBtn = document.createElement('button');
+              retryBtn.type = 'button';
+              retryBtn.className = 'fail-btn retry';
+              retryBtn.textContent = 'إعادة المحاولة';
+              retryBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                sendAttempt();
+              });
+              var delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'fail-btn dismiss';
+              delBtn.textContent = 'حذف';
+              delBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                row.remove();
+              });
+              acts.appendChild(retryBtn);
+              acts.appendChild(delBtn);
+              row.appendChild(acts);
+            }
+            if (window.XL7App && XL7App.toast) XL7App.toast('الرسالة مبعتتش');
+            return;
+          }
+          if (r.data) {
+            var id = r.data.id;
+            var existing = document.querySelector('.row[data-id="' + id + '"]');
+            if (existing && existing !== row) {
+              row.remove();
+            } else {
+              row.dataset.id = id;
+              row.dataset.temp = '';
+              row.classList.remove('pending');
+              if (window.XL7Msg && XL7Msg.decorate) XL7Msg.decorate(row, bubble, r.data);
+              linkifyIn(bubble);
+            }
+            if (Array.isArray(S.msgCache) && !S.msgCache.some(function (x) { return x.id === id; })) {
+              S.msgCache.push(r.data);
+            }
+            try {
+              var cnt = Number(localStorage.getItem('xl7.msgs') || '0') + 1;
+              localStorage.setItem('xl7.msgs', String(cnt));
+            } catch (e) {}
+            if (window.XL7Push) setTimeout(function () { XL7Push.maybeAsk(S); }, 900);
+          }
+        }).catch(function () {
           row.classList.remove('pending');
           row.classList.add('failed');
-          if (!input.value.trim()) {
-            input.value = text;
-            input.dispatchEvent(new Event('input'));
-          }
-          if (window.XL7App && XL7App.toast) XL7App.toast('الرسالة مبعتتش');
-          return;
-        }
-        if (r.data) {
-          var id = r.data.id;
-          var existing = document.querySelector('.row[data-id="' + id + '"]');
-          if (existing && existing !== row) {
-            row.remove();
-          } else {
-            row.dataset.id = id;
-            row.dataset.temp = '';
-            row.classList.remove('pending');
-            if (window.XL7Msg && XL7Msg.decorate) XL7Msg.decorate(row, bubble, r.data);
-            linkifyIn(bubble);
-          }
-          if (Array.isArray(S.msgCache) && !S.msgCache.some(function (x) { return x.id === id; })) {
-            S.msgCache.push(r.data);
-          }
-          try {
-            var cnt = Number(localStorage.getItem('xl7.msgs') || '0') + 1;
-            localStorage.setItem('xl7.msgs', String(cnt));
-          } catch (e) {}
-          if (window.XL7Push) setTimeout(function () { XL7Push.maybeAsk(S); }, 900);
-        }
-      });
+          if (window.XL7App && XL7App.toast) XL7App.toast('مفيش اتصال بالإنترنت');
+        });
+      }
+
+      sendAttempt();
       return true;
     }
 

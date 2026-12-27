@@ -522,12 +522,14 @@
   function run(k, m, row, extraUrl) {
     if (k === 'reply') { setReply(m); return; }
     if (k === 'copy_link' && extraUrl) {
-      if (navigator.clipboard) navigator.clipboard.writeText(extraUrl).then(function () { toast('اتنسخ الرابط'); }, function () { toast('مش قادر أنسخ'); });
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(extraUrl).then(function () { toast('اتنسخ الرابط'); }, function () { toast('مش قادر أنسخ'); });
+      else toast('النسخ مش متاح على المتصفح ده');
       return;
     }
     if (k === 'copy') {
       var txt = m.body || '';
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('اتنسخت'); }, function () { toast('مش قادر أنسخ'); });
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('اتنسخت'); }, function () { toast('مش قادر أنسخ'); });
+      else toast('النسخ مش متاح على المتصفح ده');
       return;
     }
     if (k === 'forward') { doForward(m); return; }
@@ -1727,7 +1729,9 @@
     var r = await S.sb.from('messages').insert(payload);
     if (r.error) { toast('الستيكر مبعتش'); return; }
     if (s._serverId || (typeof s.id === 'string' && s.id.indexOf('bi-') !== 0 && s.id.indexOf('.') < 0)) {
-      S.sb.rpc('sticker_use', { p_id: s._serverId || s.id }).catch ? S.sb.rpc('sticker_use', { p_id: s._serverId || s.id }).catch(function () {}) : null;
+      try {
+        Promise.resolve(S.sb.rpc('sticker_use', { p_id: s._serverId || s.id })).catch(function () {});
+      } catch (e) {}
     }
     scrollLatest();
   }
@@ -1907,10 +1911,17 @@
 
   async function loadGallery(grid) {
     var r = await S.sb.from('messages')
-      .select('id,seat,kind,media_path,media_name,media_type,media_size,created_at,deleted_all,hidden_for,author_name')
+      .select('id,seat,kind,media_path,media_name,media_type,media_size,created_at,deleted_all,hidden_for,author_name,meta')
       .in('kind', ['image', 'video'])
       .order('created_at', { ascending: false })
       .limit(300);
+    if (r.error && /meta|column|schema/i.test(String(r.error.message || ''))) {
+      r = await S.sb.from('messages')
+        .select('id,seat,kind,media_path,media_name,media_type,media_size,created_at,deleted_all,hidden_for,author_name')
+        .in('kind', ['image', 'video'])
+        .order('created_at', { ascending: false })
+        .limit(300);
+    }
     if (r.error) { grid.innerHTML = '<p class="sr-empty">مش قادر أجيب الصور</p>'; return; }
     var rows = (r.data || []).filter(function (m) {
       return !m.deleted_all && !((m.hidden_for || []).indexOf(S.seat) >= 0) && m.media_path;
@@ -1927,6 +1938,9 @@
         if (m.kind === 'video') {
           var v = document.createElement('video');
           v.src = u; v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+          if (m.meta && m.meta.thumb) {
+            app().signedUrl(m.meta.thumb).then(function (pu) { if (pu) v.poster = pu; });
+          }
           tile.appendChild(v);
           tile.appendChild(el('span', 'gal-play', '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'));
         } else {

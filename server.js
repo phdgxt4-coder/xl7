@@ -20,7 +20,9 @@ app.post('/api/push', async (req, res) => {
     const token = req.get('x-xl7-token');
     if (token) headers.set('x-xl7-token', token);
 
-    const request = new Request(`http://${req.headers.host || `localhost:${PORT}`}${req.originalUrl}`, {
+    const rawHost = String(req.headers.host || '').trim();
+    const safeHost = /^[a-zA-Z0-9.\-:\[\]]+$/.test(rawHost) ? rawHost : `localhost:${PORT}`;
+    const request = new Request(`http://${safeHost}${req.originalUrl}`, {
       method: 'POST',
       headers,
       body: JSON.stringify(req.body ?? {})
@@ -49,10 +51,10 @@ app.use('/vendor/three-addons', express.static(path.join(__dirname, 'node_module
 
 // Block direct static access to server-only files, SQL scripts, and dotfiles
 const BLOCKED_PREFIXES = ['/functions', '/sql', '/node_modules', '/.'];
-const BLOCKED_FILES = new Set(['/server.js', '/package.json', '/package-lock.json', '/README.md']);
+const BLOCKED_FILES = new Set(['/server.js', '/package.json', '/package-lock.json', '/readme.md']);
 
 app.use((req, res, next) => {
-  const p = req.path || '';
+  const p = String(req.path || '').toLowerCase();
   if (BLOCKED_FILES.has(p) || BLOCKED_PREFIXES.some((prefix) => p.startsWith(prefix))) {
     return res.status(404).end();
   }
@@ -64,8 +66,8 @@ app.use(express.static(__dirname, {
   setHeaders(res, filePath) {
     if (filePath.endsWith('.webmanifest')) {
       res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-    } else if (filePath.endsWith('sw.js')) {
-      res.setHeader('Cache-Control', 'no-cache');
+    } else if (filePath.endsWith('sw.js') || filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     }
   }
 }));

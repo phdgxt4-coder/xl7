@@ -697,12 +697,26 @@
     if (!file || !file.type || file.type.indexOf('image/') !== 0) return empty;
     if (/gif|svg/i.test(file.type)) return empty;
     var bmp = null;
+    var revokeTmp = '';
     try {
-      bmp = await createImageBitmap(file);
+      try {
+        bmp = await createImageBitmap(file);
+      } catch (bmErr) {
+        revokeTmp = URL.createObjectURL(file);
+        bmp = await new Promise(function (resolve, reject) {
+          var im = new Image();
+          im.onload = function () { resolve(im); };
+          im.onerror = reject;
+          im.src = revokeTmp;
+        });
+      }
+      var bw = bmp.width || bmp.naturalWidth || 0;
+      var bh = bmp.height || bmp.naturalHeight || 0;
+      if (!bw || !bh) return empty;
       var max = 1600;
-      var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-      var w = Math.max(1, Math.round(bmp.width * scale));
-      var h = Math.max(1, Math.round(bmp.height * scale));
+      var scale = Math.min(1, max / Math.max(bw, bh));
+      var w = Math.max(1, Math.round(bw * scale));
+      var h = Math.max(1, Math.round(bh * scale));
       var c = document.createElement('canvas');
       c.width = w; c.height = h;
       var ctx = c.getContext('2d');
@@ -741,6 +755,7 @@
       return empty;
     } finally {
       if (bmp && typeof bmp.close === 'function') { try { bmp.close(); } catch (err) {} }
+      if (revokeTmp) { try { URL.revokeObjectURL(revokeTmp); } catch (err) {} }
     }
   }
 
@@ -937,11 +952,21 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async function (p) {
         var m = p.new;
         if (msgCache.some(function (x) { return x.id === m.id; }) || document.querySelector('.row[data-id="' + m.id + '"]')) return;
+        var prev = msgCache.length ? msgCache[msgCache.length - 1] : null;
         msgCache.push(m);
         var box = $('messages');
         var empty = box.querySelector('.empty');
         if (empty) empty.remove();
-        box.appendChild(await renderMsg(m));
+        var prevDay = prev ? dayKey(prev.created_at) : '';
+        var curDay = dayKey(m.created_at);
+        if (curDay !== prevDay) {
+          box.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
+        }
+        var rowEl = await renderMsg(m);
+        if (prev && curDay === prevDay && prev.seat === m.seat && (new Date(m.created_at) - new Date(prev.created_at)) < 180000 && !prev.deleted_all && !m.deleted_all) {
+          rowEl.classList.add('grouped');
+        }
+        box.appendChild(rowEl);
         scrollBottom();
         if (window.XL7Msg) XL7Msg.onInsert(m);
       })
@@ -1486,7 +1511,9 @@
   async function rerender(m) {
     var row = document.querySelector('.row[data-id="' + m.id + '"]');
     if (!row) return;
+    var wasGrouped = row.classList.contains('grouped');
     var fresh = await renderMsg(m);
+    if (wasGrouped) fresh.classList.add('grouped');
     row.replaceWith(fresh);
   }
 

@@ -21,6 +21,7 @@
   var statsTimer = null;
   var prevRxLost = 0, prevRxRecv = 0;
   var reconnTimer = null, reconnLeft = 0;
+  var lastRestartAt = 0;
 
   var ICE = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -460,6 +461,11 @@
     facing = 'user';
     camEnabled = true;
     micEnabled = true;
+    speakerOn = true;
+    var muteBtn = $('call-mute'), camBtn = $('call-cam'), spkBtn = $('call-speaker');
+    if (muteBtn) { muteBtn.classList.remove('off'); muteBtn.innerHTML = MIC_ON; muteBtn.setAttribute('aria-label', 'كتم'); }
+    if (camBtn) { camBtn.classList.remove('off'); camBtn.innerHTML = CAM_ON; camBtn.setAttribute('aria-label', 'إيقاف الكاميرا'); }
+    if (spkBtn) { spkBtn.classList.remove('off'); spkBtn.innerHTML = SPK_ON; spkBtn.setAttribute('aria-label', 'مكبر الصوت'); }
     resetPipPosition();
     showStage('بتنادي…');
     setCallAvatar(true);
@@ -562,6 +568,9 @@
 
   async function tryIceRestart() {
     if (!pc) return;
+    var now = Date.now();
+    if (now - lastRestartAt < 3000) return;
+    lastRestartAt = now;
     if (!outbound) {
       send({ t: 'restart_req' });
       return;
@@ -671,6 +680,7 @@
     }
     if (p.t === 'offer') {
       if (p.restart && pc) {
+        if (!p.sdp) return;
         try {
           await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
           await flushIce();
@@ -720,11 +730,13 @@
   }
 
   async function accept() {
+    stopChoosePreview();
     hideRing();
     stopRingTone();
     ringing = false;
     camEnabled = true;
     micEnabled = true;
+    speakerOn = true;
     facing = 'user';
     resetPipPosition();
     clearRingTimeout();

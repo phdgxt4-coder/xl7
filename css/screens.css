@@ -271,30 +271,31 @@
 .games-ctrl-row{justify-content:flex-end}
 .g-sound-btn{min-width:44px;width:44px;padding:0;justify-content:center}
 
-/* games header: the screen name must paint like every other header */
-#games .topbar{display:flex;flex-direction:row;align-items:center;height:var(--head-h);min-height:var(--head-h);gap:var(--s2)}
-#games .topbar-main{flex:0 0 auto;flex-direction:row;align-items:center;gap:var(--s2);height:auto;overflow:visible}
-#games .topbar-sub{height:auto;min-height:12px;line-height:1.2;align-self:center;margin:0;font-size:var(--f-meta);color:var(--ink-dim);overflow:visible;max-width:60vw}
-
-/* games header: title paints in the same 60px row as the back button */
+/* games header: title paints cleanly alongside back button */
 #games .topbar{display:flex;flex-direction:row;align-items:center;gap:var(--s2);height:var(--head-h);min-height:var(--head-h);overflow:visible}
 #games .topbar-main{display:flex;flex-direction:row;align-items:center;gap:var(--s2);flex:1 1 auto;min-width:0;height:auto;overflow:visible}
-#games .games-title{margin:0;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink);white-space:nowrap}
-#games .topbar-sub{display:none}
+#games .logo{margin:0;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink);white-space:nowrap}
+#games .topbar-sub{height:auto;min-height:12px;line-height:1.2;align-self:center;margin:0;font-size:var(--f-meta);color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45vw}
 
-/* call screen: big avatar, clear buttons, live network quality */
+/* call screen: big avatar, responsive buttons, live network quality */
 .call-center .call-avatar{width:128px;height:128px;font-size:44px;border-radius:50%}
-.call-actions{gap:var(--s5,24px)}
-.call-actions .call-btn{width:64px;height:64px;min-width:64px;min-height:64px;border-radius:50%}
-.call-actions .call-btn svg{width:26px;height:26px}
+.call-actions{gap:var(--s4,16px);flex-wrap:nowrap;justify-content:center}
+.call-actions .call-btn{width:60px;height:60px;min-width:60px;min-height:60px;border-radius:50%}
+.call-actions .call-btn svg{width:24px;height:24px}
+@media (max-width:390px){
+  .call-actions{gap:10px}
+  .call-actions .call-btn{width:50px;height:50px;min-width:50px;min-height:50px}
+  .call-actions .call-btn svg{width:21px;height:21px}
+}
 .call-quality{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 10px;border-radius:999px;background:var(--chip-bg);border:1px solid var(--head-border)}
-.call-quality .q-bar{width:4px;height:10px;border-radius:2px;background:var(--ink-dim);opacity:.35}
-.call-quality .q-bar:nth-child(2){height:14px}
-.call-quality .q-bar:nth-child(3){height:18px}
-.call-quality .q-bar.on{opacity:1;background:var(--accent,var(--send-bg))}
-.call-quality[data-level="1"] .q-bar.on{background:#e06a5a}
-.call-quality .q-text{font-size:11px;color:var(--ink-dim);line-height:1}
+.call-quality .q-bar,.call-quality .cq-bars i{width:4px;height:10px;border-radius:2px;background:var(--ink-dim);opacity:.35;display:inline-block}
+.call-quality .q-bar:nth-child(2),.call-quality .cq-bars i:nth-child(2){height:14px}
+.call-quality .q-bar:nth-child(3),.call-quality .cq-bars i:nth-child(3){height:18px}
+.call-quality .q-bar.on,.call-quality.q-good .cq-bars i{opacity:1;background:var(--ok-fg,var(--logo))}
+.call-quality.q-mid .cq-bars i:nth-child(-n+2){opacity:1;background:var(--logo)}
+.call-quality[data-level="1"] .q-bar.on,.call-quality.q-bad .cq-bars i:first-child{opacity:1;background:var(--err-fg)}
+.call-quality .q-text,.call-quality .cq-lbl{font-size:11px;color:var(--ink-dim);line-height:1}
 
-/* connected video call: the centre block sits below the local camera pip, never under it */
-.call-stage.connected.video .call-center{top:calc(14px + 154px + var(--s3,12px));padding-inline:16px}
+/* connected video call: keep peer info at the top clear of the 96x128 local PiP */
+.call-stage.connected.video .call-center{top:calc(18px + var(--safe-t));padding-inline:116px}
 .call-stage.connected.video .call-center .call-avatar{width:88px;height:88px;font-size:30px}

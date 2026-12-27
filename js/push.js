@@ -37,7 +37,7 @@
     if (U.isIOS && !U.standalone) return { ok: false, error: 'ios_needs_home' };
     var perm = await Notification.requestPermission();
     if (perm !== 'granted') return { ok: false, error: perm };
-    var reg = await navigator.serviceWorker.register('/sw.js');
+    var reg = await navigator.serviceWorker.register('./sw.js');
     await navigator.serviceWorker.ready;
     var cfg = await S.sb.rpc('push_public');
     var key = cfg.data && cfg.data.key;
@@ -92,7 +92,7 @@
       });
     }
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
     }
   };
 
