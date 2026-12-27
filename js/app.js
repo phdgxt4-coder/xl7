@@ -2,39 +2,12 @@
 (function () {
   'use strict';
 
-  /* production defaults; a staging build may override before app.js loads */
-  var OVERRIDE = window.XL7_SUPABASE || {};
-  var SUPABASE_URL = OVERRIDE.url || 'https://tmxvjezrydvuncpgeidg.supabase.co';
-  var SUPABASE_KEY = OVERRIDE.key || 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
+  var SUPABASE_URL = 'https://tmxvjezrydvuncpgeidg.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
 
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
-
-  /* Calls and games are not needed to read a message. They load after the
-     first screen is up (or on first use), which keeps them off the critical path. */
-  var lazyScripts = {};
-  function loadScriptOnce(src) {
-    if (!lazyScripts[src]) {
-      lazyScripts[src] = new Promise(function (res, rej) {
-        var sc = document.createElement('script');
-        sc.src = src;
-        sc.async = true;
-        sc.onload = function () { res(); };
-        sc.onerror = function () { lazyScripts[src] = null; rej(new Error('load ' + src)); };
-        document.head.appendChild(sc);
-      });
-    }
-    return lazyScripts[src];
-  }
-  function ensureCall() {
-    return loadScriptOnce('js/call.js?v=106')
-      .then(function () { if (window.XL7Call && S) XL7Call.init(S); })
-      .catch(function () {});
-  }
-  function ensureGames() {
-    return loadScriptOnce('js/games.js?v=106').catch(function () {});
-  }
 
   var S = {
     sb: sb,
@@ -129,19 +102,10 @@
     var d = r.data || {};
     if (!d.ok) {
       if (d.error === 'rate_limited') {
-        var secs = Math.ceil(d.retry_after || 60);
-        setErr('gate-error', secs < 60
-          ? ('محاولات كتير غلط. استنى ' + secs + ' ثانية وجرّب تاني.')
-          : ('محاولات كتير غلط. استنى ' + Math.ceil(secs / 60) + ' دقيقة وجرّب تاني.'));
+        setErr('gate-error', 'محاولات كتير غلط. استنى ' + Math.ceil((d.retry_after || 60) / 60) + ' دقيقة وجرّب تاني.');
         return;
       }
-      if (d.error === 'bad_password' && typeof d.remaining === 'number') {
-        setErr('gate-error', d.remaining > 0
-          ? ('كلمة السر غلط · فاضل ' + d.remaining + ' محاولة')
-          : 'كلمة السر غلط');
-      } else {
-        setErr('gate-error', d.error === 'bad_password' ? 'كلمة السر غلط' : 'مش قادر أدخل');
-      }
+      setErr('gate-error', d.error === 'bad_password' ? 'كلمة السر غلط' : 'مش قادر أدخل');
       $('pass-input').value = '';
       return;
     }
@@ -225,7 +189,7 @@
     if (me && me.name) S.name = me.name;
     renderMembers();
     if (window.XL7Msg) XL7Msg.init(S);
-    (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () { ensureCall(); });
+    if (window.XL7Call) XL7Call.init(S);
     if (window.XL7Push) XL7Push.wire(S);
     await loadWallpaper();
     await loadMessages();
@@ -258,26 +222,21 @@
     }
     var lastDay = '';
     var prevMsg = null;
-    /* render every row in parallel, then attach once — a serial await per message
-       was the reason a long chat took seconds to appear */
-    var rendered = await Promise.all(msgCache.map(function (mm) { return renderMsg(mm); }));
-    var frag = document.createDocumentFragment();
     for (var i = 0; i < msgCache.length; i++) {
       var m = msgCache[i];
       var day = dayKey(m.created_at);
       if (day !== lastDay) {
-        frag.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
+        box.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
         lastDay = day;
         prevMsg = null;
       }
-      var rowEl = rendered[i];
+      var rowEl = await renderMsg(m);
       if (prevMsg && prevMsg.seat === m.seat && (new Date(m.created_at) - new Date(prevMsg.created_at)) < 180000 && !prevMsg.deleted_all && !m.deleted_all) {
         rowEl.classList.add('grouped');
       }
-      frag.appendChild(rowEl);
+      box.appendChild(rowEl);
       prevMsg = m;
     }
-    box.appendChild(frag);
   }
 
   function dayKey(iso) { return new Date(iso).toDateString(); }
@@ -365,43 +324,87 @@
     return b;
   }
 
+  var VID_POS_KEY = 'xl7.vpos';
+  var vidPosMem = null;
+  function loadVidPosMap() {
+    if (vidPosMem) return vidPosMem;
+    try { vidPosMem = JSON.parse(sessionStorage.getItem(VID_POS_KEY) || '{}') || {}; } catch (e) { vidPosMem = {}; }
+    return vidPosMem;
+  }
+  function getVidPos(key) {
+    if (!key) return 0;
+    var v = Number(loadVidPosMap()[key] || 0);
+    return isFinite(v) && v > 0.5 ? v : 0;
+  }
+  function setVidPos(key, sec) {
+    if (!key) return;
+    var map = loadVidPosMap();
+    if (!sec || !isFinite(sec) || sec < 0.5) delete map[key];
+    else map[key] = Math.round(sec * 10) / 10;
+    try {
+      var keys = Object.keys(map);
+      if (keys.length > 60) delete map[keys[0]];
+      sessionStorage.setItem(VID_POS_KEY, JSON.stringify(map));
+    } catch (e) { /* ignore quota */ }
+  }
+  function formatDur(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    if (h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function applyMediaAspect(wrap, meta) {
+    if (!meta || !meta.w || !meta.h) return;
+    var w = Number(meta.w), h = Number(meta.h);
+    if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) return;
+    var ratio = Math.max(0.55, Math.min(2.2, w / h));
+    wrap.style.aspectRatio = w + ' / ' + h;
+    wrap.dataset.ar = ratio.toFixed(3);
+  }
+
   async function renderMsg(m) {
     var mine = m.seat === S.seat;
     var row = el('div', 'row ' + (mine ? 'mine' : 'theirs'));
     if (!mine) row.appendChild(el('div', 'who', escapeHtml(m.author_name || '')));
     var b = el('div', 'bubble');
+    var mmeta = (m.meta && typeof m.meta === 'object') ? m.meta : {};
     if (m.kind === 'image' && m.media_path) {
-      var mt = m.meta || {};
-      var dispPath = mt.view || m.media_path;
-      var u = await signedUrl(dispPath);
+      var u = await signedUrl(m.media_path);
       if (u) {
+        var wrap = el('div', 'media-wrap img-frame');
+        applyMediaAspect(wrap, mmeta);
+        var thumbUrl = mmeta.thumb ? await signedUrl(mmeta.thumb) : '';
+        if (thumbUrl) {
+          var th = new Image();
+          th.className = 'media-thumb';
+          th.src = thumbUrl;
+          th.loading = 'lazy';
+          th.decoding = 'async';
+          th.alt = '';
+          th.setAttribute('aria-hidden', 'true');
+          wrap.appendChild(th);
+        }
         var img = new Image();
-        img.alt = '';
+        img.className = 'media-full' + (thumbUrl ? ' blur-up' : '');
         img.loading = 'lazy';
         img.decoding = 'async';
-        if (mt.w && mt.h) {
-          img.width = mt.w;
-          img.height = mt.h;
-          img.style.aspectRatio = mt.w + ' / ' + mt.h;
-        }
-        var thumbUrl = null;
-        if (mt.thumb) thumbUrl = await signedUrl(mt.thumb);
-        if (thumbUrl) {
-          img.src = thumbUrl;
-          img.classList.add('is-thumb');
-        } else {
-          img.src = u;
-        }
-        img.addEventListener('load', function () { img.classList.remove('is-thumb'); });
-        var full = new Image();
-        full.decoding = 'async';
-        full.addEventListener('load', function () {
-          img.src = u;
-          img.classList.remove('is-thumb');
+        img.alt = '';
+        if (mmeta.w && mmeta.h) { img.width = mmeta.w; img.height = mmeta.h; }
+        var markLoaded = function () {
+          img.classList.add('is-loaded');
+          wrap.classList.add('is-loaded');
+        };
+        img.addEventListener('load', markLoaded);
+        img.addEventListener('error', markLoaded);
+        img.src = u;
+        if (img.complete && img.naturalWidth > 0) markLoaded();
+        wrap.addEventListener('click', function (e) {
+          if (e.target && e.target.closest && e.target.closest('.dl-btn')) return;
+          openLightbox(u, 'image', dlName(m, u), m);
         });
-        full.src = u;
-        img.addEventListener('click', function () { openLightbox(u, 'image', dlName(m, u), m); });
-        var wrap = el('div', 'media-wrap');
         wrap.appendChild(img);
         wrap.appendChild(dlButton(u, dlName(m, u), m));
         b.appendChild(wrap);
@@ -409,35 +412,104 @@
     } else if (m.kind === 'video' && m.media_path) {
       var vu = await signedUrl(m.media_path);
       if (vu) {
+        var posKey = m.id || m.media_path;
+        var vposter = mmeta.thumb ? await signedUrl(mmeta.thumb) : '';
+        var vwrap = el('div', 'media-wrap vid-wrap');
+        applyMediaAspect(vwrap, mmeta);
         var v = document.createElement('video');
-        v.src = vu + '#t=0.1';
-        v.controls = true;
+        v.className = 'vid-el';
+        v.src = vu;
         v.playsInline = true;
         v.setAttribute('playsinline', '');
         v.setAttribute('webkit-playsinline', '');
         v.preload = 'metadata';
-        var vmeta = m.meta || {};
-        if (vmeta.thumb) {
-          var pv = await signedUrl(vmeta.thumb);
-          if (pv) v.poster = pv;
-        }
-        var vwrap = el('div', 'media-wrap video-wrap');
-        var play = el('button', 'video-play');
-        play.type = 'button';
-        play.setAttribute('aria-label', 'تشغيل');
-        play.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-        play.addEventListener('click', function (e) {
+        if (vposter) v.poster = vposter;
+
+        var playBtn = el('button', 'vid-play', '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>');
+        playBtn.type = 'button';
+        playBtn.setAttribute('aria-label', 'تشغيل الفيديو');
+
+        var bar = el('div', 'vid-bar');
+        var track = el('div', 'vid-track');
+        track.setAttribute('role', 'slider');
+        track.setAttribute('aria-label', 'شريط تقدم الفيديو');
+        var fill = el('div', 'vid-fill');
+        track.appendChild(fill);
+        var timeEl = el('span', 'vid-time', mmeta.dur ? formatDur(mmeta.dur) : '0:00');
+        var fsBtn = el('button', 'vid-fs', '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>');
+        fsBtn.type = 'button';
+        fsBtn.setAttribute('aria-label', 'ملء الشاشة');
+        bar.appendChild(track);
+        bar.appendChild(timeEl);
+        bar.appendChild(fsBtn);
+
+        var lastSaveAt = 0;
+        var syncUi = function () {
+          var dur = (isFinite(v.duration) && v.duration > 0) ? v.duration : (Number(mmeta.dur) || 0);
+          var cur = v.currentTime || 0;
+          var pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+          fill.style.width = pct.toFixed(1) + '%';
+          if (v.paused && cur < 0.2 && dur > 0) timeEl.textContent = formatDur(dur);
+          else if (dur > 0) timeEl.textContent = formatDur(cur) + ' / ' + formatDur(dur);
+          else timeEl.textContent = formatDur(cur);
+        };
+        var restorePos = function () {
+          var saved = getVidPos(posKey);
+          if (saved > 0.5 && isFinite(v.duration) && saved < v.duration - 0.8) {
+            try { v.currentTime = saved; } catch (e) { /* ignore */ }
+          }
+          syncUi();
+        };
+        v.addEventListener('loadedmetadata', restorePos);
+        v.addEventListener('play', function () { vwrap.classList.add('is-playing'); syncUi(); });
+        v.addEventListener('pause', function () {
+          vwrap.classList.remove('is-playing');
+          if (!v.ended) setVidPos(posKey, v.currentTime);
+          syncUi();
+        });
+        v.addEventListener('ended', function () {
+          vwrap.classList.remove('is-playing');
+          setVidPos(posKey, 0);
+          fill.style.width = '100%';
+        });
+        v.addEventListener('timeupdate', function () {
+          syncUi();
+          var now = Date.now();
+          if (now - lastSaveAt > 900) {
+            lastSaveAt = now;
+            setVidPos(posKey, v.currentTime);
+          }
+        });
+        var togglePlay = function (e) {
           e.stopPropagation();
-          v.play();
+          if (v.paused) {
+            if (v.ended) { try { v.currentTime = 0; } catch (err) {} }
+            v.play().catch(function () { v.controls = true; });
+          } else {
+            v.pause();
+          }
+        };
+        playBtn.addEventListener('click', togglePlay);
+        v.addEventListener('click', togglePlay);
+        track.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var rect = track.getBoundingClientRect();
+          if (!rect.width || !isFinite(v.duration) || v.duration <= 0) return;
+          var pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          try { v.currentTime = pct * v.duration; } catch (err) {}
+          setVidPos(posKey, v.currentTime);
+          syncUi();
         });
-        v.addEventListener('play', function () { play.classList.add('hidden'); });
-        v.addEventListener('pause', function () { play.classList.remove('hidden'); });
-        v.addEventListener('ended', function () { play.classList.remove('hidden'); });
-        v.addEventListener('click', function () {
-          if (v.paused) { v.play(); } else { v.pause(); }
+        fsBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (v.webkitEnterFullscreen) { try { v.webkitEnterFullscreen(); return; } catch (err) {} }
+          if (v.requestFullscreen) { v.requestFullscreen().catch(function () {}); return; }
+          openLightbox(vu, 'video', dlName(m, vu), m);
         });
+
         vwrap.appendChild(v);
-        vwrap.appendChild(play);
+        vwrap.appendChild(playBtn);
+        vwrap.appendChild(bar);
         vwrap.appendChild(dlButton(vu, dlName(m, vu), m));
         b.appendChild(vwrap);
       }
@@ -543,66 +615,208 @@
     if (window.XL7Push) setTimeout(function () { XL7Push.maybeAsk(S); }, 900);
   }
 
+  function canvasToBlob(canvas, mime, q) {
+    return new Promise(function (res) {
+      try { canvas.toBlob(res, mime, q); } catch (e) { res(null); }
+    });
+  }
+
+  async function encodeWebpOrJpeg(canvas, qWebp, qJpeg) {
+    var blob = await canvasToBlob(canvas, 'image/webp', qWebp);
+    if (blob && blob.type === 'image/webp') return { blob: blob, ext: '.webp', type: 'image/webp' };
+    blob = await canvasToBlob(canvas, 'image/jpeg', qJpeg);
+    if (blob) return { blob: blob, ext: '.jpg', type: 'image/jpeg' };
+    return null;
+  }
+
+  function detectLetterbox(canvas) {
+    var w = canvas.width, h = canvas.height;
+    if (w < 120 || h < 120) return null;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    var data;
+    try { data = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+    var sx = Math.max(1, Math.floor(w / 160));
+    var sy = Math.max(1, Math.floor(h / 160));
+    var isDarkRow = function (y) {
+      var total = 0, dark = 0;
+      var off = y * w * 4;
+      for (var x = 0; x < w; x += sx) {
+        var i = off + x * 4;
+        var lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+        if (lum < 16) dark++;
+        total++;
+      }
+      return total > 0 && (dark / total) >= 0.92;
+    };
+    var isDarkCol = function (x) {
+      var total = 0, dark = 0;
+      for (var y = 0; y < h; y += sy) {
+        var i = (y * w + x) * 4;
+        var lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+        if (lum < 16) dark++;
+        total++;
+      }
+      return total > 0 && (dark / total) >= 0.92;
+    };
+    var maxT = Math.floor(h * 0.35), maxL = Math.floor(w * 0.35);
+    var top = 0, bottom = h - 1, left = 0, right = w - 1;
+    while (top < maxT && isDarkRow(top)) top++;
+    while (bottom > h - 1 - maxT && isDarkRow(bottom)) bottom--;
+    while (left < maxL && isDarkCol(left)) left++;
+    while (right > w - 1 - maxL && isDarkCol(right)) right--;
+    var cw = right - left + 1, ch = bottom - top + 1;
+    var trimmedX = (w - cw) / w, trimmedY = (h - ch) / h;
+    if ((trimmedX < 0.04 && trimmedY < 0.04) || cw < 80 || ch < 80 || (cw * ch) / (w * h) < 0.25) return null;
+    return { x: left, y: top, w: cw, h: ch };
+  }
+
+  async function makeThumbFile(srcCanvas, maxDim, baseName) {
+    var s = Math.min(1, maxDim / Math.max(srcCanvas.width, srcCanvas.height));
+    var tw = Math.max(1, Math.round(srcCanvas.width * s));
+    var th = Math.max(1, Math.round(srcCanvas.height * s));
+    var tc = document.createElement('canvas');
+    tc.width = tw; tc.height = th;
+    tc.getContext('2d').drawImage(srcCanvas, 0, 0, tw, th);
+    var enc = await encodeWebpOrJpeg(tc, 0.62, 0.62);
+    if (enc && enc.blob.size > 15 * 1024 && maxDim > 260) {
+      var s2 = Math.min(1, 260 / Math.max(srcCanvas.width, srcCanvas.height));
+      var tc2 = document.createElement('canvas');
+      tc2.width = Math.max(1, Math.round(srcCanvas.width * s2));
+      tc2.height = Math.max(1, Math.round(srcCanvas.height * s2));
+      tc2.getContext('2d').drawImage(srcCanvas, 0, 0, tc2.width, tc2.height);
+      var enc2 = await encodeWebpOrJpeg(tc2, 0.5, 0.5);
+      if (enc2 && enc2.blob.size < enc.blob.size) enc = enc2;
+    }
+    if (!enc) return null;
+    return new File([enc.blob], baseName + enc.ext, { type: enc.type });
+  }
+
   async function compressImage(file) {
-    if (!file.type || file.type.indexOf('image/') !== 0) return file;
-    if (file.size < 220 * 1024) return file;
+    var empty = { file: file, thumbFile: null, viewFile: null, viewThumbFile: null, width: 0, height: 0, viewW: 0, viewH: 0 };
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) return empty;
+    if (/gif|svg/i.test(file.type)) return empty;
+    var bmp = null;
     try {
-      var bmp = await createImageBitmap(file);
+      bmp = await createImageBitmap(file);
       var max = 1600;
       var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-      var w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+      var w = Math.max(1, Math.round(bmp.width * scale));
+      var h = Math.max(1, Math.round(bmp.height * scale));
       var c = document.createElement('canvas');
       c.width = w; c.height = h;
       var ctx = c.getContext('2d');
       ctx.drawImage(bmp, 0, 0, w, h);
-      var blob = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.82); });
-      if (!blob || blob.size >= file.size) return file;
-      return new File([blob], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-    } catch (e) { return file; }
-  }
-
-  /* a small WebP twin of every photo, so a bubble never waits on the full file */
-  async function makeThumb(file) {
-    try {
-      var bmp = await createImageBitmap(file);
-      var max = 360;
-      var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-      var w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
-      var c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      c.getContext('2d').drawImage(bmp, 0, 0, w, h);
-      var blob = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.62); });
-      return { blob: blob, w: bmp.width, h: bmp.height };
-    } catch (e) { return null; }
-  }
-
-  /* a poster frame for a video, so a bubble never shows an empty black box */
-  async function makeVideoPoster(file) {
-    var url = null;
-    try {
-      url = URL.createObjectURL(file);
-      var v = document.createElement('video');
-      v.src = url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
-      v.setAttribute('playsinline', '');
-      await new Promise(function (res) { v.onloadeddata = res; v.onerror = res; setTimeout(res, 3000); });
-      try {
-        v.currentTime = 0.1;
-        await new Promise(function (res) { v.onseeked = res; setTimeout(res, 1500); });
-      } catch (e) {}
-      var w = v.videoWidth || 0, h = v.videoHeight || 0;
-      if (!w || !h) { URL.revokeObjectURL(url); return null; }
-      var sc = Math.min(1, 480 / Math.max(w, h));
-      var c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(w * sc));
-      c.height = Math.max(1, Math.round(h * sc));
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      var blob = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.7); });
-      URL.revokeObjectURL(url);
-      return blob ? { blob: blob, w: w, h: h } : null;
+      var baseName = (file.name || 'photo').replace(/\.[^.]+$/, '');
+      var mainEnc = await encodeWebpOrJpeg(c, 0.68, 0.72);
+      var mainFile = file;
+      if (mainEnc && (mainEnc.blob.size < file.size || scale < 1 || !/webp|jpeg/i.test(file.type))) {
+        mainFile = new File([mainEnc.blob], baseName + mainEnc.ext, { type: mainEnc.type });
+      }
+      var thumbFile = await makeThumbFile(c, 360, 't-' + baseName);
+      var viewFile = null, viewThumbFile = null, viewW = w, viewH = h;
+      var crop = detectLetterbox(c);
+      if (crop) {
+        var vc = document.createElement('canvas');
+        vc.width = crop.w; vc.height = crop.h;
+        vc.getContext('2d').drawImage(c, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+        var venc = await encodeWebpOrJpeg(vc, 0.68, 0.72);
+        if (venc) {
+          viewFile = new File([venc.blob], baseName + '-c' + venc.ext, { type: venc.type });
+          viewThumbFile = await makeThumbFile(vc, 360, 't-' + baseName + '-c');
+          viewW = crop.w; viewH = crop.h;
+        }
+      }
+      return {
+        file: mainFile,
+        thumbFile: thumbFile,
+        viewFile: viewFile,
+        viewThumbFile: viewThumbFile,
+        width: w,
+        height: h,
+        viewW: viewW,
+        viewH: viewH
+      };
     } catch (e) {
-      if (url) URL.revokeObjectURL(url);
-      return null;
+      return empty;
+    } finally {
+      if (bmp && typeof bmp.close === 'function') { try { bmp.close(); } catch (err) {} }
     }
+  }
+
+  function extractVideoPoster(file) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var objUrl = '';
+      var v = document.createElement('video');
+      var finish = function (res) {
+        if (done) return;
+        done = true;
+        clearTimeout(tmo);
+        try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+        if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} }
+        resolve(res);
+      };
+      var tmo = setTimeout(function () { finish({ thumbFile: null, width: 0, height: 0, dur: 0 }); }, 4200);
+      try {
+        objUrl = URL.createObjectURL(file);
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.src = objUrl;
+        var grab = function () {
+          try {
+            var vw = v.videoWidth || 0, vh = v.videoHeight || 0;
+            var dur = (isFinite(v.duration) && v.duration > 0) ? Math.round(v.duration) : 0;
+            if (!vw || !vh) { finish({ thumbFile: null, width: 0, height: 0, dur: dur }); return; }
+            var scale = Math.min(1, 360 / Math.max(vw, vh));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(vw * scale));
+            c.height = Math.max(1, Math.round(vh * scale));
+            c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+            encodeWebpOrJpeg(c, 0.62, 0.62).then(function (enc) {
+              var tf = enc ? new File([enc.blob], 'poster' + enc.ext, { type: enc.type }) : null;
+              finish({ thumbFile: tf, width: vw, height: vh, dur: dur });
+            });
+          } catch (e) { finish({ thumbFile: null, width: 0, height: 0, dur: 0 }); }
+        };
+        v.addEventListener('seeked', grab, { once: true });
+        v.addEventListener('error', function () { finish({ thumbFile: null, width: 0, height: 0, dur: 0 }); }, { once: true });
+        v.addEventListener('loadedmetadata', function () {
+          var target = Math.min(0.1, isFinite(v.duration) && v.duration > 0 ? v.duration * 0.5 : 0);
+          try { v.currentTime = target; } catch (e) { grab(); }
+        }, { once: true });
+      } catch (e) {
+        finish({ thumbFile: null, width: 0, height: 0, dur: 0 });
+      }
+    });
+  }
+
+  async function uploadSilent(file, path) {
+    if (!file || !path) return false;
+    try {
+      var r = await sb.storage.from('media').upload(path, file, {
+        cacheControl: '31536000',
+        upsert: false,
+        contentType: file.type || undefined
+      });
+      return !r.error;
+    } catch (e) { return false; }
+  }
+
+  function fileExt(f, fallback) {
+    var m = (f && f.name) ? f.name.match(/\.[a-z0-9]{1,6}$/i) : null;
+    return m ? m[0].toLowerCase() : (fallback || '');
+  }
+
+  async function insertMessageSafe(payload) {
+    var r = await sb.from('messages').insert(payload);
+    if (r.error && payload.meta && /meta|column|schema/i.test(String(r.error.message || ''))) {
+      var stripped = Object.assign({}, payload);
+      delete stripped.meta;
+      r = await sb.from('messages').insert(stripped);
+    }
+    return r;
   }
 
   async function uploadAndSend(input) {
@@ -619,45 +833,93 @@
       }
       var kind = file.type.indexOf('image/') === 0 ? 'image'
         : file.type.indexOf('video/') === 0 ? 'video' : 'file';
-      var thumbInfo = null;
+      var baseId = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      var meta = {};
+      var uploadFile = file;
+      var path = 'chat/' + baseId + fileExt(file, '');
+      var displayName = file.name || '';
+      var displayType = file.type || '';
+      var displaySize = file.size;
+
       if (kind === 'image') {
-        thumbInfo = await makeThumb(file);
-        file = await compressImage(file);
+        var pack = await compressImage(file);
+        uploadFile = pack.file;
+        var mainExt = fileExt(pack.file, '.jpg');
+        path = 'chat/' + baseId + mainExt;
+        if (pack.width && pack.height) { meta.w = pack.width; meta.h = pack.height; }
+        displayName = pack.file.name || displayName;
+        displayType = pack.file.type || displayType;
+        displaySize = pack.file.size;
+
+        if (P) { P.begin('برفع ' + nm); P.batch(done, total); }
+        var okImg = false;
+        if (P) {
+          var upImg = await P.upload(uploadFile, path, function (l, t) { P.set(l, t, 'برفع ' + nm); });
+          okImg = upImg.ok;
+          if (!okImg) { P.end('الرفع فشل', true); toast('الرفع فشل: ' + nm); continue; }
+        } else {
+          okImg = await uploadSilent(uploadFile, path);
+          if (!okImg) { toast('الرفع فشل'); continue; }
+        }
+
+        if (pack.thumbFile) {
+          var tPath = 'chat/t-' + baseId + fileExt(pack.thumbFile, '.webp');
+          if (await uploadSilent(pack.thumbFile, tPath)) meta.thumb = tPath;
+        }
+        if (pack.viewFile) {
+          var vPath = 'chat/' + baseId + '-c' + fileExt(pack.viewFile, mainExt);
+          if (await uploadSilent(pack.viewFile, vPath)) {
+            meta.view_of = path;
+            path = vPath;
+            if (pack.viewW && pack.viewH) { meta.w = pack.viewW; meta.h = pack.viewH; }
+            displayName = pack.viewFile.name || displayName;
+            displayType = pack.viewFile.type || displayType;
+            displaySize = pack.viewFile.size;
+            if (pack.viewThumbFile) {
+              var vtPath = 'chat/t-' + baseId + '-c' + fileExt(pack.viewThumbFile, '.webp');
+              if (await uploadSilent(pack.viewThumbFile, vtPath)) meta.thumb = vtPath;
+            }
+          }
+        }
       } else if (kind === 'video') {
-        thumbInfo = await makeVideoPoster(file);
-      }
-      var ext = (file.name.match(/\.[a-z0-9]{1,6}$/i) || [''])[0] || '';
-      var base = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-      var path = 'chat/' + base + ext;
-      var thumbPath = null;
-      if (thumbInfo && thumbInfo.blob) {
-        thumbPath = 'chat/t-' + base + '.webp';
-        try {
-          var tr = await sb.storage.from('media').upload(thumbPath, thumbInfo.blob, { cacheControl: '31536000', upsert: false, contentType: 'image/webp' });
-          if (tr.error) thumbPath = null;
-        } catch (e) { thumbPath = null; }
-      }
-      if (P) { P.begin('برفع ' + nm); P.batch(done, total); }
-      var ok = false;
-      if (P) {
-        var up = await P.upload(file, path, function (l, t) { P.set(l, t, 'برفع ' + nm); });
-        ok = up.ok;
-        if (!ok) { P.end('الرفع فشل', true); toast('الرفع فشل: ' + nm); continue; }
+        var poster = await extractVideoPoster(file);
+        if (poster.width && poster.height) { meta.w = poster.width; meta.h = poster.height; }
+        if (poster.dur) meta.dur = poster.dur;
+
+        if (P) { P.begin('برفع ' + nm); P.batch(done, total); }
+        var okVid = false;
+        if (P) {
+          var upVid = await P.upload(uploadFile, path, function (l, t) { P.set(l, t, 'برفع ' + nm); });
+          okVid = upVid.ok;
+          if (!okVid) { P.end('الرفع فشل', true); toast('الرفع فشل: ' + nm); continue; }
+        } else {
+          okVid = await uploadSilent(uploadFile, path);
+          if (!okVid) { toast('الرفع فشل'); continue; }
+        }
+        if (poster.thumbFile) {
+          var vpPath = 'chat/t-' + baseId + fileExt(poster.thumbFile, '.webp');
+          if (await uploadSilent(poster.thumbFile, vpPath)) meta.thumb = vpPath;
+        }
       } else {
-        var r0 = await sb.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false });
-        ok = !r0.error;
-        if (!ok) { toast('الرفع فشل'); continue; }
+        if (P) { P.begin('برفع ' + nm); P.batch(done, total); }
+        var ok = false;
+        if (P) {
+          var up = await P.upload(uploadFile, path, function (l, t) { P.set(l, t, 'برفع ' + nm); });
+          ok = up.ok;
+          if (!ok) { P.end('الرفع فشل', true); toast('الرفع فشل: ' + nm); continue; }
+        } else {
+          ok = await uploadSilent(uploadFile, path);
+          if (!ok) { toast('الرفع فشل'); continue; }
+        }
       }
-      var r = await sb.from('messages').insert({
+
+      var payload = {
         seat: S.seat, author_uid: S.session.user.id, author_name: S.name, kind: kind,
-        body: '', media_path: path, media_name: file.name || '', media_type: file.type || '',
-        media_size: file.size,
-        meta: (thumbPath || thumbInfo) ? {
-          thumb: thumbPath || null,
-          w: thumbInfo ? thumbInfo.w : null,
-          h: thumbInfo ? thumbInfo.h : null
-        } : {}
-      });
+        body: '', media_path: path, media_name: displayName, media_type: displayType,
+        media_size: displaySize
+      };
+      if (Object.keys(meta).length) payload.meta = meta;
+      var r = await insertMessageSafe(payload);
       if (r.error) toast('الرسالة مبعتتش');
       done++;
       if (P) {
@@ -795,15 +1057,10 @@
   }
 
   async function setWallpaper(w) {
- /* the settings row may not exist yet, so the server writes it with an upsert:
- the choice then survives a lock, a reload, a cleared cache and another device */
- var r = await sb.rpc('set_wall', { p_wall: w });
- if (r.error) {
- r = await sb.from('chat_settings').update({
- wallpaper: w, updated_at: new Date().toISOString(), updated_by: S.seat
- }).eq('id', 1);
- }
- if (r.error) { toast('مش قادر أحفظ الشكل'); return; }
+    var r = await sb.from('chat_settings').update({
+      wallpaper: w, updated_at: new Date().toISOString(), updated_by: S.seat
+    }).eq('id', 1);
+    if (r.error) { toast('مش قادر أحفظ الشكل'); return; }
     S.wall = w;
     await applyWallpaper();
     buildWallGrid();
@@ -904,121 +1161,172 @@
   }
 
   /* ---------------- media lightbox ---------------- */
+  var lbItems = [], lbIndex = -1, lbZoom = 1, lbPanX = 0, lbPanY = 0;
+
+  function applyLbTransform(im) {
+    if (!im) im = $('lb-stage') && $('lb-stage').querySelector('img');
+    if (!im) return;
+    im.style.transform = lbZoom > 1
+      ? 'translate3d(' + lbPanX + 'px,' + lbPanY + 'px,0) scale(' + lbZoom + ')'
+      : '';
+    im.classList.toggle('is-zoomed', lbZoom > 1);
+  }
+
+  function resetLbZoom() {
+    lbZoom = 1; lbPanX = 0; lbPanY = 0;
+    applyLbTransform();
+  }
+
+  function updateLbChrome() {
+    var cnt = $('lb-counter'), prev = $('lb-prev'), next = $('lb-next');
+    var many = lbItems.length > 1;
+    if (cnt) {
+      if (many && lbIndex >= 0) {
+        cnt.textContent = (lbIndex + 1) + ' / ' + lbItems.length;
+        cnt.classList.remove('hidden');
+      } else {
+        cnt.textContent = '';
+        cnt.classList.add('hidden');
+      }
+    }
+    if (prev) prev.classList.toggle('hidden', !many || lbIndex <= 0);
+    if (next) next.classList.toggle('hidden', !many || lbIndex >= lbItems.length - 1);
+  }
+
+  async function showLbAt(idx) {
+    if (idx < 0 || idx >= lbItems.length) return;
+    lbIndex = idx;
+    resetLbZoom();
+    var m = lbItems[idx];
+    var url = await signedUrl(m.media_path);
+    if (!url || lbIndex !== idx) return;
+    renderLbMedia(url, 'image', dlName(m, url), m);
+    updateLbChrome();
+  }
+
+  function lbStep(delta) {
+    if (lbItems.length < 2) return;
+    var next = lbIndex + delta;
+    if (next >= 0 && next < lbItems.length) showLbAt(next);
+  }
+
   function closeLightbox() {
     var lb = $('lightbox');
     if (!lb) return;
     lb.classList.add('hidden');
     var st = $('lb-stage');
     if (st) st.innerHTML = '';
+    lbItems = [];
+    lbIndex = -1;
+    resetLbZoom();
+    updateLbChrome();
+  }
+
+  function attachLbGestures(im) {
+    var lastTap = 0, startX = 0, startY = 0, dragX = 0, dragY = 0, basePanX = 0, basePanY = 0;
+    var down = false, moved = false;
+    im.addEventListener('pointerdown', function (e) {
+      down = true; moved = false;
+      startX = e.clientX; startY = e.clientY;
+      dragX = 0; dragY = 0;
+      basePanX = lbPanX; basePanY = lbPanY;
+      im.style.transition = 'none';
+      try { im.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    im.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      dragX = e.clientX - startX;
+      dragY = e.clientY - startY;
+      if (Math.abs(dragX) > 8 || Math.abs(dragY) > 8) moved = true;
+      if (lbZoom > 1 && moved) {
+        var maxX = (window.innerWidth * (lbZoom - 1)) / 2;
+        var maxY = (window.innerHeight * (lbZoom - 1)) / 2;
+        lbPanX = Math.max(-maxX, Math.min(maxX, basePanX + dragX));
+        lbPanY = Math.max(-maxY, Math.min(maxY, basePanY + dragY));
+        applyLbTransform(im);
+      }
+    });
+    im.addEventListener('pointerup', function (e) {
+      if (!down) return;
+      down = false;
+      im.style.transition = '';
+      if (!moved) {
+        var now = Date.now();
+        var rect = im.getBoundingClientRect();
+        var ox = (rect.left + rect.width / 2) - e.clientX;
+        var oy = (rect.top + rect.height / 2) - e.clientY;
+        if (now - lastTap < 280) {
+          lastTap = 0;
+          if (lbZoom > 1) resetLbZoom();
+          else {
+            lbZoom = 2.2;
+            lbPanX = Math.max(-window.innerWidth * 0.6, Math.min(window.innerWidth * 0.6, ox * 1.1));
+            lbPanY = Math.max(-window.innerHeight * 0.6, Math.min(window.innerHeight * 0.6, oy * 1.1));
+            applyLbTransform(im);
+          }
+          return;
+        }
+        lastTap = now;
+        return;
+      }
+      if (lbZoom <= 1 && lbItems.length > 1 && Math.abs(dragX) > 56 && Math.abs(dragX) > Math.abs(dragY)) {
+        lbStep(dragX < 0 ? 1 : -1);
+      }
+    });
+    im.addEventListener('pointercancel', function () { down = false; im.style.transition = ''; });
+  }
+
+  function renderLbMedia(url, kind, name, m) {
+    var st = $('lb-stage');
+    if (!st) return;
+    st.innerHTML = '';
+    if (kind === 'video') {
+      var v = document.createElement('video');
+      v.src = url; v.controls = true; v.autoplay = true; v.playsInline = true;
+      var posKey = (m && (m.id || m.media_path)) || url;
+      v.addEventListener('loadedmetadata', function () {
+        var saved = getVidPos(posKey);
+        if (saved > 0.5 && isFinite(v.duration) && saved < v.duration - 0.8) {
+          try { v.currentTime = saved; } catch (e) {}
+        }
+      });
+      v.addEventListener('pause', function () { if (!v.ended) setVidPos(posKey, v.currentTime); });
+      v.addEventListener('ended', function () { setVidPos(posKey, 0); });
+      st.appendChild(v);
+    } else {
+      var im = new Image();
+      im.src = url; im.alt = name || '';
+      im.draggable = false;
+      im.decoding = 'async';
+      attachLbGestures(im);
+      st.appendChild(im);
+    }
+    var openA = $('lb-open');
+    if (openA) openA.href = url;
+    var dl = $('lb-dl');
+    if (dl) {
+      dl.onclick = function () { saveMedia(url, name || dlName(m || {}, url), dl); };
+    }
   }
 
   function openLightbox(url, kind, name, m) {
     var lb = $('lightbox');
-    var st = $('lb-stage');
-    if (!lb || !st || !url) return;
-    st.innerHTML = '';
-
-    var list = [{ u: url, n: name || dlName(m || {}, url), m: m }];
-    if (kind !== 'video' && S && S.msgCache) {
-      list = [];
-      S.msgCache.forEach(function (x) {
-        if (x.kind === 'image' && x.media_path && S.signed[x.media_path]) {
-          list.push({ u: S.signed[x.media_path], n: dlName(x, S.signed[x.media_path]), m: x });
-        }
+    if (!lb || !url) return;
+    resetLbZoom();
+    if (kind === 'image' && m && m.media_path) {
+      lbItems = msgCache.filter(function (x) {
+        return x && x.kind === 'image' && x.media_path && !x.deleted_all;
       });
-      if (!list.some(function (x) { return x.u === url; })) list.push({ u: url, n: name || '', m: m });
-    }
-    var idx = Math.max(0, list.findIndex(function (x) { return x.u === url; }));
-
-    var openA = $('lb-open');
-    var dl = $('lb-dl');
-    var im = null, scale = 1, tx = 0, ty = 0, startX = 0, startY = 0, pinchStart = 0, pinchScale = 1, dragging = false;
-
-    function apply() {
-      if (!im) return;
-      im.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
-      im.style.opacity = scale <= 1 && ty > 0 ? String(Math.max(0.35, 1 - ty / 320)) : '1';
-    }
-    function show(i) {
-      idx = (i + list.length) % list.length;
-      var item = list[idx];
-      st.innerHTML = '';
-      im = new Image();
-      im.src = item.u;
-      im.alt = item.n || '';
-      im.draggable = false;
-      im.className = 'lb-img';
-      scale = 1; tx = 0; ty = 0;
-      st.appendChild(im);
-      if (openA) openA.href = item.u;
-      if (dl) dl.onclick = function () { saveMedia(item.u, item.n || 'media', dl); };
-      if (list.length > 1) {
-        var cnt = el('div', 'lb-count', (idx + 1) + ' / ' + list.length);
-        st.appendChild(cnt);
-      }
-    }
-
-    if (kind === 'video') {
-      var v = document.createElement('video');
-      v.src = url; v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', '');
-      st.appendChild(v);
-      if (openA) openA.href = url;
-      if (dl) dl.onclick = function () { saveMedia(url, name || dlName(m || {}, url), dl); };
+      lbIndex = lbItems.findIndex(function (x) {
+        return (m.id && x.id === m.id) || x.media_path === m.media_path;
+      });
+      if (lbIndex < 0) { lbItems = [m]; lbIndex = 0; }
     } else {
-      show(idx);
-      var pts = {};
-      st.addEventListener('pointerdown', function (e) {
-        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-        if (Object.keys(pts).length === 1) { startX = e.clientX; startY = e.clientY; dragging = true; }
-        if (Object.keys(pts).length === 2) {
-          var k = Object.keys(pts);
-          pinchStart = Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y) || 1;
-          pinchScale = scale;
-        }
-      });
-      st.addEventListener('pointermove', function (e) {
-        if (!pts[e.pointerId]) return;
-        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
-        var k = Object.keys(pts);
-        if (k.length === 2) {
-          var d = Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y) || 1;
-          scale = Math.min(4, Math.max(1, pinchScale * (d / pinchStart)));
-          apply();
-          e.preventDefault();
-          return;
-        }
-        if (!dragging) return;
-        var dx = e.clientX - startX, dy = e.clientY - startY;
-        if (scale > 1) { tx += dx; ty += dy; startX = e.clientX; startY = e.clientY; apply(); }
-        else if (dy > 0 && Math.abs(dy) > Math.abs(dx)) { ty = dy; apply(); }
-        else { tx = dx; apply(); }
-        e.preventDefault();
-      });
-      function endPointer(e) {
-        delete pts[e.pointerId];
-        if (Object.keys(pts).length) return;
-        if (!dragging) return;
-        dragging = false;
-        var dx = e.clientX - startX, dy = e.clientY - startY;
-        if (scale > 1) { tx = 0; ty = 0; scale = 1; apply(); return; }
-        if (ty > 110) { closeLightbox(); return; }
-        if (dx > 70 && list.length > 1) { show(idx - 1); return; }
-        if (dx < -70 && list.length > 1) { show(idx + 1); return; }
-        tx = 0; ty = 0; apply();
-      }
-      st.addEventListener('pointerup', endPointer);
-      st.addEventListener('pointercancel', endPointer);
-      var lastTap = 0;
-      st.addEventListener('click', function () {
-        var now = Date.now();
-        if (now - lastTap < 300) {
-          scale = scale > 1 ? 1 : 2.2;
-          tx = 0; ty = 0; apply();
-        }
-        lastTap = now;
-      });
+      lbItems = [];
+      lbIndex = -1;
     }
-
+    renderLbMedia(url, kind, name, m);
+    updateLbChrome();
     lb.classList.remove('hidden');
   }
 
@@ -1065,7 +1373,7 @@
     var stickerClose = $('sticker-close');
     if (stickerClose) stickerClose.addEventListener('click', function () { $('sticker-sheet').classList.add('hidden'); });
     $('pass-btn').addEventListener('click', submitPass);
-       $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
+    $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
     $('reg-btn').addEventListener('click', register);
     $('rc-btn').addEventListener('click', reclaim);
     $('reg-switch').addEventListener('click', function () {
@@ -1144,25 +1452,31 @@
     });
     var lbClose = $('lb-close');
     if (lbClose) lbClose.addEventListener('click', closeLightbox);
+    var lbPrev = $('lb-prev');
+    if (lbPrev) lbPrev.addEventListener('click', function (e) { e.stopPropagation(); lbStep(-1); });
+    var lbNext = $('lb-next');
+    if (lbNext) lbNext.addEventListener('click', function (e) { e.stopPropagation(); lbStep(1); });
     var lb = $('lightbox');
     if (lb) lb.addEventListener('click', function (e) { if (e.target === lb || e.target === $('lb-stage')) closeLightbox(); });
 
     document.addEventListener('keydown', function (e) {
+      var lbOpen = $('lightbox') && !$('lightbox').classList.contains('hidden');
+      if (lbOpen) {
+        if (e.key === 'Escape') { closeLightbox(); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); lbStep(1); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); lbStep(-1); return; }
+        return;
+      }
       if (e.key !== 'Escape') return;
-      if ($('lightbox') && !$('lightbox').classList.contains('hidden')) { closeLightbox(); return; }
+      if (window.XL7Call && typeof window.XL7Call.closeChooser === 'function') window.XL7Call.closeChooser();
       ['wall-sheet', 'search-sheet', 'gallery-sheet', 'more-sheet', 'call-choose', 'sticker-sheet'].forEach(function (id) {
         var el = $(id);
         if (el) el.classList.add('hidden');
       });
     });
 
-    /* if someone taps call before the idle loader finished, load then hand over */
-    var callBtn = $('btn-call');
-    if (callBtn) callBtn.addEventListener('click', function () {
-      if (!window.XL7Call) { ensureCall().then(function () { if (window.XL7Call) callBtn.click(); }); }
-    }, true);
     $('btn-games').addEventListener('click', function () {
-      ensureGames().then(function () { if (window.XL7Games) window.XL7Games.openHub(); });
+      if (window.XL7Games) window.XL7Games.openHub();
     });
     $('games-back').addEventListener('click', function () {
       if (window.XL7Games) window.XL7Games.back();

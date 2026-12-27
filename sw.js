@@ -1,26 +1,24 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v116';
+var CACHE = 'xl7-shell-v86';
 var PRECACHE = [
   './',
   './index.html',
-  './css/app.css?v=106',
-  './css/theme.css?v=106',
-  './css/msg.css?v=106',
-  './css/theme-polish.css?v=106',
-  './css/instant.css?v=106',
-  './css/polish.css?v=106',
-  './css/screens.css?v=106',
-  './css/perf.css?v=106',
-  './css/contract.css?v=106',
-  './js/supabase.js?v=106',
-  './js/themes.js?v=106',
-  './js/push.js?v=106',
-  './js/progress.js?v=106',
-  './js/call.js?v=106',
-  './js/msg.js?v=106',
-  './js/app.js?v=106',
-  './js/instant-send.js?v=106',
-  './js/games.js?v=106',
+  './css/app.css?v=82',
+  './css/theme.css?v=82',
+  './css/msg.css?v=82',
+  './css/theme-polish.css?v=82',
+  './css/instant.css?v=82',
+  './css/polish.css?v=86',
+  './css/screens.css?v=85',
+  './js/supabase.js?v=82',
+  './js/themes.js?v=82',
+  './js/push.js?v=82',
+  './js/progress.js?v=82',
+  './js/call.js?v=86',
+  './js/msg.js?v=82',
+  './js/app.js?v=86',
+  './js/instant-send.js?v=82',
+  './js/games.js?v=85',
   './manifest.webmanifest'
 ];
 
@@ -44,7 +42,7 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/' || url.pathname.endsWith('/') || url.pathname.startsWith('/games/')) {
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname === '/' || url.pathname.endsWith('/') || url.pathname.startsWith('/games/')) {
     event.respondWith(
       fetch(req).then(function (res) {
         if (res && res.ok) {

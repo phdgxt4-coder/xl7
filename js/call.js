@@ -12,9 +12,15 @@
   var facing = 'user';
   var camEnabled = true;
   var micEnabled = true;
+  var speakerOn = true;
   var flipping = false;
   var videoDevices = [];
   var deviceIdx = 0;
+  var previewStream = null;
+  var previewGen = 0;
+  var statsTimer = null;
+  var prevRxLost = 0, prevRxRecv = 0;
+  var reconnTimer = null, reconnLeft = 0;
 
   var ICE = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -27,6 +33,8 @@
   var MIC_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a3 3 0 00-3 3v5"/><path d="M15 9.3V6a3 3 0 00-3-3"/><path d="M5.5 11.5a6.5 6.5 0 0011.2 4.5M12 18v3"/><path d="M3 3l18 18"/></svg>';
   var CAM_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg>';
   var CAM_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 6H12.5a3 3 0 013 3v2.5"/><path d="M2.5 8.5v6.5a3 3 0 003 3h7"/><path d="M15.5 11l6-3.5v9l-3.2-1.9"/><path d="M3 3l18 18"/></svg>';
+  var SPK_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>';
+  var SPK_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
 
   function $(id) { return document.getElementById(id); }
 
@@ -155,11 +163,43 @@
     var flip = $('call-flip');
     if (flip) flip.addEventListener('click', function () { flipCamera(); bumpChrome(); });
 
+    var spk = $('call-speaker');
+    if (spk) spk.addEventListener('click', function () { toggleSpeaker(); bumpChrome(); });
+
+    var rbtn = $('call-reconnect-btn');
+    if (rbtn) rbtn.addEventListener('click', function () {
+      rbtn.classList.add('hidden');
+      startReconnectCountdown(10);
+      tryIceRestart();
+      bumpChrome();
+    });
+
     var rem = $('call-remote');
     if (rem) rem.addEventListener('click', function () {
       var st = $('call-stage');
       if (st && st.classList.contains('swapped')) { swapFocus(); bumpChrome(); }
     });
+  }
+
+  async function toggleSpeaker() {
+    speakerOn = !speakerOn;
+    var spk = $('call-speaker');
+    if (spk) {
+      spk.classList.toggle('off', !speakerOn);
+      spk.innerHTML = speakerOn ? SPK_ON : SPK_OFF;
+      spk.setAttribute('aria-label', speakerOn ? 'مكبر الصوت' : 'كتم الصوت الصادر');
+    }
+    var rem = $('call-remote');
+    if (!rem) return;
+    rem.muted = !speakerOn;
+    if (speakerOn && typeof rem.setSinkId === 'function' && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      try {
+        var devs = await navigator.mediaDevices.enumerateDevices();
+        var outs = devs.filter(function (d) { return d.kind === 'audiooutput'; });
+        var target = outs.find(function (d) { return /speaker|default/i.test(d.label || d.deviceId); });
+        if (target) await rem.setSinkId(target.deviceId);
+      } catch (e) { /* browser manages output routing */ }
+    }
   }
 
   /* Draggable PiP with smooth corner snapping on touch & mouse */
@@ -237,15 +277,52 @@
     pip.style.transition = '';
   }
 
+  function stopChoosePreview() {
+    previewGen++;
+    if (previewStream) {
+      previewStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      previewStream = null;
+    }
+    var pv = $('choose-preview');
+    if (pv) pv.srcObject = null;
+    var wrap = $('choose-preview-wrap');
+    if (wrap) wrap.classList.add('hidden');
+  }
+
+  async function startChoosePreview() {
+    stopChoosePreview();
+    var wrap = $('choose-preview-wrap');
+    var pv = $('choose-preview');
+    if (!wrap || !pv || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    var myGen = previewGen;
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' } }, audio: false });
+      if (myGen !== previewGen) {
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        return;
+      }
+      previewStream = stream;
+      pv.srcObject = stream;
+      pv.muted = true;
+      pv.play().catch(function () {});
+      wrap.classList.remove('hidden');
+    } catch (e) {
+      wrap.classList.add('hidden');
+    }
+  }
+
   function openChooser() {
     var s = $('call-choose');
     if (!s) { start('audio'); return; }
     s.classList.remove('hidden');
+    startChoosePreview();
   }
   function closeChooser() {
+    stopChoosePreview();
     var s = $('call-choose');
     if (s) s.classList.add('hidden');
   }
+  C.closeChooser = closeChooser;
 
   function mediaError(e) {
     var n = (e && e.name) || '';
@@ -404,8 +481,91 @@
     startRingTimeout();
   }
 
+  function clearReconnect() {
+    if (reconnTimer) { clearInterval(reconnTimer); reconnTimer = null; }
+    reconnLeft = 0;
+    var btn = $('call-reconnect-btn');
+    if (btn) btn.classList.add('hidden');
+  }
+
+  function showReconnectButton() {
+    if (reconnTimer) { clearInterval(reconnTimer); reconnTimer = null; }
+    setConnState('conn-fail', 'انقطع الاتصال');
+    var btn = $('call-reconnect-btn');
+    if (btn) btn.classList.remove('hidden');
+  }
+
+  function startReconnectCountdown(seconds) {
+    if (reconnTimer) return;
+    reconnLeft = seconds || 10;
+    var btn = $('call-reconnect-btn');
+    if (btn) btn.classList.add('hidden');
+    setConnState('conn-weak', 'بنحاول نرجع الاتصال (' + reconnLeft + 'ث)');
+    reconnTimer = setInterval(function () {
+      reconnLeft--;
+      if (reconnLeft <= 0) {
+        showReconnectButton();
+        return;
+      }
+      setConnState('conn-weak', 'بنحاول نرجع الاتصال (' + reconnLeft + 'ث)');
+    }, 1000);
+  }
+
+  function stopStats() {
+    if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
+    prevRxLost = 0; prevRxRecv = 0;
+    var q = $('call-quality');
+    if (q) {
+      q.classList.add('hidden');
+      q.classList.remove('q-good', 'q-mid', 'q-bad');
+    }
+  }
+
+  function paintQuality(rttMs, lossPct) {
+    var q = $('call-quality');
+    var lbl = $('call-quality-lbl');
+    if (!q || !lbl) return;
+    var cls = 'q-good', text = 'ممتازة';
+    if (rttMs > 300 || lossPct > 5) { cls = 'q-bad'; text = 'ضعيفة'; }
+    else if (rttMs >= 150 || lossPct >= 2) { cls = 'q-mid'; text = 'متوسطة'; }
+    q.classList.remove('hidden', 'q-good', 'q-mid', 'q-bad');
+    q.classList.add(cls);
+    lbl.textContent = text;
+  }
+
+  function startStats() {
+    stopStats();
+    statsTimer = setInterval(async function () {
+      if (!pc || typeof pc.getStats !== 'function') return;
+      try {
+        var stats = await pc.getStats();
+        var rttMs = 0, rxRecv = 0, rxLost = 0;
+        stats.forEach(function (rep) {
+          if (rep.type === 'candidate-pair' && rep.state === 'succeeded' && rep.nominated !== false) {
+            if (typeof rep.currentRoundTripTime === 'number') rttMs = Math.max(rttMs, rep.currentRoundTripTime * 1000);
+          } else if (rep.type === 'remote-inbound-rtp' && typeof rep.roundTripTime === 'number') {
+            rttMs = Math.max(rttMs, rep.roundTripTime * 1000);
+          } else if (rep.type === 'inbound-rtp' && !rep.isRemote) {
+            rxRecv += Number(rep.packetsReceived || 0);
+            rxLost += Number(rep.packetsLost || 0);
+          }
+        });
+        var dRecv = Math.max(0, rxRecv - prevRxRecv);
+        var dLost = Math.max(0, rxLost - prevRxLost);
+        prevRxRecv = rxRecv;
+        prevRxLost = rxLost;
+        var lossPct = (dRecv + dLost) > 0 ? (dLost / (dRecv + dLost)) * 100 : 0;
+        paintQuality(rttMs, lossPct);
+      } catch (e) { /* ignore transient stats errors */ }
+    }, 2000);
+  }
+
   async function tryIceRestart() {
-    if (!pc || !outbound) return;
+    if (!pc) return;
+    if (!outbound) {
+      send({ t: 'restart_req' });
+      return;
+    }
     try {
       var off = await pc.createOffer({ iceRestart: true });
       await pc.setLocalDescription(off);
@@ -433,6 +593,7 @@
       var v = $('call-remote');
       if (v && remote) {
         v.srcObject = remote;
+        v.muted = !speakerOn;
         v.setAttribute('playsinline', '');
         v.play().catch(function () {
           alertBox('اضغط على الشاشة لتشغيل الصوت');
@@ -446,29 +607,33 @@
       if (!pc) return;
       var st = pc.connectionState;
       clearTimeout(restartTimer);
-      if (st === 'connected') { setConnState('', 'متصل'); onConnected(); }
-      else if (st === 'failed') { setConnState('conn-fail', 'إعادة الاتصال…'); tryIceRestart(); }
+      if (st === 'connected') { clearReconnect(); setConnState('', 'متصل'); onConnected(); }
+      else if (st === 'failed') { showReconnectButton(); tryIceRestart(); }
       else if (st === 'disconnected') {
-        setConnState('conn-weak', 'الاتصال ضعيف…');
-        restartTimer = setTimeout(tryIceRestart, 2600);
+        startReconnectCountdown(10);
+        tryIceRestart();
       }
     };
     pc.oniceconnectionstatechange = function () {
       if (!pc) return;
       var st = pc.iceConnectionState;
-      if (st === 'connected' || st === 'completed') setConnState('', 'متصل');
-      else if (st === 'failed') { setConnState('conn-fail', 'فشل الاتصال'); tryIceRestart(); }
-      else if (st === 'disconnected') setConnState('conn-weak', 'الاتصال ضعيف…');
+      if (st === 'connected' || st === 'completed') { clearReconnect(); setConnState('', 'متصل'); }
+      else if (st === 'failed') { showReconnectButton(); tryIceRestart(); }
+      else if (st === 'disconnected') {
+        startReconnectCountdown(10);
+        tryIceRestart();
+      }
     };
   }
 
   function onConnected() {
     clearRingTimeout();
-    startQuality();
+    clearReconnect();
     stopRingTone();
     setConnState('', 'متصل');
     setCallAvatar(false);
     startTimer();
+    startStats();
     var stage = $('call-stage');
     if (stage) stage.classList.add('connected');
     bumpChrome();
@@ -541,6 +706,10 @@
       }
       return;
     }
+    if (p.t === 'restart_req' && pc && outbound) {
+      tryIceRestart();
+      return;
+    }
     if (p.t === 'hangup' || p.t === 'busy') {
       var wasRinging = ringing || outbound;
       end(false);
@@ -598,12 +767,14 @@
 
   function end(notify) {
     if (notify) send({ t: 'hangup' });
+    stopChoosePreview();
     clearRingTimeout();
+    clearReconnect();
+    stopStats();
     clearTimeout(hideTimer);
     clearTimeout(restartTimer);
     stopRingTone();
     stopTimer();
-    stopQuality();
     stopVib();
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     if (local) {
@@ -618,9 +789,11 @@
     facing = 'user';
     camEnabled = true;
     micEnabled = true;
-    var mute = $('call-mute'), cam = $('call-cam');
+    speakerOn = true;
+    var mute = $('call-mute'), cam = $('call-cam'), spk = $('call-speaker');
     if (mute) { mute.classList.remove('off'); mute.innerHTML = MIC_ON; }
     if (cam) { cam.classList.remove('off'); cam.innerHTML = CAM_ON; }
+    if (spk) { spk.classList.remove('off'); spk.innerHTML = SPK_ON; }
     var stage = $('call-stage');
     if (stage) {
       stage.classList.remove('connected', 'swapped', 'local-cam-off', 'chrome-hidden', 'conn-weak', 'conn-fail');
@@ -643,47 +816,6 @@
   }
   function clearRingTimeout() {
     if (ringTimer) { clearTimeout(ringTimer); ringTimer = null; }
-  }
-
-  /* network quality from getStats, every 2s */
-  var qTimer = null;
-  function startQuality() {
-    if (qTimer) return;
-    pollQuality();
-    qTimer = setInterval(pollQuality, 2000);
-  }
-  function stopQuality() {
-    if (qTimer) { clearInterval(qTimer); qTimer = null; }
-    var el = $('call-quality');
-    if (el) el.classList.add('hidden');
-  }
-  async function pollQuality() {
-    if (!pc || !pc.getStats) return;
-    var rtt = null, lost = 0, seen = 0;
-    try {
-      var stats = await pc.getStats();
-      stats.forEach(function (r) {
-        if (r.type === 'candidate-pair' && r.state === 'succeeded' && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime * 1000;
-        if (r.type === 'remote-inbound-rtp' && r.roundTripTime != null && rtt == null) rtt = r.roundTripTime * 1000;
-        if (r.type === 'inbound-rtp') { lost += (r.packetsLost || 0); seen += (r.packetsReceived || 0); }
-      });
-    } catch (e) { return; }
-    var lossPct = (lost > 0 && (lost + seen) > 0) ? (lost / (lost + seen)) * 100 : 0;
-    var level = 3, label = 'الشبكة ممتازة';
-    if ((rtt != null && rtt > 300) || lossPct > 5) { level = 1; label = 'الشبكة ضعيفة'; }
-    else if ((rtt != null && rtt > 150) || lossPct > 2) { level = 2; label = 'الشبكة متوسطة'; }
-    renderQuality(level, label, rtt, lossPct);
-  }
-  function renderQuality(level, label, rtt, lossPct) {
-    var box = $('call-quality');
-    if (!box) return;
-    box.classList.remove('hidden');
-    box.setAttribute('data-level', String(level));
-    var bars = box.querySelectorAll('.q-bar');
-    for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('on', i < level);
-    var t = $('call-quality-text');
-    if (t) t.textContent = label;
-    box.title = (rtt != null ? 'RTT ' + Math.round(rtt) + 'ms' : '') + (lossPct > 0 ? ' · ' + lossPct.toFixed(1) + '% فقد' : '');
   }
 
   function startTimer() {

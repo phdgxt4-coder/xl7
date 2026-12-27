@@ -179,3 +179,160 @@ html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
 #chat{display:flex;flex-direction:column}
 #chat .messages{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
 .composer{flex:0 0 auto;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- performance: offscreen message rows ---------- */
+#messages .row{content-visibility:auto;contain-intrinsic-size:auto 120px}
+
+/* ---------- images: zero-CLS frame + 180ms blur-up crossfade ---------- */
+.media-wrap.img-frame{
+  position:relative;overflow:hidden;border-radius:14px;
+  min-width:140px;max-width:100%;max-height:380px;
+  background:var(--chip-bg);cursor:pointer;
+}
+.media-wrap.img-frame .media-thumb{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;filter:blur(12px);transform:scale(1.06);
+  opacity:1;transition:opacity 180ms ease;pointer-events:none;
+}
+.media-wrap.img-frame .media-full{
+  position:relative;display:block;width:100%;height:100%;
+  max-height:380px;object-fit:cover;border-radius:14px;
+  transition:opacity 180ms ease;
+}
+.media-wrap.img-frame .media-full.blur-up{opacity:0}
+.media-wrap.img-frame .media-full.blur-up.is-loaded{opacity:1}
+.media-wrap.img-frame.is-loaded .media-thumb{opacity:0}
+
+/* ---------- video: poster, circular play overlay, theme progress bar ---------- */
+.media-wrap.vid-wrap{
+  position:relative;overflow:hidden;border-radius:14px;
+  min-width:210px;max-width:100%;max-height:380px;
+  background:var(--chip-bg);
+}
+.media-wrap.vid-wrap .vid-el{
+  display:block;width:100%;height:100%;max-height:380px;
+  object-fit:cover;border-radius:14px;background:var(--chip-bg);
+}
+.vid-play{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:52px;height:52px;min-width:44px;min-height:44px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;z-index:3;
+  background:var(--head-bg);color:var(--ink);border:1px solid var(--head-border);
+  transition:opacity .18s ease,transform .14s ease;
+}
+.vid-play:active{transform:translate(-50%,-50%) scale(.92)}
+.vid-wrap.is-playing .vid-play{opacity:0;pointer-events:none}
+.vid-bar{
+  position:absolute;inset-inline:0;bottom:0;z-index:3;
+  display:flex;align-items:center;gap:8px;padding:6px 10px 7px;
+  background:linear-gradient(180deg,transparent,var(--head-bg));
+  color:var(--ink);
+}
+.vid-track{
+  position:relative;flex:1;min-height:44px;display:flex;align-items:center;cursor:pointer;
+}
+.vid-track::before{
+  content:"";display:block;width:100%;height:3px;border-radius:999px;
+  background:var(--head-border);
+}
+.vid-fill{
+  position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);
+  height:3px;width:0;border-radius:999px;background:var(--logo);
+  pointer-events:none;
+}
+.vid-time{
+  font-size:11px;line-height:1;font-variant-numeric:tabular-nums;
+  direction:ltr;unicode-bidi:isolate;color:var(--ink);opacity:.92;white-space:nowrap;
+}
+.vid-fs{
+  min-width:44px;min-height:44px;border-radius:10px;display:grid;place-items:center;
+  background:transparent;border:0;color:var(--ink);cursor:pointer;padding:0;
+}
+.vid-wrap .dl-btn{inset-block-end:auto;inset-block-start:8px;inset-inline-start:8px}
+
+/* ---------- lightbox: zoom, swipe nav, counter ---------- */
+.lb-counter{
+  font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink);
+  padding:6px 12px;border-radius:999px;
+  background:var(--chip-bg);border:1px solid var(--head-border);
+}
+.lb-nav{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:5;
+  width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  background:var(--chip-bg);color:var(--ink);border:1px solid var(--head-border);
+}
+.lb-nav.lb-prev{right:12px}
+.lb-nav.lb-next{left:12px}
+.lb-nav.hidden,.lb-counter.hidden{display:none}
+#lb-stage img{
+  transition:transform .2s ease;touch-action:none;user-select:none;
+  -webkit-user-select:none;cursor:zoom-in;
+}
+#lb-stage img.is-zoomed{cursor:grab}
+
+/* ---------- calls: pre-call preview, theme tokens, 128px avatar, 64px controls, quality meter ---------- */
+.choose-preview-wrap{
+  position:relative;width:100%;aspect-ratio:4/3;max-height:220px;
+  border-radius:18px;overflow:hidden;margin-bottom:10px;
+  background:var(--chip-bg);border:1px solid var(--head-border);
+}
+.choose-preview-wrap.hidden{display:none}
+.choose-preview{
+  width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1);
+}
+.choose-preview-note{
+  position:absolute;inset-inline-start:10px;bottom:8px;
+  font-size:11px;padding:3px 9px;border-radius:999px;
+  background:var(--head-bg);color:var(--ink);border:1px solid var(--head-border);
+}
+
+#call-stage .call-avatar{
+  width:128px;height:128px;font-size:44px;
+  background:var(--me-bg);color:var(--me-fg);
+  border:2px solid var(--head-border);
+}
+#call-stage .call-peer-name{font-size:20px;color:var(--ink)}
+#call-stage .call-status{font-size:12.5px;color:var(--ink-dim)}
+#call-stage .call-timer{font-size:20px;color:var(--logo);font-variant-numeric:tabular-nums}
+#call-stage .call-actions{gap:24px;flex-wrap:wrap;padding-inline:16px}
+#call-stage .call-btn{
+  width:64px;height:64px;min-width:64px;min-height:64px;
+}
+#call-stage.video .call-local{
+  width:96px;height:128px;border-radius:16px;
+  border:1.5px solid var(--logo);object-fit:cover;
+}
+#call-stage.video .call-remote{object-fit:cover}
+
+.call-quality{
+  display:inline-flex;align-items:center;gap:6px;margin-top:2px;
+  padding:4px 10px;border-radius:999px;
+  background:var(--chip-bg);border:1px solid var(--head-border);
+  color:var(--ink);font-size:11px;
+}
+.call-quality.hidden{display:none}
+.cq-bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.cq-bars i{
+  display:block;width:3px;border-radius:2px;
+  background:var(--ink-dim);opacity:.35;
+}
+.cq-bars i:nth-child(1){height:4px}
+.cq-bars i:nth-child(2){height:8px}
+.cq-bars i:nth-child(3){height:12px}
+.call-quality.q-good .cq-bars i{background:var(--logo);opacity:1}
+.call-quality.q-mid .cq-bars i:nth-child(1),
+.call-quality.q-mid .cq-bars i:nth-child(2){background:var(--logo);opacity:.85}
+.call-quality.q-bad .cq-bars i:nth-child(1){background:currentColor;opacity:1}
+
+.call-reconnect-btn{
+  pointer-events:auto;margin-top:8px;min-height:44px;padding:0 18px;
+  border-radius:999px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+  background:var(--send-bg);color:var(--send-fg);border:1px solid var(--head-border);
+}
+.call-reconnect-btn.hidden{display:none}
+@media(max-width:390px){
+  #call-stage .call-actions{gap:16px}
+  #call-stage .call-btn{width:56px;height:56px;min-width:56px;min-height:56px}
+}
+
