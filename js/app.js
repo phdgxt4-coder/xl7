@@ -190,10 +190,15 @@
     if (!S.pass) { setErr('gate-error', 'ادخل كلمة السر الأول'); return; }
     var ok = window.confirm('متأكد إنك عايز تحرّر المقعد رقم ' + seat + '؟ الاسم والكود هيتفضّوا، واللي عليه هيسجل من جديد. الرسايل والصور هتفضل.');
     if (!ok) return;
-    var r = await sb.rpc('release_seat', { p_pass: S.pass, p_seat: seat });
+    var r = await sb.rpc('release_seat', { p_pass: S.pass, p_seat: seat, p_device: DEVICE });
     if (r.error) { setErr('gate-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
     if (!d.ok) {
+      if (d.error === 'rate_limited') {
+        var secs = Math.ceil(d.retry_after || 60);
+        setErr('gate-error', secs < 60 ? ('محاولات كتير. استنى ' + secs + ' ثانية.') : ('محاولات كتير. استنى ' + Math.ceil(secs / 60) + ' دقيقة.'));
+        return;
+      }
       var map = { bad_password: 'كلمة السر غلط.', already_empty: 'المقعد ده فاضي أصلاً.', no_seat: 'مفيش مقعد بالرقم ده.' };
       setErr('gate-error', map[d.error] || 'مش قادر أحرر المقعد.');
       return;
