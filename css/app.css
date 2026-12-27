@@ -112,7 +112,7 @@ body{overflow:hidden}
 .mine .bubble{background:var(--me-bg);color:var(--me-fg);border:var(--me-border);border-radius:var(--me-radius);
   border-end-start-radius:6px;box-shadow:var(--me-shadow)}
 .theirs .bubble{background:var(--them-bg);color:var(--them-fg);border:var(--them-border);border-radius:var(--them-radius);
-  border-end-end-radius:6px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  border-end-end-radius:6px}
 .bubble .meta{font-size:11px;opacity:.7;margin-top:3px;letter-spacing:.3px;display:flex;align-items:center;gap:4px}
 .bubble img,.bubble video{max-width:min(72vw,280px);border-radius:14px;display:block}
 .file-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;

@@ -633,9 +633,12 @@
     var btn = $('jump-btn');
     box.addEventListener('scroll', function () {
       var d = box.scrollHeight - box.scrollTop - box.clientHeight;
-      atBottom = d < 60;
-      if (btn) btn.classList.toggle('hidden', atBottom);
-      if (atBottom) markRead();
+      var nowBottom = d < 60;
+      if (nowBottom !== atBottom) {
+        atBottom = nowBottom;
+        if (btn) btn.classList.toggle('hidden', atBottom);
+        if (atBottom) markRead();
+      }
     }, { passive: true });
     if (btn) btn.addEventListener('click', function () { scrollLatest(); });
   }
@@ -762,15 +765,19 @@
     if (idx < src.length) parent.appendChild(document.createTextNode(src.slice(idx)));
   }
 
+  var searchSeq = 0;
   async function doSearch(q) {
+    var mySeq = ++searchSeq;
     var out = $('search-results');
     var r = await S.sb.rpc('search_msgs', { p_q: q, p_limit: 40 });
+    if (mySeq !== searchSeq) return;
     if (r.error) { out.innerHTML = '<p class="sr-empty">البحث مش شغال دلوقتي</p>'; return; }
     var rows = (r.data || []).filter(function (m) {
       return !Array.isArray(m.hidden_for) || m.hidden_for.indexOf(S.seat) < 0;
     });
     if (!rows.length) { out.innerHTML = '<p class="sr-empty">مفيش نتائج</p>'; return; }
     out.innerHTML = '';
+    var frag = document.createDocumentFragment();
     rows.forEach(function (m) {
       var b = el('button', 'sr-item');
       b.type = 'button';
@@ -791,8 +798,9 @@
         $('search-sheet').classList.add('hidden');
         jumpTo(m.id);
       });
-      out.appendChild(b);
+      frag.appendChild(b);
     });
+    out.appendChild(frag);
   }
 
   /* ---------------- WhatsApp-style Sticker Packs ---------------- */
@@ -1124,9 +1132,13 @@
     search.type = 'search';
     search.placeholder = 'دوّر على ستيكر أو كلمة…';
     search.value = stQuery;
+    var stSearchT = null;
     search.addEventListener('input', function () {
-      stQuery = search.value.trim();
-      renderStickerBody(body);
+      clearTimeout(stSearchT);
+      stSearchT = setTimeout(function () {
+        stQuery = search.value.trim();
+        renderStickerBody(body);
+      }, 120);
     });
     var mkBtn = el('button', 'st-make-btn', '+ اصنع');
     if (!stPerms.owner) mkBtn.classList.add('hidden');
@@ -1780,16 +1792,21 @@
       var sum = 0;
       for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
       var rms = Math.sqrt(sum / buf.length);
-      if (tick++ % 6 === 0) recPeaks.push(Math.min(1, Math.max(0.06, rms * 3.4)));
-      var live = $('rec-wave');
-      if (live && recPeaks.length) {
-        live.innerHTML = recPeaks.slice(-28).map(function (p) {
-          return '<i style="height:' + Math.round(6 + p * 26) + 'px"></i>';
-        }).join('');
+      if (tick++ % 6 === 0) {
+        recPeaks.push(Math.min(1, Math.max(0.06, rms * 3.4)));
+        var live = $('rec-wave');
+        if (live) {
+          live.innerHTML = recPeaks.slice(-28).map(function (p) {
+            return '<i style="height:' + Math.round(6 + p * 26) + 'px"></i>';
+          }).join('');
+        }
       }
       var secs = Math.floor((Date.now() - recStart) / 1000);
       var tEl = $('rec-time');
-      if (tEl) tEl.textContent = Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2);
+      if (tEl && tEl._lastS !== secs) {
+        tEl._lastS = secs;
+        tEl.textContent = Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2);
+      }
       if (secs >= 180) { stopRec(true); return; }
       rafId = requestAnimationFrame(loop);
     })();
@@ -1859,18 +1876,22 @@
         }
         activeAudio = audio;
         activePlayBtn = play;
-        audio.play().catch(function () {
-          toast('مش قادر أشغل الصوت');
-          play.innerHTML = PLAY_SVG;
-        });
         play.innerHTML = PAUSE_SVG;
         clearInterval(timer);
         timer = setInterval(function () {
           var p = audio.duration ? audio.currentTime / audio.duration : 0;
           bars.forEach(function (b, idx) { b.classList.toggle('on', idx / n <= p); });
-          dur.textContent = fmt(Math.round(audio.currentTime));
+          var sec = Math.round(audio.currentTime);
+          if (dur._lastS !== sec) { dur._lastS = sec; dur.textContent = fmt(sec); }
         }, 120);
         activeAudioTimer = timer;
+        audio.play().catch(function () {
+          clearInterval(timer);
+          if (activeAudioTimer === timer) activeAudioTimer = null;
+          if (activeAudio === audio) activeAudio = null;
+          toast('مش قادر أشغل الصوت');
+          play.innerHTML = PLAY_SVG;
+        });
       } else {
         audio.pause();
         play.innerHTML = PLAY_SVG;
@@ -1885,6 +1906,11 @@
       clearInterval(timer);
       bars.forEach(function (b) { b.classList.remove('on'); });
       dur.textContent = fmt((m.meta && m.meta.dur) || 0);
+      play.innerHTML = PLAY_SVG;
+      if (activeAudio === audio) activeAudio = null;
+    });
+    audio.addEventListener('error', function () {
+      clearInterval(timer);
       play.innerHTML = PLAY_SVG;
       if (activeAudio === audio) activeAudio = null;
     });
@@ -1928,24 +1954,37 @@
     });
     if (!rows.length) { grid.innerHTML = '<p class="sr-empty">لسه مفيش صور ولا فيديوهات</p>'; return; }
     grid.innerHTML = '';
+    var galPaths = [];
+    rows.forEach(function (m) {
+      if (m.media_path) galPaths.push(m.media_path);
+      if (m.meta && m.meta.thumb) galPaths.push(m.meta.thumb);
+    });
+    var batchPromise = (app().signedUrls && galPaths.length) ? app().signedUrls(galPaths) : Promise.resolve({});
+    var frag = document.createDocumentFragment();
     rows.forEach(function (m) {
       var tile = el('div', 'gal-tile');
       tile.innerHTML = '<span class="gal-ph">…</span>';
-      grid.appendChild(tile);
-      app().signedUrl(m.media_path).then(function (u) {
+      frag.appendChild(tile);
+      batchPromise.then(function (map) {
+        return (map && map[m.media_path]) || app().signedUrl(m.media_path);
+      }).then(function (u) {
         if (!u) { tile.innerHTML = '<span class="gal-ph">تعذر</span>'; return; }
         tile.innerHTML = '';
         if (m.kind === 'video') {
           var v = document.createElement('video');
           v.src = u; v.preload = 'metadata'; v.muted = true; v.playsInline = true;
           if (m.meta && m.meta.thumb) {
-            app().signedUrl(m.meta.thumb).then(function (pu) { if (pu) v.poster = pu; });
+            batchPromise.then(function (map) {
+              var pu = (map && map[m.meta.thumb]);
+              if (pu) { v.poster = pu; return; }
+              app().signedUrl(m.meta.thumb).then(function (fu) { if (fu) v.poster = fu; });
+            });
           }
           tile.appendChild(v);
           tile.appendChild(el('span', 'gal-play', '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'));
         } else {
           var img = new Image();
-          img.src = u; img.loading = 'lazy'; img.alt = '';
+          img.src = u; img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
           tile.appendChild(img);
         }
         var open = function () {
@@ -1959,6 +1998,7 @@
         tile.appendChild(el('span', 'gal-meta', new Date(m.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })));
       });
     });
+    grid.appendChild(frag);
   }
 
   window.XL7Msg = M;

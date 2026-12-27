@@ -9,6 +9,6 @@ jobs:
     steps:
       - name: Ping Supabase REST
         run: |
-          curl -sS -o /dev/null -w "%{http_code}\n" \
+          curl -sS --max-time 15 -o /dev/null -w "%{http_code}\n" \
             "https://tmxvjezrydvuncpgeidg.supabase.co/rest/v1/" \
             -H "apikey: sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6"

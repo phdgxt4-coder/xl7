@@ -92,7 +92,7 @@
 }
 .day-sep{
   background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--head-border);
-  font-size:11px;padding:4px 12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  font-size:11px;padding:4px 12px;
 }
 .row{max-width:84%;gap:3px;animation:msgPop .24s cubic-bezier(.22,.9,.3,1)}
 @keyframes msgPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
@@ -109,7 +109,6 @@
 .theirs .bubble{
   background:var(--them-bg);color:var(--them-fg);border:var(--them-border);border-radius:var(--them-radius);
   border-end-end-radius:var(--them-radius);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
 }
 .bubble .meta{font-size:11px;opacity:.95;color:inherit;margin-top:3px;letter-spacing:.3px}
 .mine .bubble .meta{text-align:start}
@@ -232,7 +231,7 @@
   position:absolute;inset-block-end:8px;inset-inline-start:8px;
   width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
   border:1px solid rgba(255,255,255,.35);color:#fff;
-  background:rgba(12,14,20,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  background:rgba(12,14,20,.68);
   box-shadow:0 6px 16px -8px rgba(0,0,0,.8);transition:transform .12s,background .2s;
 }
 .dl-btn:active{transform:scale(.92)}

@@ -35,30 +35,37 @@
   U.enable = async function (S) {
     if (!supported()) return { ok: false, error: 'unsupported' };
     if (U.isIOS && !U.standalone) return { ok: false, error: 'ios_needs_home' };
-    var perm = await Notification.requestPermission();
-    if (perm !== 'granted') return { ok: false, error: perm };
-    var reg = await navigator.serviceWorker.register('./sw.js');
-    await navigator.serviceWorker.ready;
-    var cfg = await S.sb.rpc('push_public');
-    var key = cfg.data && cfg.data.key;
-    if (!key) return { ok: false, error: 'no_vapid' };
-    var sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: b64ToU8(key)
+    try {
+      var perm = await Notification.requestPermission();
+      if (perm !== 'granted') return { ok: false, error: perm };
+      var reg = await navigator.serviceWorker.register('./sw.js');
+      await navigator.serviceWorker.ready;
+      var cfg = await S.sb.rpc('push_public');
+      var key = cfg.data && cfg.data.key;
+      if (!key) return { ok: false, error: 'no_vapid' };
+      var sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: b64ToU8(key)
+        });
+      }
+      var j = sub && sub.toJSON ? sub.toJSON() : null;
+      if (!j || !j.endpoint || !j.keys || !j.keys.p256dh || !j.keys.auth) {
+        return { ok: false, error: 'bad_sub' };
+      }
+      var r = await S.sb.rpc('push_sub', {
+        p_endpoint: j.endpoint,
+        p_p256dh: j.keys.p256dh,
+        p_auth: j.keys.auth,
+        p_ua: navigator.userAgent.slice(0, 180)
       });
+      if (r.error) return { ok: false, error: 'save_failed' };
+      try { localStorage.setItem('xl7.push', '1'); } catch (e) {}
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: 'push_error' };
     }
-    var j = sub.toJSON();
-    var r = await S.sb.rpc('push_sub', {
-      p_endpoint: j.endpoint,
-      p_p256dh: j.keys.p256dh,
-      p_auth: j.keys.auth,
-      p_ua: navigator.userAgent.slice(0, 180)
-    });
-    if (r.error) return { ok: false, error: 'save_failed' };
-    localStorage.setItem('xl7.push', '1');
-    return { ok: true };
   };
 
   U.maybeAsk = function (S) {
@@ -87,12 +94,9 @@
         }
       });
       if (no) no.addEventListener('click', function () {
-        localStorage.setItem('xl7.push.asked', '1');
+        try { localStorage.setItem('xl7.push.asked', '1'); } catch (e) {}
         bar.classList.add('hidden');
       });
-    }
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
     }
   };
 

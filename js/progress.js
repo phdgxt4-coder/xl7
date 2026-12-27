@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   var P = {};
-  var host = null, ring = null, pctEl = null, labelEl = null, batchEl = null, stateEl = null;
-  var hideTimer = null, lastMove = 0, stallTimer = null, current = 0, currentLabel = '';
+  var host = null, ring = null, pctEl = null, labelEl = null, batchEl = null;
+  var hideTimer = null, lastMove = 0, stallTimer = null, currentLabel = '';
   var CIRC = 2 * Math.PI * 15;
 
   function ensure() {
@@ -30,7 +30,6 @@
     pctEl = host.querySelector('.prog-pct');
     labelEl = host.querySelector('.prog-label');
     batchEl = host.querySelector('.prog-batch');
-    stateEl = host;
   }
 
   function paint(pct) {
@@ -130,6 +129,12 @@
   P.download = async function (url, name, onDone) {
     var res = await fetch(url);
     if (!res.ok) throw new Error('http ' + res.status);
+    if (!res.body || typeof res.body.getReader !== 'function') {
+      var fallbackBlob = await res.blob();
+      P.set(fallbackBlob.size, fallbackBlob.size || 1, 'بنزّل ' + (name || 'ملف'));
+      if (onDone) onDone(fallbackBlob, fallbackBlob.size, fallbackBlob.size);
+      return { bytes: fallbackBlob.size, total: fallbackBlob.size, blob: fallbackBlob };
+    }
     var total = Number(res.headers.get('content-length')) || 0;
     var reader = res.body.getReader();
     var chunks = [], got = 0;

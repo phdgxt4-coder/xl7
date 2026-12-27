@@ -191,8 +191,7 @@
     if (window.XL7Msg) XL7Msg.init(S);
     if (window.XL7Call) XL7Call.init(S);
     if (window.XL7Push) XL7Push.wire(S);
-    await loadWallpaper();
-    await loadMessages();
+    await Promise.all([loadWallpaper(), loadMessages()]);
     subscribeRealtime();
     S.ready = true;
     show('chat');
@@ -220,13 +219,22 @@
       box.appendChild(el('div', 'empty', 'مفيش رسائل لسه.<br>ابعت أول رسالة.'));
       return;
     }
+    var mediaPaths = [];
+    for (var pIdx = 0; pIdx < msgCache.length; pIdx++) {
+      var pm = msgCache[pIdx];
+      if (pm.media_path && pm.media_type !== 'url') mediaPaths.push(pm.media_path);
+      if (pm.meta && pm.meta.thumb) mediaPaths.push(pm.meta.thumb);
+    }
+    if (mediaPaths.length) await signedUrls(mediaPaths);
+
+    var frag = document.createDocumentFragment();
     var lastDay = '';
     var prevMsg = null;
     for (var i = 0; i < msgCache.length; i++) {
       var m = msgCache[i];
       var day = dayKey(m.created_at);
       if (day !== lastDay) {
-        box.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
+        frag.appendChild(el('div', 'day-sep', dayLabel(m.created_at)));
         lastDay = day;
         prevMsg = null;
       }
@@ -234,9 +242,10 @@
       if (prevMsg && prevMsg.seat === m.seat && (new Date(m.created_at) - new Date(prevMsg.created_at)) < 180000 && !prevMsg.deleted_all && !m.deleted_all) {
         rowEl.classList.add('grouped');
       }
-      box.appendChild(rowEl);
+      frag.appendChild(rowEl);
       prevMsg = m;
     }
+    box.appendChild(frag);
   }
 
   function dayKey(iso) { return new Date(iso).toDateString(); }
@@ -252,12 +261,81 @@
     try { return new Date(iso).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
   }
 
+  var SIGNED_TTL_MS = 1000 * 60 * 60 * 24 * 6;
+  var SIGNED_MAX = 400;
+  var signedMeta = {};
+  var signedInflight = {};
+
+  function getCachedSigned(path) {
+    var u = S.signed[path];
+    var exp = signedMeta[path];
+    if (u && exp && Date.now() < exp) return u;
+    if (u) { delete S.signed[path]; delete signedMeta[path]; }
+    return null;
+  }
+
+  function setCachedSigned(path, url) {
+    if (!path || !url) return;
+    var keys = Object.keys(S.signed);
+    if (keys.length >= SIGNED_MAX && !S.signed[path]) {
+      delete S.signed[keys[0]];
+      delete signedMeta[keys[0]];
+    }
+    S.signed[path] = url;
+    signedMeta[path] = Date.now() + SIGNED_TTL_MS;
+  }
+
+  async function signedUrls(paths) {
+    var out = {};
+    var need = [];
+    var seen = {};
+    for (var i = 0; i < (paths || []).length; i++) {
+      var p = paths[i];
+      if (!p || seen[p]) continue;
+      seen[p] = 1;
+      var hit = getCachedSigned(p);
+      if (hit) out[p] = hit;
+      else need.push(p);
+    }
+    if (!need.length) return out;
+    if (sb.storage.from('media').createSignedUrls) {
+      try {
+        var r = await sb.storage.from('media').createSignedUrls(need, 60 * 60 * 24 * 7);
+        if (!r.error && Array.isArray(r.data)) {
+          for (var j = 0; j < r.data.length; j++) {
+            var item = r.data[j];
+            if (item && item.path && item.signedUrl && !item.error) {
+              setCachedSigned(item.path, item.signedUrl);
+              out[item.path] = item.signedUrl;
+            }
+          }
+          return out;
+        }
+      } catch (e) { /* fall back to individual signing */ }
+    }
+    await Promise.all(need.map(async function (p) {
+      var u = await signedUrl(p);
+      if (u) out[p] = u;
+    }));
+    return out;
+  }
+
   async function signedUrl(path) {
-    if (S.signed[path]) return S.signed[path];
-    var r = await sb.storage.from('media').createSignedUrl(path, 60 * 60 * 24 * 7);
-    if (r.error) return null;
-    S.signed[path] = r.data.signedUrl;
-    return r.data.signedUrl;
+    if (!path) return null;
+    var hit = getCachedSigned(path);
+    if (hit) return hit;
+    if (signedInflight[path]) return signedInflight[path];
+    var prom = sb.storage.from('media').createSignedUrl(path, 60 * 60 * 24 * 7).then(function (r) {
+      delete signedInflight[path];
+      if (r.error || !r.data || !r.data.signedUrl) return null;
+      setCachedSigned(path, r.data.signedUrl);
+      return r.data.signedUrl;
+    }, function () {
+      delete signedInflight[path];
+      return null;
+    });
+    signedInflight[path] = prom;
+    return prom;
   }
 
   function humanSize(n) {
@@ -947,8 +1025,10 @@
 
   /* ---------------- realtime ---------------- */
   var typingTimer = null;
+  var roomCh = null;
   function subscribeRealtime() {
-    sb.channel('xl7-room')
+    if (roomCh) return;
+    roomCh = sb.channel('xl7-room')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async function (p) {
         var m = p.new;
         if (msgCache.some(function (x) { return x.id === m.id; }) || document.querySelector('.row[data-id="' + m.id + '"]')) return;
@@ -993,7 +1073,7 @@
         typingTimer = setTimeout(function () { t.classList.add('hidden'); }, 2200);
       })
       .subscribe(function (status) {
-        if (status === 'SUBSCRIBED') S.channel = sb.channel('xl7-room');
+        if (status === 'SUBSCRIBED') S.channel = roomCh;
       });
   }
 
@@ -1003,8 +1083,9 @@
     if (now - lastTyping < 1200) return;
     lastTyping = now;
     try {
-      var ch = S.channel || sb.channel('xl7-room');
-      ch.send({ type: 'broadcast', event: 'typing', payload: { seat: S.seat, name: S.name } });
+      if (S.channel) {
+        S.channel.send({ type: 'broadcast', event: 'typing', payload: { seat: S.seat, name: S.name } });
+      }
     } catch (e) { /* ignore */ }
   }
 
@@ -1025,10 +1106,10 @@
         im.src = url;
       });
     }
-    t = t || THEMES.byId('midnight');
+    t = t || JSON.parse(JSON.stringify(THEMES.byId('midnight')));
     var veil = t.wall || 'rgba(6,7,11,.5)';
-    t = JSON.parse(JSON.stringify(t));
-    t.wall = 'linear-gradient(' + veil + ',' + veil + '), url("' + (url || '') + '")';
+    var safeUrl = url ? String(url).replace(/["'()\\]/g, '') : '';
+    t.wall = safeUrl ? ('linear-gradient(' + veil + ',' + veil + '), url("' + safeUrl + '")') : veil;
     t.id = 'photo';
     t.name = 'صورتي';
     return t;
@@ -1124,16 +1205,25 @@
     grid.innerHTML = '';
     var cur = S.wall || { type: 'theme', id: 'midnight' };
     var curId = (cur.type === 'photo' || cur.type === 'image') ? 'photo' : (cur.id || 'midnight');
+    var gridFrag = document.createDocumentFragment();
     THEMES.list.filter(matchesFilter).forEach(function (t) {
       var chip = el('button', 'wall-chip' + (curId === t.id ? ' active' : ''));
       chip.type = 'button';
       chip.setAttribute('aria-label', t.name);
-      chip.innerHTML = '<span class="wc-bg" style="background-image:' + t.wall + '"></span>' +
-        '<i class="wc-me" style="background:' + t.meBg + ';border-radius:' + (t.sendShape === 'rect' ? '3px' : '50%') + '"></i>' +
-        '<span class="wc-name">' + t.name + '</span>';
+      var bgSpan = el('span', 'wc-bg');
+      bgSpan.style.backgroundImage = t.wall;
+      var dot = el('i', 'wc-me');
+      dot.style.background = t.meBg;
+      dot.style.borderRadius = t.sendShape === 'rect' ? '3px' : '50%';
+      var nm = el('span', 'wc-name');
+      nm.textContent = t.name;
+      chip.appendChild(bgSpan);
+      chip.appendChild(dot);
+      chip.appendChild(nm);
       chip.addEventListener('click', function () { setWallpaper({ type: 'theme', id: t.id }); });
-      grid.appendChild(chip);
+      gridFrag.appendChild(chip);
     });
+    grid.appendChild(gridFrag);
 
     if (mine) {
       mine.innerHTML = '';
@@ -1141,23 +1231,32 @@
       if (!saved.length) {
         mine.appendChild(el('p', 'strip-empty', 'لسه مفيش صور. نزّل صورة من الاستوديو وهتتحفظ هنا.'));
       }
+      var mineFrag = document.createDocumentFragment();
+      var wallPaths = saved.map(function (w) { return w.path; }).filter(Boolean);
+      var signedMapPromise = wallPaths.length ? signedUrls(wallPaths) : Promise.resolve({});
       saved.forEach(function (w) {
         var chip = el('button', 'wall-chip' + (cur.path === w.path ? ' active' : ''));
         chip.type = 'button';
-        chip.innerHTML = '<span class="wc-bg"></span><span class="wc-name">صورتي</span>';
-        mine.appendChild(chip);
-        signedUrl(w.path).then(function (u) {
-          var bg = chip.querySelector('.wc-bg');
-          if (bg && u) bg.style.backgroundImage = 'url("' + u + '")';
+        var bg = el('span', 'wc-bg');
+        var nm = el('span', 'wc-name');
+        nm.textContent = 'صورتي';
+        chip.appendChild(bg);
+        chip.appendChild(nm);
+        signedMapPromise.then(function (map) {
+          var u = map && map[w.path];
+          if (u) bg.style.backgroundImage = 'url("' + String(u).replace(/["'()\\]/g, '') + '")';
         });
         chip.addEventListener('click', function () { setWallpaper(w); });
+        mineFrag.appendChild(chip);
       });
+      mine.appendChild(mineFrag);
     }
   }
 
   async function compressWall(file) {
+    var bmp = null;
     try {
-      var bmp = await createImageBitmap(file);
+      bmp = await createImageBitmap(file);
       var max = 2000;
       var scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
       var w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
@@ -1168,6 +1267,9 @@
       if (!blob || blob.size >= file.size) return file;
       return new File([blob], (file.name || 'wall').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
     } catch (e) { return file; }
+    finally {
+      if (bmp && typeof bmp.close === 'function') { try { bmp.close(); } catch (err) {} }
+    }
   }
 
   async function uploadWallpaper(file) {
@@ -1176,7 +1278,7 @@
     var ext = (f.name.match(/\.[a-z0-9]{1,6}$/i) || ['.jpg'])[0];
     var path = 'wallpapers/' + Date.now() + ext;
     toast('جارٍ رفع الصورة…');
-    var up = await sb.storage.from('media').upload(path, f, { cacheControl: '31536000', upsert: true });
+    var up = await sb.storage.from('media').upload(path, f, { cacheControl: '31536000', upsert: true, contentType: f.type || undefined });
     if (up.error) { toast('الرفع فشل'); return; }
     var theme = null;
     try { theme = await THEMES.autoFromFile(f); } catch (e) { theme = null; }
@@ -1355,22 +1457,8 @@
     lb.classList.remove('hidden');
   }
 
-  /* ---------------- mobile keyboard viewport sync ---------------- */
-  function wireViewport() {
-    if (!window.visualViewport) return;
-    var apply = function () {
-      var chat = $('chat');
-      if (!chat) return;
-      var h = Math.round(window.visualViewport.height);
-      if (h > 200 && h < window.innerHeight - 80) {
-        chat.style.height = h + 'px';
-        scrollBottom(true);
-      } else {
-        chat.style.height = '';
-      }
-    };
-    window.visualViewport.addEventListener('resize', apply);
-  }
+  /* ---------------- mobile keyboard viewport sync (handled by unified syncAppHeight) ---------------- */
+  function wireViewport() {}
 
   /* ---------------- wiring ---------------- */
   function autoGrow(t) {
@@ -1518,25 +1606,33 @@
   }
 
   window.XL7App = {
-    toast: toast, show: show, setWallpaper: setWallpaper, signedUrl: signedUrl,
+    toast: toast, show: show, setWallpaper: setWallpaper, signedUrl: signedUrl, signedUrls: signedUrls,
     escapeHtml: escapeHtml, PRESETS: PRESETS, dlButton: dlButton, dlName: dlName,
     rerender: rerender, scrollBottom: scrollBottom, openLightbox: openLightbox,
     haptic: haptic, config: { url: SUPABASE_URL, key: SUPABASE_KEY }
   };
 
-  /* الارتفاع الحقيقي للشاشة: من غير شريط المتصفح ولا الكيبورد */
+  /* الارتفاع الحقيقي للشاشة: موحّد مع rAF لمنع التضارب وقت فتح الكيبورد */
+  var vpRaf = 0;
+  var prevVpH = 0;
   function syncAppHeight() {
-    var vv = window.visualViewport;
-    var h = vv ? vv.height : window.innerHeight;
-    if (!h) return;
-    document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
-    if (window.scrollY) window.scrollTo(0, 0);
+    if (vpRaf) return;
+    vpRaf = requestAnimationFrame(function () {
+      vpRaf = 0;
+      var vv = window.visualViewport;
+      var h = Math.round(vv ? vv.height : window.innerHeight);
+      if (!h) return;
+      document.documentElement.style.setProperty('--app-h', h + 'px');
+      if (prevVpH && h < prevVpH - 80 && S.ready) scrollBottom(true);
+      prevVpH = h;
+      if (window.scrollY) window.scrollTo(0, 0);
+    });
   }
-  window.addEventListener('resize', syncAppHeight);
-  window.addEventListener('orientationchange', syncAppHeight);
+  window.addEventListener('resize', syncAppHeight, { passive: true });
+  window.addEventListener('orientationchange', syncAppHeight, { passive: true });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', syncAppHeight);
-    window.visualViewport.addEventListener('scroll', syncAppHeight);
+    window.visualViewport.addEventListener('resize', syncAppHeight, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncAppHeight, { passive: true });
   }
   syncAppHeight();
 

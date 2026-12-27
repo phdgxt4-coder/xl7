@@ -91,11 +91,16 @@ function kindLabel(kind) {
   return ({ image: 'صورة', video: 'فيديو', voice: 'رسالة صوتية', sticker: 'ستيكر', file: 'ملف' })[kind] || 'رسالة جديدة';
 }
 
+function timeoutSignal(ms) {
+  return (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+}
+
 async function dispatch(token) {
   const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/push_dispatch', {
     method: 'POST',
     headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'content-type': 'application/json' },
-    body: JSON.stringify({ p_token: token })
+    body: JSON.stringify({ p_token: token }),
+    signal: timeoutSignal(8000)
   });
   if (!r.ok) return null;
   const j = await r.json();
@@ -106,7 +111,8 @@ async function dropSub(endpoint) {
   await fetch(SUPABASE_URL + '/rest/v1/rpc/push_drop', {
     method: 'POST',
     headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'content-type': 'application/json' },
-    body: JSON.stringify({ p_endpoint: endpoint })
+    body: JSON.stringify({ p_endpoint: endpoint }),
+    signal: timeoutSignal(8000)
   });
 }
 
@@ -134,9 +140,10 @@ export async function onRequestPost(context) {
   const body = rec.body && String(rec.body).trim() ? String(rec.body).slice(0, 140) : kindLabel(rec.kind);
   const payload = { title: (rec.author_name || 'Xl7'), body: body, tag: 'xl7-' + (rec.id || Date.now()), url: '/' };
 
-  const subs = (cfg.subs || []).filter(function (s) { return s.seat !== rec.seat; });
-  const results = [];
-  for (const sub of subs) {
+  const subs = (cfg.subs || []).filter(function (s) {
+    return s && s.seat !== rec.seat && typeof s.endpoint === 'string' && s.endpoint.startsWith('https://');
+  });
+  const results = await Promise.all(subs.map(async function (sub) {
     try {
       const auth = await vapidAuth(sub.endpoint, env);
       const encBody = await encryptPayload(sub, payload);
@@ -149,13 +156,14 @@ export async function onRequestPost(context) {
           TTL: '86400',
           Urgency: 'high'
         },
-        body: encBody
+        body: encBody,
+        signal: timeoutSignal(8000)
       });
-      results.push({ seat: sub.seat, status: r.status });
       if (r.status === 404 || r.status === 410) await dropSub(sub.endpoint);
+      return { seat: sub.seat, status: r.status };
     } catch (e) {
-      results.push({ seat: sub.seat, error: String(e).slice(0, 120) });
+      return { seat: sub.seat, error: String(e).slice(0, 120) };
     }
-  }
+  }));
   return new Response(JSON.stringify({ ok: true, sent: results }), { headers: { 'content-type': 'application/json' } });
 }

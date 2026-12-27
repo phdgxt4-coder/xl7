@@ -22,6 +22,7 @@
   var prevRxLost = 0, prevRxRecv = 0;
   var reconnTimer = null, reconnLeft = 0;
   var lastRestartAt = 0;
+  var callGen = 0;
 
   var ICE = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -173,12 +174,6 @@
       startReconnectCountdown(10);
       tryIceRestart();
       bumpChrome();
-    });
-
-    var rem = $('call-remote');
-    if (rem) rem.addEventListener('click', function () {
-      var st = $('call-stage');
-      if (st && st.classList.contains('swapped')) { swapFocus(); bumpChrome(); }
     });
   }
 
@@ -469,9 +464,16 @@
     resetPipPosition();
     showStage('بتنادي…');
     setCallAvatar(true);
+    var myGen = ++callGen;
     try {
-      local = await getMedia(k);
+      var stream = await getMedia(k);
+      if (myGen !== callGen) {
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (err) {} });
+        return;
+      }
+      local = stream;
     } catch (e) {
+      if (myGen !== callGen) return;
       hideStage();
       alertBox(mediaError(e));
       return;
@@ -479,12 +481,18 @@
     startRingTone(false);
     send({ t: 'ring', kind: k });
     await makePc();
+    if (myGen !== callGen || !pc || !local) return;
     local.getTracks().forEach(function (t) { pc.addTrack(t, local); });
-    var off = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: k === 'video' });
-    await pc.setLocalDescription(off);
-    send({ t: 'offer', kind: k, sdp: pc.localDescription });
-    paintLocal();
-    startRingTimeout();
+    try {
+      var off = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: k === 'video' });
+      if (myGen !== callGen || !pc) return;
+      await pc.setLocalDescription(off);
+      send({ t: 'offer', kind: k, sdp: pc.localDescription });
+      paintLocal();
+      startRingTimeout();
+    } catch (e) {
+      if (myGen === callGen) { alertBox('الاتصال فشل'); end(true); }
+    }
   }
 
   function clearReconnect() {
@@ -543,6 +551,7 @@
     stopStats();
     statsTimer = setInterval(async function () {
       if (!pc || typeof pc.getStats !== 'function') return;
+      if (pc.connectionState && pc.connectionState !== 'connected') return;
       try {
         var stats = await pc.getStats();
         var rttMs = 0, rxRecv = 0, rxLost = 0;
@@ -606,8 +615,9 @@
         v.setAttribute('playsinline', '');
         v.play().catch(function () {
           alertBox('اضغط على الشاشة لتشغيل الصوت');
-          var once = function () { v.play().catch(function () {}); document.removeEventListener('click', once); };
-          document.addEventListener('click', once);
+          document.addEventListener('click', function () {
+            if (v && v.srcObject) v.play().catch(function () {});
+          }, { once: true });
         });
       }
       onConnected();
@@ -700,6 +710,7 @@
       return;
     }
     if (p.t === 'answer' && pc) {
+      if (pc.signalingState !== 'have-local-offer' || !p.sdp) return;
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
         await flushIce();
@@ -742,29 +753,41 @@
     clearRingTimeout();
     showStage('بنجهّز…');
     setCallAvatar(true);
+    var myGen = ++callGen;
     try {
-      local = await getMedia(kind);
+      var stream = await getMedia(kind);
+      if (myGen !== callGen) {
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (err) {} });
+        return;
+      }
+      local = stream;
     } catch (e) {
+      if (myGen !== callGen) return;
       hideStage();
       alertBox(mediaError(e));
       send({ t: 'hangup' });
       return;
     }
     await makePc();
+    if (myGen !== callGen || !pc || !local) return;
     local.getTracks().forEach(function (t) { pc.addTrack(t, local); });
     paintLocal();
     if (pending) {
+      var offerPkt = pending;
+      pending = null;
       try {
-        await pc.setRemoteDescription(new RTCSessionDescription(pending.sdp));
+        await pc.setRemoteDescription(new RTCSessionDescription(offerPkt.sdp));
         await flushIce();
         var a = await pc.createAnswer();
+        if (myGen !== callGen || !pc) return;
         await pc.setLocalDescription(a);
         send({ t: 'answer', sdp: pc.localDescription });
       } catch (e) {
-        alertBox('الاتصال فشل');
-        end(true);
+        if (myGen === callGen) {
+          alertBox('الاتصال فشل');
+          end(true);
+        }
       }
-      pending = null;
     }
   }
 
@@ -778,6 +801,7 @@
   }
 
   function end(notify) {
+    callGen++;
     if (notify) send({ t: 'hangup' });
     stopChoosePreview();
     clearRingTimeout();

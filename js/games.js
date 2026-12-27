@@ -52,10 +52,11 @@
   function haptic(ms) { if (window.XL7App && window.XL7App.haptic) window.XL7App.haptic(ms); }
 
   /* ---------------- Multiplayer Realtime Relay for 3D Game Iframes ---------------- */
+  var SAME_ORIGIN = (window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : '*';
   function postToFrame(msg) {
     try {
       if (G.mpFrame && G.mpFrame.contentWindow) {
-        G.mpFrame.contentWindow.postMessage(msg, '*');
+        G.mpFrame.contentWindow.postMessage(msg, SAME_ORIGIN);
       }
     } catch (e) {}
   }
@@ -137,6 +138,8 @@
   /* ---------------- Listen for embedded game iframe messages ---------------- */
   window.addEventListener('message', function (e) {
     if (!e || !e.data) return;
+    if (SAME_ORIGIN !== '*' && e.origin !== SAME_ORIGIN && e.origin !== 'null') return;
+    var activeWin = (G.mpFrame && G.mpFrame.contentWindow) || null;
     var d = e.data;
     if (d.xl7 === 'dg-close' || d.xl7 === 'game-close') {
       closeEmbeddedFrames();
@@ -145,6 +148,7 @@
       if ($('games-hub')) $('games-hub').classList.remove('hidden');
       return;
     }
+    if (activeWin && e.source !== activeWin) return;
     if (d.xl7mp === 'ready' && d.room && G.mpFrame) {
       openMpChannel(String(d.room), G.mpFrame);
       return;

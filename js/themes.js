@@ -730,10 +730,14 @@
       if (bgMatch) metaTheme.setAttribute('content', bgMatch[0]);
     }
 
+    var decoKey = String(t.deco || '') + '|' + String(t.decoTint || 'rgba(255,255,255,.4)');
     var decoHtml = T.deco(t.deco, t.decoTint || 'rgba(255,255,255,.4)');
     ['deco', 'gate-deco', 'games-deco'].forEach(function (id) {
       var node = document.getElementById(id);
-      if (node) node.innerHTML = decoHtml;
+      if (node && node.dataset.decoKey !== decoKey) {
+        node.dataset.decoKey = decoKey;
+        node.innerHTML = decoHtml;
+      }
     });
     if (box) {
       box.style.backgroundImage = '';

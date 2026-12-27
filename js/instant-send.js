@@ -294,6 +294,35 @@
       };
       if (reply && reply.id) payload.reply_to = reply.id;
 
+      function showFailedActions(msg) {
+        row.classList.remove('pending');
+        row.classList.add('failed');
+        if (!row.querySelector('.fail-actions')) {
+          var acts = document.createElement('div');
+          acts.className = 'fail-actions';
+          var retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'fail-btn retry';
+          retryBtn.textContent = 'إعادة المحاولة';
+          retryBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            sendAttempt();
+          });
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'fail-btn dismiss';
+          delBtn.textContent = 'حذف';
+          delBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            row.remove();
+          });
+          acts.appendChild(retryBtn);
+          acts.appendChild(delBtn);
+          row.appendChild(acts);
+        }
+        if (window.XL7App && XL7App.toast) XL7App.toast(msg);
+      }
+
       function sendAttempt() {
         row.classList.remove('failed');
         row.classList.add('pending');
@@ -302,32 +331,7 @@
 
         S.sb.from('messages').insert(payload).select('*').single().then(function (r) {
           if (r.error) {
-            row.classList.remove('pending');
-            row.classList.add('failed');
-            if (!row.querySelector('.fail-actions')) {
-              var acts = document.createElement('div');
-              acts.className = 'fail-actions';
-              var retryBtn = document.createElement('button');
-              retryBtn.type = 'button';
-              retryBtn.className = 'fail-btn retry';
-              retryBtn.textContent = 'إعادة المحاولة';
-              retryBtn.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                sendAttempt();
-              });
-              var delBtn = document.createElement('button');
-              delBtn.type = 'button';
-              delBtn.className = 'fail-btn dismiss';
-              delBtn.textContent = 'حذف';
-              delBtn.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                row.remove();
-              });
-              acts.appendChild(retryBtn);
-              acts.appendChild(delBtn);
-              row.appendChild(acts);
-            }
-            if (window.XL7App && XL7App.toast) XL7App.toast('الرسالة مبعتتش');
+            showFailedActions('الرسالة مبعتتش');
             return;
           }
           if (r.data) {
@@ -352,9 +356,7 @@
             if (window.XL7Push) setTimeout(function () { XL7Push.maybeAsk(S); }, 900);
           }
         }).catch(function () {
-          row.classList.remove('pending');
-          row.classList.add('failed');
-          if (window.XL7App && XL7App.toast) XL7App.toast('مفيش اتصال بالإنترنت');
+          showFailedActions('مفيش اتصال بالإنترنت');
         });
       }
 

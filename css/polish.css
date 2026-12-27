@@ -124,7 +124,6 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
   padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;
   background:rgba(20,22,32,.92);color:#ffd9a8;
   border:1px solid rgba(255,160,90,.42);opacity:0;transition:opacity .2s ease;pointer-events:none;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
 .net-pill.on{opacity:1}
 
@@ -160,8 +159,8 @@ button{transition:transform .12s ease,background .15s ease,border-color .15s eas
 .call-stage.video::after{
   content:"فيديو";position:absolute;top:calc(10px + var(--safe-t));left:50%;transform:translateX(-50%);
   z-index:4;padding:4px 11px;border-radius:999px;font-size:11px;letter-spacing:.4px;
-  background:rgba(8,10,16,.55);color:var(--ink);border:1px solid var(--head-border);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;
+  background:rgba(8,10,16,.72);color:var(--ink);border:1px solid var(--head-border);
+  pointer-events:none;
 }
 
 /* voice calls get their own mark: a live level bar under the name */
@@ -181,7 +180,7 @@ html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none}
 .composer{flex:0 0 auto;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- performance: offscreen message rows ---------- */
-#messages .row{content-visibility:auto;contain-intrinsic-size:auto 120px}
+#messages .row{content-visibility:auto;contain:layout style;contain-intrinsic-size:auto 120px}
 
 /* ---------- images: zero-CLS frame + 180ms blur-up crossfade ---------- */
 .media-wrap.img-frame{

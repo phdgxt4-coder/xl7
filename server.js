@@ -11,6 +11,11 @@ const HOST = '0.0.0.0';
 
 const app = express();
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 
 // Port of the Cloudflare Pages Function at /functions/api/push.js
@@ -68,6 +73,8 @@ app.use(express.static(__dirname, {
       res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
     } else if (filePath.endsWith('sw.js') || filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
     }
   }
 }));
