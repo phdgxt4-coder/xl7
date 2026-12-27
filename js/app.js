@@ -612,6 +612,35 @@
     } catch (e) { return null; }
   }
 
+  /* a poster frame for a video, so a bubble never shows an empty black box */
+  async function makeVideoPoster(file) {
+    var url = null;
+    try {
+      url = URL.createObjectURL(file);
+      var v = document.createElement('video');
+      v.src = url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      await new Promise(function (res) { v.onloadeddata = res; v.onerror = res; setTimeout(res, 3000); });
+      try {
+        v.currentTime = 0.1;
+        await new Promise(function (res) { v.onseeked = res; setTimeout(res, 1500); });
+      } catch (e) {}
+      var w = v.videoWidth || 0, h = v.videoHeight || 0;
+      if (!w || !h) { URL.revokeObjectURL(url); return null; }
+      var sc = Math.min(1, 480 / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * sc));
+      c.height = Math.max(1, Math.round(h * sc));
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      var blob = await new Promise(function (res) { c.toBlob(res, 'image/webp', 0.7); });
+      URL.revokeObjectURL(url);
+      return blob ? { blob: blob, w: w, h: h } : null;
+    } catch (e) {
+      if (url) URL.revokeObjectURL(url);
+      return null;
+    }
+  }
+
   async function uploadAndSend(input) {
     var list = (Array.isArray(input) ? input : [input]).filter(Boolean);
     var P = window.XL7Progress;
@@ -630,6 +659,8 @@
       if (kind === 'image') {
         thumbInfo = await makeThumb(file);
         file = await compressImage(file);
+      } else if (kind === 'video') {
+        thumbInfo = await makeVideoPoster(file);
       }
       var ext = (file.name.match(/\.[a-z0-9]{1,6}$/i) || [''])[0] || '';
       var base = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -661,7 +692,7 @@
           thumb: thumbPath || null,
           w: thumbInfo ? thumbInfo.w : null,
           h: thumbInfo ? thumbInfo.h : null
-        } : null
+        } : {}
       });
       if (r.error) toast('الرسالة مبعتتش');
       done++;
