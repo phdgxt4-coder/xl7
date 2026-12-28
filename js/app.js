@@ -213,16 +213,18 @@
     subscribeRealtime();
     S.ready = true;
     var listBox = $('messages');
-    if (listBox) listBox.style.visibility = 'hidden';
+    if (listBox) { listBox.style.visibility = 'hidden'; listBox.style.overflowAnchor = 'none'; }
     show('chat');
     if (listBox) {
       var pinBottom = function () { listBox.scrollTop = listBox.scrollHeight; };
+      var settle = 0;
       pinBottom();
-      requestAnimationFrame(function () {
+      listBox.addEventListener('load', function () { if (settle < 12) pinBottom(); }, true);
+      var settleTimer = setInterval(function () {
         pinBottom();
-        requestAnimationFrame(function () { pinBottom(); listBox.style.visibility = ''; });
-      });
-      listBox.addEventListener('load', function () { if (window.XL7Msg && XL7Msg.atBottom && XL7Msg.atBottom()) pinBottom(); }, true);
+        settle++;
+        if (settle > 11) { clearInterval(settleTimer); listBox.style.visibility = ''; }
+      }, 140);
     }
     if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
   }
@@ -235,7 +237,7 @@
   }
 
   async function loadMessages() {
-    var r = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(120);
+    var r = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(500);
     if (r.error) { toast('مش قادر أجيب الرسائل'); return; }
     msgCache = (r.data || []).filter(function (m) {
       return !(m.hidden_for && m.hidden_for.indexOf(S.seat) >= 0);
