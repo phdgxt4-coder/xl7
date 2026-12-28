@@ -63,8 +63,29 @@
     });
   }
 
+  /* rooms: /r/<slug> picks the room, everything else is room 1 */
+  var ROOM_SLUG = (function () {
+    var m = String(location.pathname || "").match(/\/r\/([A-Za-z0-9_-]+)\/?$/);
+    return m ? m[1].toLowerCase() : null;
+  })();
+  S.room = 1;
+  function XL7R(fn, args) { var a = args ? Object.assign({}, args) : {}; a.p_room = S.room || 1; return sb.rpc(fn, a); }
+  window.XL7R = XL7R;
+  function RP(p) { return "rooms/" + (S.room || 1) + "/" + String(p || "").replace(/^\/+/, ""); }
+  window.XL7RP = RP;
+  async function resolveRoom() {
+    if (!ROOM_SLUG) { S.room = 1; return true; }
+    try {
+      var q = await sb.rpc("room_by_slug", { p_slug: ROOM_SLUG });
+      if (q.data && q.data.ok) { S.room = q.data.room; S.roomName = q.data.name || ""; return true; }
+    } catch (e) { }
+    return false;
+  }
+
   /* ---------------- auth boot ---------------- */
   async function boot() {
+    var roomOk = await resolveRoom();
+    if (!roomOk) { show('gate'); setErr('gate-error', 'الغرفة دي مش موجودة.'); return; }
     var res = await sb.auth.getSession();
     S.session = res.data.session;
     if (!S.session) {
@@ -76,7 +97,7 @@
       }
       S.session = anon.data.session;
     }
-    var st = await sb.rpc('site_state');
+    var st = await XL7R('site_state');
     S.state = st.data || {};
     show('gate');
     if (S.state.member) {
@@ -96,7 +117,7 @@
     var btn = $('pass-btn');
     btn.disabled = true; btn.textContent = '…';
     setErr('gate-error', '');
-    var r = await sb.rpc('check_pass', { p_pass: pw, p_device: DEVICE });
+    var r = await XL7R('check_pass', { p_pass: pw, p_device: DEVICE });
     btn.disabled = false; btn.textContent = 'دخول';
     if (r.error) { setErr('gate-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
@@ -130,7 +151,7 @@
     if (code.length < 6) { setErr('reg-error', 'الكود ٦ حروف أو أرقام على الأقل'); return; }
     if (code !== code2) { setErr('reg-error', 'الكودين مش زي بعض'); return; }
     var b = $('reg-btn'); b.disabled = true; b.textContent = '…';
-    var r = await sb.rpc('claim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
+    var r = await XL7R('claim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
     b.disabled = false; b.textContent = 'احجز مقعدي';
     if (r.error) { setErr('reg-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
@@ -156,7 +177,7 @@
     setErr('rc-error', '');
     if (!name || !code) { setErr('rc-error', 'اكتب الاسم والكود'); return; }
     var b = $('rc-btn'); b.disabled = true; b.textContent = '…';
-    var r = await sb.rpc('reclaim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
+    var r = await XL7R('reclaim_seat', { p_pass: S.pass, p_name: name, p_code: code, p_device: DEVICE });
     b.disabled = false; b.textContent = 'ادخل';
     if (r.error) { setErr('rc-error', 'في مشكلة في الاتصال. جرّب تاني.'); return; }
     var d = r.data || {};
@@ -180,10 +201,10 @@
 
   async function enterChat() {
     if (S.ready) { show('chat'); return; }
-    var st = await sb.rpc('site_state');
+    var st = await XL7R('site_state');
     S.state = st.data || {};
     S.seat = S.state.seat || S.seat;
-    var mem = await sb.rpc('members');
+    var mem = await XL7R('members');
     S.members = Array.isArray(mem.data) ? mem.data : [];
     var me = S.members.filter(function (m) { return m.seat === S.seat; })[0];
     if (me && me.name) S.name = me.name;
@@ -929,7 +950,7 @@
       var baseId = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       var meta = {};
       var uploadFile = file;
-      var path = 'chat/' + baseId + fileExt(file, '');
+      var path = RP('chat/' + baseId + fileExt(file, ''));
       var displayName = file.name || '';
       var displayType = file.type || '';
       var displaySize = file.size;
@@ -938,7 +959,7 @@
         var pack = await compressImage(file);
         uploadFile = pack.file;
         var mainExt = fileExt(pack.file, '.jpg');
-        path = 'chat/' + baseId + mainExt;
+        path = RP('chat/' + baseId + mainExt);
         if (pack.width && pack.height) { meta.w = pack.width; meta.h = pack.height; }
         displayName = pack.file.name || displayName;
         displayType = pack.file.type || displayType;
@@ -956,11 +977,11 @@
         }
 
         if (pack.thumbFile) {
-          var tPath = 'chat/t-' + baseId + fileExt(pack.thumbFile, '.webp');
+          var tPath = RP('chat/t-' + baseId + fileExt(pack.thumbFile, '.webp'));
           if (await uploadSilent(pack.thumbFile, tPath)) meta.thumb = tPath;
         }
         if (pack.viewFile) {
-          var vPath = 'chat/' + baseId + '-c' + fileExt(pack.viewFile, mainExt);
+          var vPath = RP('chat/' + baseId + '-c' + fileExt(pack.viewFile, mainExt));
           if (await uploadSilent(pack.viewFile, vPath)) {
             meta.view_of = path;
             path = vPath;
@@ -969,7 +990,7 @@
             displayType = pack.viewFile.type || displayType;
             displaySize = pack.viewFile.size;
             if (pack.viewThumbFile) {
-              var vtPath = 'chat/t-' + baseId + '-c' + fileExt(pack.viewThumbFile, '.webp');
+              var vtPath = RP('chat/t-' + baseId + '-c' + fileExt(pack.viewThumbFile, '.webp'));
               if (await uploadSilent(pack.viewThumbFile, vtPath)) meta.thumb = vtPath;
             }
           }
@@ -990,7 +1011,7 @@
           if (!okVid) { toast('الرفع فشل'); continue; }
         }
         if (poster.thumbFile) {
-          var vpPath = 'chat/t-' + baseId + fileExt(poster.thumbFile, '.webp');
+          var vpPath = RP('chat/t-' + baseId + fileExt(poster.thumbFile, '.webp'));
           if (await uploadSilent(poster.thumbFile, vpPath)) meta.thumb = vpPath;
         }
       } else {
@@ -1276,7 +1297,7 @@
     if (!file) return;
     var f = await compressWall(file);
     var ext = (f.name.match(/\.[a-z0-9]{1,6}$/i) || ['.jpg'])[0];
-    var path = 'wallpapers/' + Date.now() + ext;
+    var path = RP('wallpapers/' + Date.now() + ext);
     toast('جارٍ رفع الصورة…');
     var up = await sb.storage.from('media').upload(path, f, { cacheControl: '31536000', upsert: true, contentType: f.type || undefined });
     if (up.error) { toast('الرفع فشل'); return; }
@@ -1641,5 +1662,36 @@
     applyCachedTheme();
     wire();
     boot();
+  });
+
+  /* room creation: owner only, behind the room-1 password */
+  document.addEventListener('DOMContentLoaded', function () {
+    var open = document.getElementById('btn-newroom');
+    var sheet = document.getElementById('room-sheet');
+    var close = document.getElementById('room-close');
+    var btn = document.getElementById('room-create');
+    var out = document.getElementById('room-out');
+    if (!open || !sheet || !btn || !out) return;
+    open.addEventListener('click', function () { var ms = document.getElementById('more-sheet'); if (ms) ms.classList.add('hidden'); sheet.classList.remove('hidden'); out.textContent = ''; });
+    if (close) close.addEventListener('click', function () { sheet.classList.add('hidden'); });
+    btn.addEventListener('click', async function () {
+      var nm = (document.getElementById('room-name').value || '').trim();
+      var pw = (document.getElementById('room-pass').value || '').trim();
+      var own = (document.getElementById('room-owner').value || '').trim();
+      out.textContent = '...';
+      if (pw.length < 6) { out.textContent = 'كلمة سر الغرفة 6 حروف على الأقل.'; return; }
+      btn.disabled = true;
+      var r = await sb.rpc('create_room', { p_pass: own, p_name: nm, p_room_pass: pw, p_device: DEVICE });
+      btn.disabled = false;
+      var d = r.data || {};
+      if (!d.ok) {
+        var map = { bad_password: 'كلمة سر الغرفة القديمة غلط.', not_owner: 'انت مش صاحب الغرفة دي.', pass_guard: 'استنى شوية وجرب تاني.' };
+        out.textContent = map[d.error] || 'مش قادر أعمل الغرفة.';
+        return;
+      }
+      var b = location.pathname.indexOf('/r/') >= 0 ? location.pathname.split('/r/')[0] : location.pathname.replace(/index[.]html$/, '');
+      if (b.slice(-1) !== '/') b += '/';
+      out.textContent = location.origin + b + 'r/' + d.slug + '   |   ' + pw;
+    });
   });
 })();
