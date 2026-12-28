@@ -64,10 +64,7 @@
   }
 
   /* rooms: /r/<slug> picks the room, everything else is room 1 */
-  var ROOM_SLUG = (function () {
-    var m = String(location.pathname || "").match(/\/r\/([A-Za-z0-9_-]+)\/?$/);
-    return m ? m[1].toLowerCase() : null;
-  })();
+  var ROOM_SLUG = null; /* rooms are off: the site is room 1 only */
   S.room = 1;
   function XL7R(fn, args) { var a = args ? Object.assign({}, args) : {}; a.p_room = S.room || 1; return sb.rpc(fn, a); }
   window.XL7R = XL7R;
@@ -217,6 +214,9 @@
     S.ready = true;
     show('chat');
     scrollBottom(true);
+    setTimeout(function () { scrollBottom(true); }, 120);
+    setTimeout(function () { scrollBottom(true); }, 500);
+    setTimeout(function () { scrollBottom(true); }, 1200);
     if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
   }
 
@@ -1664,34 +1664,4 @@
     boot();
   });
 
-  /* room creation: owner only, behind the room-1 password */
-  document.addEventListener('DOMContentLoaded', function () {
-    var open = document.getElementById('btn-newroom');
-    var sheet = document.getElementById('room-sheet');
-    var close = document.getElementById('room-close');
-    var btn = document.getElementById('room-create');
-    var out = document.getElementById('room-out');
-    if (!open || !sheet || !btn || !out) return;
-    open.addEventListener('click', function () { var ms = document.getElementById('more-sheet'); if (ms) ms.classList.add('hidden'); sheet.classList.remove('hidden'); out.textContent = ''; });
-    if (close) close.addEventListener('click', function () { sheet.classList.add('hidden'); });
-    btn.addEventListener('click', async function () {
-      var nm = (document.getElementById('room-name').value || '').trim();
-      var pw = (document.getElementById('room-pass').value || '').trim();
-      var own = (document.getElementById('room-owner').value || '').trim();
-      out.textContent = '...';
-      if (pw.length < 6) { out.textContent = 'كلمة سر الغرفة 6 حروف على الأقل.'; return; }
-      btn.disabled = true;
-      var r = await sb.rpc('create_room', { p_pass: own, p_name: nm, p_room_pass: pw, p_device: DEVICE });
-      btn.disabled = false;
-      var d = r.data || {};
-      if (!d.ok) {
-        var map = { bad_password: 'كلمة سر الغرفة القديمة غلط.', not_owner: 'انت مش صاحب الغرفة دي.', pass_guard: 'استنى شوية وجرب تاني.' };
-        out.textContent = map[d.error] || 'مش قادر أعمل الغرفة.';
-        return;
-      }
-      var b = location.pathname.indexOf('/r/') >= 0 ? location.pathname.split('/r/')[0] : location.pathname.replace(/index[.]html$/, '');
-      if (b.slice(-1) !== '/') b += '/';
-      out.textContent = location.origin + b + 'r/' + d.slug + '   |   ' + pw;
-    });
-  });
-})();
+)();
