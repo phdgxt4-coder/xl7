@@ -220,10 +220,10 @@
       var stick = true;
       var pinning = false;
       var pinBottom = function () {
+        if (window.__xl7JumpUntil && Date.now() < window.__xl7JumpUntil) return;
         pinning = true;
         listBox.scrollTop = listBox.scrollHeight;
-        setTimeout(function () { pinning = false; }, 90);
-      };
+        setTimeout(function () { pinning = false; }, 90);      };
       var steady = 0, ticks = 0;
       var pinTimer = setInterval(function () {
         if (stick) pinBottom();
