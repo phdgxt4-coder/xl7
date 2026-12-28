@@ -814,7 +814,56 @@
   }
 
   /* no ready-made stickers: every sticker here is one he makes himself */
-  var PACKS = [];
+  function faceSticker(bg, fg, eyes, mouth) {
+    var e = eyes === 'happy' ? '<path d="M33 42q5-7 10 0" stroke="' + fg + '" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M57 42q5-7 10 0" stroke="' + fg + '" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      : eyes === 'closed' ? '<path d="M33 44h10M57 44h10" stroke="' + fg + '" stroke-width="4" stroke-linecap="round"/>'
+      : eyes === 'wink' ? '<circle cx="38" cy="43" r="4.6" fill="' + fg + '"/><path d="M57 44h10" stroke="' + fg + '" stroke-width="4" stroke-linecap="round"/>'
+      : '<circle cx="38" cy="43" r="5" fill="' + fg + '"/><circle cx="62" cy="43" r="5" fill="' + fg + '"/>';
+    var m = mouth === 'smile' ? '<path d="M34 60q16 16 32 0" stroke="' + fg + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+      : mouth === 'laugh' ? '<path d="M31 57q19 25 38 0z" fill="' + fg + '"/>'
+      : mouth === 'sad' ? '<path d="M34 70q16-14 32 0" stroke="' + fg + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+      : mouth === 'flat' ? '<path d="M36 64h28" stroke="' + fg + '" stroke-width="4.5" stroke-linecap="round"/>'
+      : '<ellipse cx="50" cy="64" rx="7" ry="8" fill="' + fg + '"/>';
+    return '<circle cx="50" cy="50" r="42" fill="' + bg + '"/>' + e + m;
+  }
+  function iconSticker(paths, bg) {
+    return (bg ? '<circle cx="50" cy="50" r="42" fill="' + bg + '"/>' : '') + paths;
+  }
+  var GOLD = '#e2bf7a', GOLD_D = '#c9a25a', INK = '#31261a', CREAM = '#f6efe2', ROSE = '#d98a8a', SKY = '#8ab6d9', MINT = '#9fd3b5';
+  var PACKS = [{
+    id: 'base',
+    name: 'أساسي',
+    icon: '★',
+    items: [
+      { id: 'b1', name: 'ابتسامة', svg: faceSticker(GOLD, INK, 'open', 'smile') },
+      { id: 'b2', name: 'ضحك', svg: faceSticker(GOLD, INK, 'happy', 'laugh') },
+      { id: 'b3', name: 'غمزة', svg: faceSticker(CREAM, INK, 'wink', 'smile') },
+      { id: 'b4', name: 'حب', svg: faceSticker(ROSE, '#4a1f1f', 'happy', 'smile') + '<path d="M50 22c4-6 13-4 13 3 0 6-13 14-13 14s-13-8-13-14c0-7 9-9 13-3z" fill="' + CREAM + '"/>' },
+      { id: 'b5', name: 'زعل', svg: faceSticker(CREAM, INK, 'closed', 'sad') },
+      { id: 'b6', name: 'غضب', svg: faceSticker(ROSE, '#4a1f1f', 'open', 'flat') + '<path d="M28 26l14 8M72 26l-14 8" stroke="#4a1f1f" stroke-width="4" stroke-linecap="round"/>' },
+      { id: 'b7', name: 'كوول', svg: '<circle cx="50" cy="50" r="42" fill="' + SKY + '"/><rect x="24" y="38" width="24" height="13" rx="4" fill="' + INK + '"/><rect x="52" y="38" width="24" height="13" rx="4" fill="' + INK + '"/><path d="M48 43h4" stroke="' + INK + '" stroke-width="3"/><path d="M36 64q14 10 28 0" stroke="' + INK + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>' },
+      { id: 'b8', name: 'نعسان', svg: faceSticker(CREAM, INK, 'closed', 'o') + '<text x="74" y="26" font-family="system-ui" font-size="15" font-weight="700" fill="' + INK + '">z</text>' },
+      { id: 'b9', name: 'متفاجئ', svg: faceSticker(GOLD, INK, 'open', 'o') },
+      { id: 'b10', name: 'بكاء', svg: faceSticker(SKY, '#1f3446', 'closed', 'sad') + '<path d="M40 52q-3 10 0 14M60 52q3 10 0 14" stroke="' + CREAM + '" stroke-width="4" stroke-linecap="round" fill="none"/>' },
+      { id: 'b11', name: 'خجل', svg: faceSticker(ROSE, '#4a1f1f', 'happy', 'smile') + '<circle cx="30" cy="58" r="6" fill="' + CREAM + '" opacity=".55"/><circle cx="70" cy="58" r="6" fill="' + CREAM + '" opacity=".55"/>' },
+      { id: 'b12', name: 'فكر', svg: faceSticker(CREAM, INK, 'open', 'flat') + '<circle cx="76" cy="24" r="9" fill="' + GOLD + '"/><circle cx="86" cy="12" r="4" fill="' + GOLD_D + '"/>' },
+      { id: 'b13', name: 'تمام', svg: faceSticker(MINT, '#1f4634', 'happy', 'smile') },
+      { id: 'b14', name: 'قلب', svg: iconSticker('<path d="M50 78C30 62 16 50 16 36c0-10 8-17 18-17 7 0 13 4 16 9 3-5 9-9 16-9 10 0 18 7 18 17 0 14-14 26-34 42z" fill="' + ROSE + '"/>') },
+      { id: 'b15', name: 'نجمة', svg: iconSticker('<path d="M50 12l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="' + GOLD + '"/>') },
+      { id: 'b16', name: 'شعلة', svg: iconSticker('<path d="M50 10c12 16 22 24 22 38 0 15-10 26-22 26S28 63 28 48c0-8 4-14 10-22 2 8 6 12 10 14 0-10 0-20 2-30z" fill="#e08a3c"/>') },
+      { id: 'b17', name: 'إعجاب', svg: iconSticker('<path d="M34 46h-8a4 4 0 00-4 4v24a4 4 0 004 4h8z" fill="' + GOLD_D + '"/><path d="M38 46l14-26c6 0 10 5 10 11l-2 11h16c6 0 10 5 9 11l-5 20c-1 4-4 6-8 6H38z" fill="' + GOLD + '"/>') },
+      { id: 'b18', name: 'تصفيق', svg: iconSticker('<path d="M36 62c-6-8-6-18 0-24 4-4 9-3 12 1 2-8 9-12 15-8 5 3 6 9 4 14 5-2 10 1 11 6 2 8-4 17-13 22-10 6-22 4-29-11z" fill="' + CREAM + '"/><path d="M30 34l-8-8M66 26l6-9M78 40l10-3" stroke="' + GOLD + '" stroke-width="4" stroke-linecap="round"/>') },
+      { id: 'b19', name: 'سلام', svg: iconSticker('<path d="M40 30v26M50 26v30M60 30v26" stroke="' + CREAM + '" stroke-width="7" stroke-linecap="round"/><path d="M34 52c0 16 7 26 18 26s18-10 18-26" fill="' + GOLD + '"/>') },
+      { id: 'b20', name: 'قمر', svg: iconSticker('<path d="M62 16a34 34 0 100 68 28 28 0 010-68z" fill="' + GOLD + '"/>') },
+      { id: 'b21', name: 'قهوة', svg: iconSticker('<path d="M26 40h40v22a18 18 0 01-18 18h-4a18 18 0 01-18-18z" fill="' + CREAM + '"/><path d="M66 44h8a8 8 0 010 16h-8" stroke="' + CREAM + '" stroke-width="5" fill="none"/><path d="M38 30q4-6 0-12M52 30q4-6 0-12" stroke="' + GOLD + '" stroke-width="4" fill="none" stroke-linecap="round"/>') },
+      { id: 'b22', name: 'وردة', svg: iconSticker('<circle cx="50" cy="40" r="14" fill="' + ROSE + '"/><circle cx="50" cy="40" r="6" fill="' + CREAM + '"/><path d="M50 54v30M50 66c-8 0-14-4-16-10 8-2 14 2 16 10zM50 72c8 0 14-4 16-10-8-2-14 2-16 10z" fill="' + MINT + '"/>') },
+      { id: 'b23', name: 'بريق', svg: iconSticker('<path d="M50 14l7 20 20 7-20 7-7 20-7-20-20-7 20-7z" fill="' + GOLD + '"/><path d="M74 60l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="' + CREAM + '"/>') },
+      { id: 'b24', name: 'صح', svg: iconSticker('<path d="M22 52l18 18 38-38" stroke="' + MINT + '" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>') },
+      { id: 'b25', name: 'شكراً', svg: faceSticker(GOLD_D, CREAM, 'happy', 'smile') },
+      { id: 'b26', name: 'ورق', svg: iconSticker('<rect x="26" y="18" width="48" height="64" rx="6" fill="' + CREAM + '"/><path d="M36 34h28M36 46h28M36 58h18" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>') }
+    ]
+  }];
+
 
   function builtinAsStorePacks() {
     return PACKS.map(function (p) {
