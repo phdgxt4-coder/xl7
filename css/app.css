@@ -224,3 +224,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .bubble .meta{font-size:11px;opacity:.8;margin-top:2px;justify-content:flex-end;gap:3px}
 .theirs .bubble .meta{justify-content:flex-start}
 .bubble .body-text{display:inline}
+
+/* ===== telegram pass 2: header subtitle + composer order ===== */
+.topbar-sub{font-size:12px;color:var(--ink-dim);opacity:.9}
+.composer{gap:6px;align-items:center}
+.composer #btn-attach{order:1}
+.composer #msg-input{order:2}
+.composer #btn-voice{order:3}
+.composer #btn-sticker{order:4}
+.composer #btn-send{order:5}
+.composer .icon-btn{width:40px;height:40px;border-radius:50%}
+.composer .send-btn{width:42px;height:42px;border-radius:50%}
+.composer #msg-input{border-radius:20px;padding:10px 16px}
