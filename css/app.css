@@ -323,3 +323,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #xl7-sticker-sheet .es-close{border:0;background:transparent;color:var(--ink-dim);font-size:18px;padding:4px 8px;cursor:pointer}
 #xl7-stk-body{flex:1;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;padding:0 10px 10px}
 #xl7-stk-body::-webkit-scrollbar{width:0;height:0;display:none}
+
+/* ===== telegram pass 9: composer stays above the mobile keyboard ===== */
+#chat{height:var(--vh,100%);bottom:auto;top:var(--vvt,0px)}
+@media (max-height:520px){#chat{height:var(--vh,100%)}}
