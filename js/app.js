@@ -1567,6 +1567,44 @@
       inp.addEventListener('change', sync);
       sync();
     })();
+    (function () {
+      var inp = $('msg-input');
+      if (!inp || $('btn-emoji')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'input-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+      var btn = document.createElement('button');
+      btn.id = 'btn-emoji';
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'إيموجي');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0"/><circle cx="9" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>';
+      wrap.appendChild(btn);
+      var pop = null;
+      var list = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😗 😋 😛 🤪 😜 🤗 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😴 😌 😛 😝 🤤 😒 😓 😔 😕 🙃 🤑 😲 🙁 😖 😞 😟 😤 😢 😭 😦 😨 😩 🤯 😬 😰 😱 🥵 🥶 😳 🤪 😵 😡 😠 🤬 😷 🤒 🤕 🤢 🤮 🤧 🥴 😵‍💫 🤠 🥳 🥺 🥹 🤍 🖤 ❤️ 🧡 💛 💚 💙 💜 🤎 💔 💯 🔥 ✨ 🎉 👍 👎 👏 🙏 💪 🤝 👋 🖐 ✌️ 🤞 🫶 💅 🫡 👀 🎧 🎵 🌙 ☀️ ⭐ 🌹 🍀 ☕ 🍵 🍫 🍰'.split(' ');
+      var close = function () { if (pop) { pop.remove(); pop = null; } };
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (pop) { close(); return; }
+        pop = document.createElement('div');
+        pop.className = 'emoji-pop';
+        list.forEach(function (ch) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = ch;
+          b.addEventListener('click', function () {
+            var s = inp.selectionStart || inp.value.length;
+            inp.value = inp.value.slice(0, s) + ch + inp.value.slice(inp.selectionEnd || s);
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.focus();
+            inp.selectionStart = inp.selectionEnd = s + ch.length;
+          });
+          pop.appendChild(b);
+        });
+        wrap.appendChild(pop);
+      });
+      document.addEventListener('click', function (ev) { if (pop && !wrap.contains(ev.target)) close(); });
+    })();
     $('pass-btn').addEventListener('click', submitPass);
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
     $('reg-btn').addEventListener('click', register);
