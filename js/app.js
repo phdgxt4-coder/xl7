@@ -28,11 +28,7 @@
       try { localStorage.setItem(k, v); } catch (e) { /* private mode */ }
     }
     return v;
-  
-  /* coming back to the tab: land on the newest message */
-  window.addEventListener('pageshow', function () { if (S.ready) setTimeout(function () { scrollBottom(true); }, 120); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.ready) setTimeout(function () { scrollBottom(true); }, 200); });
-})();
+  })();
   S.device = DEVICE;
   window.XL7 = S;
 
@@ -68,7 +64,7 @@
   }
 
   /* rooms: /r/<slug> picks the room, everything else is room 1 */
-  var ROOM_SLUG = null; /* rooms are off: the site is room 1 only */
+  var ROOM_SLUG = null;
   S.room = 1;
   function XL7R(fn, args) { var a = args ? Object.assign({}, args) : {}; a.p_room = S.room || 1; return sb.rpc(fn, a); }
   window.XL7R = XL7R;
@@ -1668,4 +1664,8 @@
     boot();
   });
 
-)();
+
+  /* coming back to the tab: land on the newest message */
+  window.addEventListener('pageshow', function () { if (S.ready) setTimeout(function () { scrollBottom(true); }, 120); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.ready) setTimeout(function () { scrollBottom(true); }, 200); });
+})();
