@@ -1158,11 +1158,16 @@
       })
       .on('broadcast', { event: 'typing' }, function (p) {
         if (!p.payload || p.payload.seat === S.seat) return;
-        var t = $('typing');
-        t.textContent = (p.payload.name || 'الطرف التاني') + ' بيكتب…';
-        t.classList.remove('hidden');
+        var ml = $('members-line');
+        if (!ml) return;
+        if (!ml.dataset.base) ml.dataset.base = ml.textContent || '';
+        ml.textContent = (p.payload.name || 'الطرف التاني') + ' بيكتب…';
+        ml.classList.add('is-typing');
         clearTimeout(typingTimer);
-        typingTimer = setTimeout(function () { t.classList.add('hidden'); }, 2200);
+        typingTimer = setTimeout(function () {
+          ml.textContent = ml.dataset.base || '';
+          ml.classList.remove('is-typing');
+        }, 2200);
       })
       .subscribe(function (status) {
         if (status === 'SUBSCRIBED') S.channel = roomCh;
