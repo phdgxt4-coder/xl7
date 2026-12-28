@@ -1558,6 +1558,15 @@
     }
     var stickerClose = $('sticker-close');
     if (stickerClose) stickerClose.addEventListener('click', function () { $('sticker-sheet').classList.add('hidden'); });
+    (function () {
+      var inp = $('msg-input');
+      var comp = document.querySelector('.composer');
+      if (!inp || !comp) return;
+      var sync = function () { comp.classList.toggle('has-text', !!inp.value.trim()); };
+      inp.addEventListener('input', sync);
+      inp.addEventListener('change', sync);
+      sync();
+    })();
     $('pass-btn').addEventListener('click', submitPass);
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
     $('reg-btn').addEventListener('click', register);
