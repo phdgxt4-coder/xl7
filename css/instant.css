@@ -140,7 +140,7 @@
   border-radius:50%;
 }
 /* Stickers are opened cleanly from المزيد to keep the typing bar roomy on phones */
-.composer #btn-sticker{display:none}
+.composer #btn-sticker{display:flex;align-items:center;justify-content:center}
 #msg-input{
   flex:1;
   min-width:0;
