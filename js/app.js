@@ -216,7 +216,7 @@
     if (listBox) { listBox.style.visibility = 'hidden'; listBox.style.overflowAnchor = 'none'; }
     show('chat');
     if (listBox) {
-      listBox.style.scrollBehavior = 'auto';
+      listBox.style.setProperty('scroll-behavior', 'auto', 'important');
       var pinBottom = function () { listBox.scrollTop = listBox.scrollHeight; };
       var steady = 0, ticks = 0;
       var pinTimer = setInterval(function () {
@@ -224,7 +224,7 @@
         ticks++;
         var gap = listBox.scrollHeight - listBox.scrollTop - listBox.clientHeight;
         if (gap <= 2) steady++; else steady = 0;
-        if (steady >= 3 || ticks > 45) { clearInterval(pinTimer); listBox.style.visibility = ''; }
+        if (steady >= 3 || ticks > 45) { clearInterval(pinTimer); listBox.style.visibility = ''; listBox.style.removeProperty('scroll-behavior'); }
       }, 90);
     }
     if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
