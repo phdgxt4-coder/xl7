@@ -254,6 +254,7 @@
           var kids = listBox.children;
           for (var i = 0; i < kids.length; i++) { try { ro.observe(kids[i]); } catch (e) {} }
         };
+        try { ro.observe(listBox); } catch (e) {}
         window.__xl7Watch();
         window.__xl7RO = ro;
       }
