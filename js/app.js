@@ -210,6 +210,22 @@
     if (window.XL7Call) XL7Call.init(S);
     if (window.XL7Push) XL7Push.wire(S);
     await Promise.all([loadWallpaper(), loadMessages()]);
+    (function () {
+      var sub = $('members-line');
+      if (!sub) return;
+      var other = S.seat === 1 ? 2 : 1;
+      var list = (S.msgCache || []).filter(function (m) { return m.seat === other; });
+      var last = list.length ? list[list.length - 1] : null;
+      if (!last || !last.created_at) { sub.textContent = 'ÙØ³Ù ÙÙÙØ´ Ø¸ÙÙØ±'; return; }
+      var d = new Date(last.created_at);
+      var hh = d.getHours(), mm = d.getMinutes();
+      var ap = hh < 12 ? 'Øµ' : 'Ù';
+      var h12 = hh % 12; if (h12 === 0) h12 = 12;
+      var time = h12 + ':' + (mm < 10 ? '0' + mm : mm) + ' ' + ap;
+      var same = new Date().toDateString() === d.toDateString();
+      sub.textContent = 'Ø¢Ø®Ø± Ø¸ÙÙØ± ' + (same ? 'Ø§ÙÙÙØ§Ø±Ø¯Ø© ' + time : time);
+    })();
+
     subscribeRealtime();
     S.ready = true;
     var listBox = $('messages');
