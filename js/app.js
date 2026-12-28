@@ -210,21 +210,6 @@
     if (window.XL7Call) XL7Call.init(S);
     if (window.XL7Push) XL7Push.wire(S);
     await Promise.all([loadWallpaper(), loadMessages()]);
-    (function () {
-      var sub = $('members-line');
-      if (!sub) return;
-      var other = S.seat === 1 ? 2 : 1;
-      var list = (S.msgCache || []).filter(function (m) { return m.seat === other; });
-      var last = list.length ? list[list.length - 1] : null;
-      if (!last || !last.created_at) { sub.textContent = 'لسه مفيش ظهور'; return; }
-      var d = new Date(last.created_at);
-      var hh = d.getHours(), mm = d.getMinutes();
-      var ap = hh < 12 ? 'ص' : 'م';
-      var h12 = hh % 12; if (h12 === 0) h12 = 12;
-      var time = h12 + ':' + (mm < 10 ? '0' + mm : mm) + ' ' + ap;
-      var same = new Date().toDateString() === d.toDateString();
-      sub.textContent = 'آخر ظهور ' + (same ? 'النهاردة ' + time : time);
-    })();
 
     subscribeRealtime();
     S.ready = true;
