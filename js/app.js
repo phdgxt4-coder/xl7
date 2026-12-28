@@ -1790,4 +1790,93 @@
   /* coming back to the tab: land on the newest message */
   window.addEventListener('pageshow', function () { if (S.ready) setTimeout(function () { scrollBottom(true); }, 120); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.ready) setTimeout(function () { scrollBottom(true); }, 200); });
+  /* ---------------- error monitoring ---------------- */
+  (function () {
+    var sent = {}, total = 0;
+    function appVer() { var s = document.querySelector('script[src*="app.js"]'); var m = s && s.src.match(/[?&]v=(\d+)/); return m ? m[1] : ''; }
+    function swVer() { return window.__xl7SwVer || ''; }
+    function screenId() {
+      var vis = [].slice.call(document.querySelectorAll('.screen')).filter(function (e) { return !e.classList.contains('hidden') && e.offsetParent !== null; });
+      var v = vis[0];
+      return v ? (v.id || String(v.className).split(' ')[0]) : '';
+    }
+    var lastAct = '';
+    document.addEventListener('click', function (e) {
+      try { var t = e.target.closest && e.target.closest('button,a,[role=button],.row'); if (t) lastAct = (t.id || t.getAttribute('aria-label') || String(t.className)).slice(0, 80); } catch (err) {}
+    }, true);
+    function fp(m, f, l) { var s = m + '|' + f + '|' + l, h = 5381; for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return 'e' + Math.abs(h).toString(36); }
+    function send(msg, file, line, col, stack) {
+      try {
+        if (!S.sb) return;
+        var f = fp(String(msg), String(file || ''), line || 0);
+        sent[f] = (sent[f] || 0) + 1;
+        if (sent[f] > 2 || total > 25) return;
+        total++;
+        S.sb.rpc('log_error', {
+          p_fingerprint: f, p_message: String(msg || '').slice(0, 500), p_file: String(file || '').slice(0, 200),
+          p_line: line || null, p_col: col || null, p_stack: String(stack || '').slice(0, 3000),
+          p_screen: screenId(), p_action: lastAct,
+          p_device: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+          p_browser: navigator.userAgent.slice(0, 110), p_app: appVer(), p_sw: swVer(),
+          p_seat: S.seat || null, p_uid: (S.session && S.session.user && S.session.user.id) || null
+        }).then(function () {}, function () {});
+      } catch (e) {}
+    }
+    window.addEventListener('error', function (e) { if (e && e.message) send(e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack); });
+    window.addEventListener('unhandledrejection', function (e) { var r = (e && e.reason) || {}; send(r.message || String(r), r.fileName || '', r.lineNumber || null, null, r.stack || ''); });
+    var of = window.fetch;
+    window.fetch = function (u, o) {
+      var p = of.apply(this, arguments);
+      p.then(function (res) {
+        try { var s = String(u); if (res && res.status >= 400 && s.indexOf('log_error') < 0) send('HTTP ' + res.status + ' ' + (s.split('/rest/v1/')[1] || s.split('/').pop()), s.split('?')[0], null, null, ''); } catch (e) {}
+      }, function (err) { try { send('fetch failed: ' + (err && err.message || ''), String(u).split('?')[0], null, null, ''); } catch (e) {} });
+      return p;
+    };
+    function ensureTile() {
+      if (S.seat !== 1 || document.getElementById('btn-errors')) return;
+      var grid = document.querySelector('#more-sheet .more-grid') || document.querySelector('.more-grid');
+      if (!grid) return;
+      var b = document.createElement('button');
+      b.id = 'btn-errors'; b.type = 'button'; b.className = 'more-tile';
+      b.innerHTML = '<span class="more-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l9 16H3z"/><path d="M12 9v5M12 17h.01"/></svg></span><span class="more-label">الأخطاء</span>';
+      b.addEventListener('click', openErrors);
+      grid.appendChild(b);
+    }
+    function openErrors() {
+      var sh = document.getElementById('errors-sheet');
+      if (!sh) {
+        sh = document.createElement('div');
+        sh.id = 'errors-sheet'; sh.className = 'sheet hidden';
+        sh.innerHTML = '<div class="sheet-inner glass"><div class="sheet-head"><h2>الأخطاء</h2><button id="errors-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button></div><div id="errors-list" class="errors-list">جارٍ التحميل…</div></div>';
+        document.body.appendChild(sh);
+        sh.querySelector('#errors-close').addEventListener('click', function () { sh.classList.add('hidden'); });
+      }
+      sh.classList.remove('hidden');
+      var list = sh.querySelector('#errors-list');
+      list.textContent = 'جارٍ التحميل…';
+      S.sb.rpc('errors_list', { p_pass: S.pass || '', p_seat: S.seat || 0 }).then(function (r) {
+        var rows = (r && r.data) || [];
+        if (!rows.length) { list.textContent = 'مفيش أخطاء مسجلة.'; return; }
+        list.innerHTML = '';
+        rows.forEach(function (e) {
+          var d = document.createElement('div'); d.className = 'err-row';
+          var head = document.createElement('div'); head.className = 'err-head';
+          head.textContent = (e.count > 1 ? '×' + e.count + '  ' : '') + String(e.message || '').slice(0, 140);
+          var meta = document.createElement('div'); meta.className = 'err-meta';
+          meta.textContent = [
+            (String(e.file || '').split('/').pop() + ':' + (e.line || '') + ':' + (e.col || '')),
+            e.screen, e.action, e.app_ver ? ('v' + e.app_ver) : '',
+            String(e.last_seen || '').slice(0, 16).replace('T', ' ')
+          ].filter(Boolean).join(' · ');
+          d.appendChild(head); d.appendChild(meta);
+          if (e.stack) { var pre = document.createElement('pre'); pre.className = 'err-stack'; pre.textContent = String(e.stack).split('\n').slice(0, 4).join('\n'); d.appendChild(pre); }
+          list.appendChild(d);
+        });
+      }, function () { list.textContent = 'مش قادر أجيب الأخطاء.'; });
+    }
+    document.addEventListener('click', function () { setTimeout(ensureTile, 400); }, true);
+    setTimeout(ensureTile, 1500);
+    window.XL7Errors = { report: send, open: openErrors };
+  })();
+
 })();
