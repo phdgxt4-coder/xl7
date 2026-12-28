@@ -298,3 +298,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .es-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
 .es-grid button{font-size:26px;line-height:1.15;background:transparent;border:0;padding:6px 0;border-radius:10px;cursor:pointer}
 .es-grid button:active{background:rgba(255,255,255,.14)}
+
+/* ===== telegram pass 7: emoji sheet follows chat theme ===== */
+.emoji-sheet{background:var(--comp-bg);color:var(--ink);border-top:1px solid var(--head-border);box-shadow:0 -18px 40px -26px rgba(0,0,0,.45)}
+.es-tab{color:var(--ink-dim)}
+.es-tab.active{color:var(--ink);background:rgba(127,127,127,.18)}
+.es-grid button:active{background:rgba(127,127,127,.2)}
+.es-grip::after{background:var(--ink-dim);opacity:.6}
+.es-body{color:var(--ink)}
