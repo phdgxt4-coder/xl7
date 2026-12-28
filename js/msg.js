@@ -655,11 +655,21 @@
   M.atBottom = function () { return atBottom; };
 
   function jumpTo(id) {
-    var row = document.querySelector('.row[data-id="' + id + '"]');
+    var box = $('messages');
+    var row = box ? box.querySelector('.row[data-id="' + id + '"]') : document.querySelector('.row[data-id="' + id + '"]');
     if (!row) { toast('الرسالة دي مش في التحميل الحالي'); return; }
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (box) {
+      var rb = row.getBoundingClientRect();
+      var bb = box.getBoundingClientRect();
+      var target = box.scrollTop + (rb.top - bb.top) - (bb.height / 2 - rb.height / 2);
+      box.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    } else {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    row.classList.remove('flash');
+    void row.offsetWidth;
     row.classList.add('flash');
-    setTimeout(function () { row.classList.remove('flash'); }, 1500);
+    setTimeout(function () { row.classList.remove('flash'); }, 1800);
   }
   M.jumpTo = jumpTo;
 
