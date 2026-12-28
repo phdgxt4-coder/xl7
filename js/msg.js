@@ -689,7 +689,6 @@
         if (row && !box.querySelector('.unread-sep')) {
           var sep = el('div', 'unread-sep', '<span>رسائل جديدة</span>');
           box.insertBefore(sep, row);
-          setTimeout(function () { row.scrollIntoView({ block: 'center' }); }, 120);
         }
       }
     }
