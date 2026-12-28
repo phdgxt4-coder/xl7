@@ -216,6 +216,7 @@
     if (listBox) { listBox.style.visibility = 'hidden'; listBox.style.overflowAnchor = 'none'; }
     show('chat');
     if (listBox) {
+      listBox.style.scrollBehavior = 'auto';
       var pinBottom = function () { listBox.scrollTop = listBox.scrollHeight; };
       var steady = 0, ticks = 0;
       var pinTimer = setInterval(function () {
