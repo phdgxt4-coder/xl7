@@ -2,8 +2,8 @@
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'https://tmxvjezrydvuncpgeidg.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
+  var SUPABASE_URL = (window.XL7_SUPABASE && window.XL7_SUPABASE.url) || 'https://tmxvjezrydvuncpgeidg.supabase.co';
+  var SUPABASE_KEY = (window.XL7_SUPABASE && window.XL7_SUPABASE.key) || 'sb_publishable_q_WmOkLkw02VO1jkmECnjA_uFIbsbD6';
 
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
