@@ -218,16 +218,22 @@
     if (listBox) {
       listBox.style.setProperty('scroll-behavior', 'auto', 'important');
       var stick = true;
-      var pinBottom = function () { listBox.scrollTop = listBox.scrollHeight; };
+      var pinning = false;
+      var pinBottom = function () {
+        pinning = true;
+        listBox.scrollTop = listBox.scrollHeight;
+        setTimeout(function () { pinning = false; }, 90);
+      };
       var steady = 0, ticks = 0;
       var pinTimer = setInterval(function () {
         if (stick) pinBottom();
         ticks++;
         var gap = listBox.scrollHeight - listBox.scrollTop - listBox.clientHeight;
         if (gap <= 2) steady++; else steady = 0;
-        if (steady >= 3 || ticks > 45) { clearInterval(pinTimer); listBox.style.visibility = ''; }
+        if (steady >= 3 || ticks > 60) { clearInterval(pinTimer); listBox.style.visibility = ''; }
       }, 90);
       listBox.addEventListener('scroll', function () {
+        if (pinning) return;
         var g = listBox.scrollHeight - listBox.scrollTop - listBox.clientHeight;
         stick = g <= 64;
       }, { passive: true });
@@ -244,13 +250,12 @@
       hookMedia(listBox);
       if (window.ResizeObserver) {
         var ro = new ResizeObserver(function () { repin(); });
-        var watch = function () {
+        window.__xl7Watch = function () {
           var kids = listBox.children;
           for (var i = 0; i < kids.length; i++) { try { ro.observe(kids[i]); } catch (e) {} }
         };
-        watch();
+        window.__xl7Watch();
         window.__xl7RO = ro;
-        window.__xl7Watch = watch;
       }
       if (window.MutationObserver) {
         new MutationObserver(function () {
@@ -259,7 +264,8 @@
           repin();
         }).observe(listBox, { childList: true, subtree: false });
       }
-      document.addEventListener('xl7:media', repin);
+      ['focus', 'orientationchange'].forEach(function (ev) { window.addEventListener(ev, function () { setTimeout(repin, 120); }); });
+      window.addEventListener('resize', function () { setTimeout(repin, 120); });
     }
     if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
   }
