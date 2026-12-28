@@ -207,3 +207,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 /* highlight the message a reply points to */
 .row.flash .bubble{ box-shadow:0 0 0 2px #d9b64e, 0 6px 18px rgba(217,182,78,.25) !important; transition:box-shadow .25s; }
+
+/* ===== telegram pass 1: bubbles, grouping, meta ===== */
+.messages{gap:0;padding-block:10px 12px}
+.row{max-width:82%}
+.row + .row{margin-top:8px}
+.row.mine + .row.mine,
+.row.theirs + .row.theirs{margin-top:2px}
+.row.mine + .row.theirs,
+.row.theirs + .row.mine{margin-top:10px}
+.bubble{padding:8px 12px;border-radius:16px;font-size:14.5px;line-height:1.5}
+.mine .bubble{border-start-start-radius:16px;border-start-end-radius:16px;border-end-end-radius:16px;border-end-start-radius:6px}
+.theirs .bubble{border-start-start-radius:16px;border-start-end-radius:16px;border-end-start-radius:16px;border-end-end-radius:6px}
+.row.mine + .row.mine .bubble{border-end-start-radius:16px;border-end-end-radius:16px}
+.row.theirs + .row.theirs .bubble{border-end-start-radius:16px;border-end-end-radius:16px}
+.bubble .meta{font-size:11px;opacity:.8;margin-top:2px;justify-content:flex-end;gap:3px}
+.theirs .bubble .meta{justify-content:flex-start}
+.bubble .body-text{display:inline}
