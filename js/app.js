@@ -217,15 +217,49 @@
     show('chat');
     if (listBox) {
       listBox.style.setProperty('scroll-behavior', 'auto', 'important');
+      var stick = true;
       var pinBottom = function () { listBox.scrollTop = listBox.scrollHeight; };
       var steady = 0, ticks = 0;
       var pinTimer = setInterval(function () {
-        pinBottom();
+        if (stick) pinBottom();
         ticks++;
         var gap = listBox.scrollHeight - listBox.scrollTop - listBox.clientHeight;
         if (gap <= 2) steady++; else steady = 0;
-        if (steady >= 3 || ticks > 45) { clearInterval(pinTimer); listBox.style.visibility = ''; listBox.style.removeProperty('scroll-behavior'); }
+        if (steady >= 3 || ticks > 45) { clearInterval(pinTimer); listBox.style.visibility = ''; }
       }, 90);
+      listBox.addEventListener('scroll', function () {
+        var g = listBox.scrollHeight - listBox.scrollTop - listBox.clientHeight;
+        stick = g <= 64;
+      }, { passive: true });
+      var repin = function () { if (stick) pinBottom(); };
+      var hookMedia = function (root) {
+        var ms = root.querySelectorAll('img,video,audio');
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (m.__xl7Pin) continue;
+          m.__xl7Pin = 1;
+          ['load', 'loadedmetadata', 'loadeddata', 'canplay', 'resize'].forEach(function (ev) { m.addEventListener(ev, repin); });
+        }
+      };
+      hookMedia(listBox);
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(function () { repin(); });
+        var watch = function () {
+          var kids = listBox.children;
+          for (var i = 0; i < kids.length; i++) { try { ro.observe(kids[i]); } catch (e) {} }
+        };
+        watch();
+        window.__xl7RO = ro;
+        window.__xl7Watch = watch;
+      }
+      if (window.MutationObserver) {
+        new MutationObserver(function () {
+          hookMedia(listBox);
+          if (window.__xl7Watch) window.__xl7Watch();
+          repin();
+        }).observe(listBox, { childList: true, subtree: false });
+      }
+      document.addEventListener('xl7:media', repin);
     }
     if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
   }
