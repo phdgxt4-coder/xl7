@@ -327,3 +327,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 /* ===== telegram pass 9: composer stays above the mobile keyboard ===== */
 #chat{height:var(--vh,100%);bottom:auto;top:var(--vvt,0px)}
 @media (max-height:520px){#chat{height:var(--vh,100%)}}
+
+/* ===== telegram pass 10: typing in the header ===== */
+.typing{display:none !important}
+.topbar-sub.is-typing{color:var(--gold)}
+.topbar-sub.is-typing::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:6px;border-radius:50%;
+  background:currentColor;animation:xl7typing 1.1s infinite ease-in-out;vertical-align:middle}
+@keyframes xl7typing{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
