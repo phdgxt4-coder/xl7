@@ -266,3 +266,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .composer #msg-input:empty{min-height:46px}
 .composer.has-text #btn-voice{display:none}
 .composer:not(.has-text) #btn-send{display:none}
+
+/* ===== telegram pass 5: no input scrollbar, emoji inside input ===== */
+#msg-input{scrollbar-width:none;-ms-overflow-style:none}
+#msg-input::-webkit-scrollbar{width:0;height:0;display:none}
+.composer .input-wrap{order:2;flex:1;position:relative;display:flex;align-items:flex-end;min-width:0}
+.composer .input-wrap #msg-input{flex:1;padding-inline-end:44px;padding-inline-start:18px}
+.composer #btn-emoji{position:absolute;inset-inline-end:6px;bottom:6px;width:34px;height:34px;border-radius:50%;
+  border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.75}
+.composer #btn-emoji:active{opacity:1}
+.emoji-pop{position:absolute;inset-inline:0;bottom:calc(100% + 8px);max-height:230px;overflow-y:auto;
+  background:rgba(14,16,24,.97);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:8px;
+  display:grid;grid-template-columns:repeat(8,1fr);gap:4px;z-index:12}
+.emoji-pop button{font-size:20px;line-height:1;background:transparent;border:0;padding:4px 0;border-radius:8px;cursor:pointer}
+.emoji-pop button:active{background:rgba(255,255,255,.12)}
