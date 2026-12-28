@@ -212,11 +212,18 @@
     await Promise.all([loadWallpaper(), loadMessages()]);
     subscribeRealtime();
     S.ready = true;
+    var listBox = $('messages');
+    if (listBox) listBox.style.visibility = 'hidden';
     show('chat');
-    scrollBottom(true);
-    setTimeout(function () { scrollBottom(true); }, 120);
-    setTimeout(function () { scrollBottom(true); }, 500);
-    setTimeout(function () { scrollBottom(true); }, 1200);
+    if (listBox) {
+      var pinBottom = function () { listBox.scrollTop = listBox.scrollHeight; };
+      pinBottom();
+      requestAnimationFrame(function () {
+        pinBottom();
+        requestAnimationFrame(function () { pinBottom(); listBox.style.visibility = ''; });
+      });
+      listBox.addEventListener('load', function () { if (window.XL7Msg && XL7Msg.atBottom && XL7Msg.atBottom()) pinBottom(); }, true);
+    }
     if (window.XL7Msg) setTimeout(function () { XL7Msg.afterRender(); }, 200);
   }
 
