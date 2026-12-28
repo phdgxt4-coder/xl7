@@ -204,3 +204,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   .messages{padding:18px 20px 12px}
 }
 
+
+/* highlight the message a reply points to */
+.row.flash .bubble{ box-shadow:0 0 0 2px #d9b64e, 0 6px 18px rgba(217,182,78,.25) !important; transition:box-shadow .25s; }
