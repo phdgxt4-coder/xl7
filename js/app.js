@@ -1580,30 +1580,61 @@
       btn.setAttribute('aria-label', 'إيموجي');
       btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0"/><circle cx="9" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>';
       wrap.appendChild(btn);
-      var pop = null;
-      var list = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😗 😋 😛 🤪 😜 🤗 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😴 😌 😛 😝 🤤 😒 😓 😔 😕 🙃 🤑 😲 🙁 😖 😞 😟 😤 😢 😭 😦 😨 😩 🤯 😬 😰 😱 🥵 🥶 😳 🤪 😵 😡 😠 🤬 😷 🤒 🤕 🤢 🤮 🤧 🥴 😵‍💫 🤠 🥳 🥺 🥹 🤍 🖤 ❤️ 🧡 💛 💚 💙 💜 🤎 💔 💯 🔥 ✨ 🎉 👍 👎 👏 🙏 💪 🤝 👋 🖐 ✌️ 🤞 🫶 💅 🫡 👀 🎧 🎵 🌙 ☀️ ⭐ 🌹 🍀 ☕ 🍵 🍫 🍰'.split(' ');
-      var close = function () { if (pop) { pop.remove(); pop = null; } };
+      var sheet = document.createElement('div');
+      sheet.id = 'emoji-sheet';
+      sheet.className = 'emoji-sheet hidden';
+      sheet.innerHTML = '<div class="es-grip"></div>' +
+        '<div class="es-tabs"><button type="button" class="es-tab active" data-t="emoji">إيموجي</button><button type="button" class="es-tab" data-t="stk">ملصقات</button></div>' +
+        '<div class="es-body" id="es-emoji"><div class="es-grid"></div></div>' +
+        '<div class="es-body hidden" id="es-stk"></div>';
+      document.body.appendChild(sheet);
+      var grid = sheet.querySelector('.es-grid');
+      var list = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😗 😋 😛 🤪 😜 🤗 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😴 😌 😝 🤤 😒 😓 😔 😕 🙃 🤑 😲 🙁 😖 😞 😟 😤 😢 😭 😦 😨 😩 🤯 😬 😰 😱 🥵 🥶 😳 😵 😡 😠 🤬 😷 🤒 🤕 🤢 🤮 🤧 🥴 🤠 🥳 🥺 🥹 🤍 🖤 ❤️ 🧡 💛 💚 💙 💜 🤎 💔 💯 🔥 ✨ 🎉 👍 👎 👏 🙏 💪 🤝 👋 ✌️ 🤞 🫶 💅 🫡 👀 🎧 🎵 🌙 ☀️ ⭐ 🌹 🍀 ☕ 🍵 🍫 🍰'.split(' ');
+      list.forEach(function (ch) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = ch;
+        b.addEventListener('click', function () {
+          var s = inp.selectionStart || inp.value.length;
+          inp.value = inp.value.slice(0, s) + ch + inp.value.slice(inp.selectionEnd || s);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.selectionStart = inp.selectionEnd = s + ch.length;
+        });
+        grid.appendChild(b);
+      });
+      var stk = sheet.querySelector('#es-stk');
+      var builtStk = false;
+      var tabs = sheet.querySelectorAll('.es-tab');
+      Array.prototype.forEach.call(tabs, function (t) {
+        t.addEventListener('click', function () {
+          Array.prototype.forEach.call(tabs, function (x) { x.classList.remove('active'); });
+          t.classList.add('active');
+          var isStk = t.getAttribute('data-t') === 'stk';
+          sheet.querySelector('#es-emoji').classList.toggle('hidden', isStk);
+          stk.classList.toggle('hidden', !isStk);
+          if (isStk && !builtStk && window.XL7Msg) { builtStk = true; XL7Msg.buildStickers(stk); }
+        });
+      });
+      var openSheet = function () { sheet.classList.remove('hidden'); };
+      var closeSheet = function () { sheet.classList.add('hidden'); };
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (pop) { close(); return; }
-        pop = document.createElement('div');
-        pop.className = 'emoji-pop';
-        list.forEach(function (ch) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = ch;
-          b.addEventListener('click', function () {
-            var s = inp.selectionStart || inp.value.length;
-            inp.value = inp.value.slice(0, s) + ch + inp.value.slice(inp.selectionEnd || s);
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-            inp.focus();
-            inp.selectionStart = inp.selectionEnd = s + ch.length;
-          });
-          pop.appendChild(b);
-        });
-        wrap.appendChild(pop);
+        if (sheet.classList.contains('hidden')) openSheet(); else closeSheet();
       });
-      document.addEventListener('click', function (ev) { if (pop && !wrap.contains(ev.target)) close(); });
+      var grip = sheet.querySelector('.es-grip');
+      var drag = null;
+      grip.addEventListener('pointerdown', function (e) {
+        drag = { y: e.clientY, h: sheet.getBoundingClientRect().height };
+        grip.setPointerCapture(e.pointerId);
+      });
+      grip.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var nh = Math.max(180, Math.min(window.innerHeight * 0.8, drag.h + (drag.y - e.clientY)));
+        sheet.style.height = nh + 'px';
+      });
+      grip.addEventListener('pointerup', function () { drag = null; });
+      sheet.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { closeSheet(); });
     })();
     $('pass-btn').addEventListener('click', submitPass);
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
