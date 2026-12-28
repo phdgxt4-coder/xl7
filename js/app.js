@@ -28,7 +28,11 @@
       try { localStorage.setItem(k, v); } catch (e) { /* private mode */ }
     }
     return v;
-  })();
+  
+  /* coming back to the tab: land on the newest message */
+  window.addEventListener('pageshow', function () { if (S.ready) setTimeout(function () { scrollBottom(true); }, 120); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.ready) setTimeout(function () { scrollBottom(true); }, 200); });
+})();
   S.device = DEVICE;
   window.XL7 = S;
 
