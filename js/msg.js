@@ -245,7 +245,6 @@
         if (q) qb.addEventListener('click', function (e) { e.stopPropagation(); jumpTo(m.reply_to); });
         bubble.insertBefore(qb, bubble.firstChild);
       }
-      if (m.forwarded_from) bubble.insertBefore(el('span', 'fwd-tag', 'محوّلة'), bubble.firstChild);
       if (m.kind === 'sticker' && m.media_type !== 'url' && !m.media_path) {
         var svg = stickerNode(m.body);
         if (svg) {
@@ -431,7 +430,6 @@
     if (linkUrl) items.push({ k: 'open_link', t: 'فتح الرابط', i: '↗', href: linkUrl });
     if (linkUrl) items.push({ k: 'copy_link', t: 'نسخ الرابط', i: '🔗', url: linkUrl });
     if (!m.deleted_all && m.body && m.kind !== 'sticker') items.push({ k: 'copy', t: 'نسخ النص', i: '⧉' });
-    if (!m.deleted_all) items.push({ k: 'forward', t: 'تحويل', i: '➦' });
     items.push({ k: 'star', t: (m.starred_by || []).indexOf(S.seat) >= 0 ? 'شيل النجمة' : 'نجمة', i: '★' });
     items.push({ k: 'pin', t: m.pinned_at ? 'شيل التثبيت' : 'ثبّت', i: '📌' });
     if (mine && !m.deleted_all && m.kind === 'text') items.push({ k: 'edit', t: 'تعديل', i: '✎' });
@@ -532,22 +530,9 @@
       else toast('النسخ مش متاح على المتصفح ده');
       return;
     }
-    if (k === 'forward') { doForward(m); return; }
     if (k === 'edit') { startEdit(m); return; }
     if (k === 'delete_all') { confirmDelete(m); return; }
     act(m.id, k);
-  }
-
-  async function doForward(m) {
-    var r = await S.sb.from('messages').insert({
-      seat: S.seat, author_uid: S.session.user.id, author_name: S.name,
-      kind: m.kind, body: m.body, media_path: m.media_path, media_name: m.media_name,
-      media_type: m.media_type, media_size: m.media_size, meta: m.meta || {},
-      forwarded_from: m.seat
-    });
-    if (r.error) { toast('التحويل فشل'); return; }
-    toast('اتحوّلت');
-    scrollLatest();
   }
 
   function confirmDelete(m) {
