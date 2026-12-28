@@ -9,6 +9,25 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
 
+  (function () {
+    var setVh = function () {
+      var vv = window.visualViewport;
+      var h = vv ? Math.round(vv.height) : window.innerHeight;
+      var t = vv ? Math.round(vv.offsetTop) : 0;
+      document.documentElement.style.setProperty('--vh', h + 'px');
+      document.documentElement.style.setProperty('--vvt', t + 'px');
+    };
+    setVh();
+    window.addEventListener('resize', setVh);
+    window.addEventListener('orientationchange', function () { setTimeout(setVh, 120); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', setVh);
+      window.visualViewport.addEventListener('scroll', setVh);
+    }
+    document.addEventListener('focusin', function () { setTimeout(setVh, 180); });
+    document.addEventListener('focusout', function () { setTimeout(setVh, 220); });
+  })();
+
   var S = {
     sb: sb,
     seat: null,
