@@ -659,7 +659,7 @@
     var box = $('messages');
     if (!box) return;
     var row = box.querySelector('.row[data-id="' + id + '"]');
-    if (!row) { toast('Ø§ÙØ±Ø³Ø§ÙØ© Ø¯Ù ÙØ´ ÙÙ Ø§ÙØªØ­ÙÙÙ Ø§ÙØ­Ø§ÙÙ'); return; }
+    if (!row) { toast('الرسالة دي مش في التحميل الحالي'); return; }
     window.__xl7JumpUntil = Date.now() + 2200;
     var place = function () {
       var rb = row.getBoundingClientRect();
