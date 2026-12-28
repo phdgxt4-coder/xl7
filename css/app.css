@@ -99,7 +99,7 @@ body{overflow:hidden}
 
 /* messages */
 .messages{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:7px;
-  padding:16px 12px 10px;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;position:relative;z-index:3}
+  padding:16px 12px 10px;-webkit-overflow-scrolling:touch;scroll-behavior:auto;position:relative;z-index:3}
 .day-sep{align-self:center;background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--head-border);
   font-size:11px;padding:4px 12px;border-radius:999px;letter-spacing:.3px}
 .row{display:flex;flex-direction:column;max-width:84%;gap:3px;animation:msgPop .24s cubic-bezier(.22,.9,.3,1)}
