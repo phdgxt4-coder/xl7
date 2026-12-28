@@ -1568,73 +1568,41 @@
       sync();
     })();
     (function () {
-      var inp = $('msg-input');
-      if (!inp || $('btn-emoji')) return;
-      var wrap = document.createElement('div');
-      wrap.className = 'input-wrap';
-      inp.parentNode.insertBefore(wrap, inp);
-      wrap.appendChild(inp);
-      var btn = document.createElement('button');
-      btn.id = 'btn-emoji';
-      btn.type = 'button';
-      btn.setAttribute('aria-label', 'إيموجي');
-      btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0"/><circle cx="9" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>';
-      wrap.appendChild(btn);
+      var btn = $('btn-sticker');
+      if (!btn || $('xl7-sticker-sheet')) return;
       var sheet = document.createElement('div');
-      sheet.id = 'emoji-sheet';
-      sheet.className = 'emoji-sheet hidden';
+      sheet.id = 'xl7-sticker-sheet';
+      sheet.className = 'hidden';
       sheet.innerHTML = '<div class="es-grip"></div>' +
-        '<div class="es-tabs"><button type="button" class="es-tab active" data-t="emoji">إيموجي</button><button type="button" class="es-tab" data-t="stk">ملصقات</button></div>' +
-        '<div class="es-body" id="es-emoji"><div class="es-grid"></div></div>' +
-        '<div class="es-body hidden" id="es-stk"></div>';
+        '<div class="es-head"><span class="es-title">ستيكرز</span><button type="button" class="es-close" aria-label="إغلاق">✕</button></div>' +
+        '<div id="xl7-stk-body"></div>';
       document.body.appendChild(sheet);
-      var grid = sheet.querySelector('.es-grid');
-      var list = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😗 😋 😛 🤪 😜 🤗 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😴 😌 😝 🤤 😒 😓 😔 😕 🙃 🤑 😲 🙁 😖 😞 😟 😤 😢 😭 😦 😨 😩 🤯 😬 😰 😱 🥵 🥶 😳 😵 😡 😠 🤬 😷 🤒 🤕 🤢 🤮 🤧 🥴 🤠 🥳 🥺 🥹 🤍 🖤 ❤️ 🧡 💛 💚 💙 💜 🤎 💔 💯 🔥 ✨ 🎉 👍 👎 👏 🙏 💪 🤝 👋 ✌️ 🤞 🫶 💅 🫡 👀 🎧 🎵 🌙 ☀️ ⭐ 🌹 🍀 ☕ 🍵 🍫 🍰'.split(' ');
-      list.forEach(function (ch) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = ch;
-        b.addEventListener('click', function () {
-          var s = inp.selectionStart || inp.value.length;
-          inp.value = inp.value.slice(0, s) + ch + inp.value.slice(inp.selectionEnd || s);
-          inp.dispatchEvent(new Event('input', { bubbles: true }));
-          inp.selectionStart = inp.selectionEnd = s + ch.length;
-        });
-        grid.appendChild(b);
-      });
-      var stk = sheet.querySelector('#es-stk');
-      var builtStk = false;
-      var tabs = sheet.querySelectorAll('.es-tab');
-      Array.prototype.forEach.call(tabs, function (t) {
-        t.addEventListener('click', function () {
-          Array.prototype.forEach.call(tabs, function (x) { x.classList.remove('active'); });
-          t.classList.add('active');
-          var isStk = t.getAttribute('data-t') === 'stk';
-          sheet.querySelector('#es-emoji').classList.toggle('hidden', isStk);
-          stk.classList.toggle('hidden', !isStk);
-          if (isStk && !builtStk && window.XL7Msg) { builtStk = true; XL7Msg.buildStickers(stk); }
-        });
-      });
-      var openSheet = function () { sheet.classList.remove('hidden'); };
-      var closeSheet = function () { sheet.classList.add('hidden'); };
+      var body = sheet.querySelector('#xl7-stk-body');
+      var built = false;
+      var open = function () {
+        sheet.classList.remove('hidden');
+        if (!built && window.XL7Msg) { built = true; XL7Msg.buildStickers(body); }
+      };
+      var close = function () { sheet.classList.add('hidden'); };
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (sheet.classList.contains('hidden')) openSheet(); else closeSheet();
-      });
+        if (sheet.classList.contains('hidden')) open(); else close();
+      }, true);
+      sheet.querySelector('.es-close').addEventListener('click', function (e) { e.stopPropagation(); close(); });
+      sheet.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { close(); });
       var grip = sheet.querySelector('.es-grip');
       var drag = null;
       grip.addEventListener('pointerdown', function (e) {
         drag = { y: e.clientY, h: sheet.getBoundingClientRect().height };
-        grip.setPointerCapture(e.pointerId);
+        try { grip.setPointerCapture(e.pointerId); } catch (err) {}
       });
       grip.addEventListener('pointermove', function (e) {
         if (!drag) return;
-        var nh = Math.max(180, Math.min(window.innerHeight * 0.8, drag.h + (drag.y - e.clientY)));
+        var nh = Math.max(200, Math.min(window.innerHeight * 0.82, drag.h + (drag.y - e.clientY)));
         sheet.style.height = nh + 'px';
       });
       grip.addEventListener('pointerup', function () { drag = null; });
-      sheet.addEventListener('click', function (e) { e.stopPropagation(); });
-      document.addEventListener('click', function () { closeSheet(); });
     })();
     $('pass-btn').addEventListener('click', submitPass);
     $('pass-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitPass(); });
