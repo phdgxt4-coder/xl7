@@ -280,3 +280,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   display:grid;grid-template-columns:repeat(8,1fr);gap:4px;z-index:12}
 .emoji-pop button{font-size:20px;line-height:1;background:transparent;border:0;padding:4px 0;border-radius:8px;cursor:pointer}
 .emoji-pop button:active{background:rgba(255,255,255,.12)}
+
+/* ===== telegram pass 6: emoji bottom sheet ===== */
+.emoji-pop{display:none !important}
+.emoji-sheet{position:fixed;inset-inline:0;bottom:0;z-index:45;height:38vh;min-height:220px;max-height:78vh;
+  display:flex;flex-direction:column;background:rgba(18,20,28,.94);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.1);border-radius:20px 20px 0 0;box-shadow:0 -18px 40px -24px rgba(0,0,0,.8);
+  padding-bottom:var(--safe-b);transition:height .18s ease}
+.emoji-sheet.hidden{display:none}
+.es-grip{height:18px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;touch-action:none;cursor:grab}
+.es-grip::after{content:"";width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.28)}
+.es-tabs{display:flex;gap:6px;padding:0 12px 8px;flex:0 0 auto}
+.es-tab{border:0;background:transparent;color:rgba(255,255,255,.6);font:inherit;font-size:13.5px;padding:6px 12px;border-radius:10px;cursor:pointer}
+.es-tab.active{color:#fff;background:rgba(255,255,255,.12)}
+.es-body{flex:1;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;padding:4px 8px 10px}
+.es-body::-webkit-scrollbar{width:0;height:0;display:none}
+.es-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.es-grid button{font-size:26px;line-height:1.15;background:transparent;border:0;padding:6px 0;border-radius:10px;cursor:pointer}
+.es-grid button:active{background:rgba(255,255,255,.14)}
