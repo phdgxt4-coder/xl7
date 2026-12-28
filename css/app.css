@@ -250,3 +250,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .mine .voice-play{background:rgba(0,0,0,.2)}
 .wave{flex:1;display:flex;align-items:center;gap:2px;height:22px}
 .voice-dur{font-size:11.5px;opacity:.75;direction:ltr;min-width:32px;text-align:end}
+
+/* ===== telegram pass 4: composer size + mic/send toggle ===== */
+.composer{padding:8px 10px calc(8px + var(--safe-b));gap:6px}
+.composer #btn-attach{order:1}
+.composer #msg-input{order:2}
+.composer #btn-sticker{order:3;display:flex;align-items:center;justify-content:center}
+.composer #btn-voice{order:4}
+.composer #btn-send{order:4}
+.composer .icon-btn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.composer .icon-btn svg{width:23px;height:23px}
+.composer .send-btn{width:46px;height:46px;border-radius:50%}
+.composer .send-btn svg{width:23px;height:23px}
+.composer #msg-input{min-height:46px;padding:11px 18px;border-radius:23px;font-size:16px;line-height:1.45}
+.composer #msg-input:empty{min-height:46px}
+.composer.has-text #btn-voice{display:none}
+.composer:not(.has-text) #btn-send{display:none}
