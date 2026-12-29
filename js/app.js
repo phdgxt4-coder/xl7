@@ -1424,8 +1424,13 @@
     var m = lbItems[idx];
     var url = await signedUrl(m.media_path);
     if (!url || lbIndex !== idx) return;
-    renderLbMedia(url, 'image', dlName(m, url), m);
+    renderLbMedia(url, m.kind === 'video' ? 'video' : 'image', dlName(m, url), m);
     updateLbChrome();
+    [idx - 1, idx + 1].forEach(function (k) {
+      var it = lbItems[k];
+      if (!it || !it.media_path || it.kind === 'video') return;
+      signedUrl(it.media_path).then(function (nu) { if (nu) { var pre = new Image(); pre.src = nu; } });
+    });
   }
 
   function lbStep(delta) {
@@ -1533,11 +1538,15 @@
     }
   }
 
-  function openLightbox(url, kind, name, m) {
+  function openLightbox(url, kind, name, m, list) {
     var lb = $('lightbox');
     if (!lb || !url) return;
     resetLbZoom();
-    if (kind === 'image' && m && m.media_path) {
+    if (list && list.length) {
+      lbItems = list.filter(function (x) { return x && x.media_path && !x.deleted_all; });
+      lbIndex = lbItems.findIndex(function (x) { return (m && m.id && x.id === m.id) || (m && m.media_path === x.media_path); });
+      if (lbIndex < 0) { lbItems = [m]; lbIndex = 0; }
+    } else if (kind === 'image' && m && m.media_path) {
       lbItems = msgCache.filter(function (x) {
         return x && x.kind === 'image' && x.media_path && !x.deleted_all;
       });
@@ -1877,6 +1886,41 @@
     document.addEventListener('click', function () { setTimeout(ensureTile, 400); }, true);
     setTimeout(ensureTile, 1500);
     window.XL7Errors = { report: send, open: openErrors };
+
+  /* ---------------- gallery tabs ---------------- */
+  (function () {
+    var galKind = 'image';
+    function ensureTabs() {
+      if (window.__xl7Tabs) return window.__xl7Tabs;
+      var grid = $('gallery-grid');
+      if (!grid || !grid.parentNode) return null;
+      var bar = document.createElement('div');
+      bar.className = 'gal-tabs';
+      [['image', 'صور'], ['video', 'فيديوهات']].forEach(function (p) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gal-tab' + (galKind === p[0] ? ' active' : '');
+        b.textContent = p[1];
+        b.setAttribute('data-k', p[0]);
+        b.addEventListener('click', function () {
+          if (galKind === p[0]) return;
+          galKind = p[0];
+          Array.prototype.forEach.call(bar.children, function (x) { x.classList.toggle('active', x.getAttribute('data-k') === galKind); });
+          if (window.XL7Msg && XL7Msg.openGallery) XL7Msg.openGallery();
+        });
+        bar.appendChild(b);
+      });
+      grid.parentNode.insertBefore(bar, grid);
+      window.__xl7Tabs = bar;
+      return bar;
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('#btn-gallery') : null;
+      if (t) setTimeout(ensureTabs, 30);
+    }, true);
+    window.XL7Gal = { kind: function () { return galKind; }, tabs: ensureTabs };
+  })();
+
   /* ---------------- telegram pass 11: attach sheet + swipe cancel ---------------- */
   (function () {
     var attach = $('btn-attach');
