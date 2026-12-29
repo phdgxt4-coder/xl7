@@ -307,12 +307,7 @@
       c.type = 'button';
       c.innerHTML =
         '<img class="g-art" src="' + (ART[g.id] || '') + '" alt="" loading="lazy" decoding="async">' +
-        '<div class="g-info">' +
-          '<div class="g-name-row"><span class="g-name">' + esc(g.name) + '</span>' +
-          (g.badge ? '<span class="g-badge">' + esc(g.badge) + '</span>' : '') + '</div>' +
-          '<div class="g-tag">' + esc(g.tag) + '</div>' +
-        '</div>' +
-        '<span class="g-go" aria-hidden="true">←</span>';
+        '<span class="g-name">' + esc(g.name) + '</span>';
       c.addEventListener('click', function () { sfxTap(); haptic(8); openGame(g.id); });
       grid.appendChild(c);
     });
