@@ -13,6 +13,4 @@
   <g fill="none" stroke="#e8c884" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
     <circle cx="200" cy="120" r="58"/><path d="M200 34v28M200 178v28M114 120h28M258 120h28"/><circle cx="200" cy="120" r="8" fill="#e8c884"/>
   </g>
-  <text x="200" y="232" text-anchor="middle" font-family="Georgia, serif" font-size="19" fill="#f0e2bd" opacity="0.92">حرب 3D</text>
-  <text x="200" y="252" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#c9b98f" opacity="0.7">تعاوني · 1v1</text>
 </svg>
