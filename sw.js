@@ -1,24 +1,24 @@
 /* Xl7 service worker — push + lightweight offline shell */
-var CACHE = 'xl7-shell-v137';
+var CACHE = 'xl7-shell-v138';
 var PRECACHE = [
   './',
   './index.html',
-  './css/app.css?v=137',
-  './css/theme.css?v=137',
-  './css/msg.css?v=137',
-  './css/theme-polish.css?v=137',
-  './css/instant.css?v=137',
-  './css/polish.css?v=137',
-  './css/screens.css?v=137',
-  './js/supabase.js?v=137',
-  './js/themes.js?v=137',
-  './js/push.js?v=137',
-  './js/progress.js?v=137',
-  './js/call.js?v=137',
-  './js/msg.js?v=137',
-  './js/app.js?v=137',
-  './js/instant-send.js?v=137',
-  './js/games.js?v=137',
+  './css/app.css?v=138',
+  './css/theme.css?v=138',
+  './css/msg.css?v=138',
+  './css/theme-polish.css?v=138',
+  './css/instant.css?v=138',
+  './css/polish.css?v=138',
+  './css/screens.css?v=138',
+  './js/supabase.js?v=138',
+  './js/themes.js?v=138',
+  './js/push.js?v=138',
+  './js/progress.js?v=138',
+  './js/call.js?v=138',
+  './js/msg.js?v=138',
+  './js/app.js?v=138',
+  './js/instant-send.js?v=138',
+  './js/games.js?v=138',
   './manifest.webmanifest'
 ];
 
