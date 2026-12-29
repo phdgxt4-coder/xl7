@@ -803,6 +803,16 @@
       : bestH < 60 || bestH >= 330 ? 'bokeh'
       : bestH < 160 ? 'leaves'
       : bestH < 260 ? 'stars' : 'petals';
+    /* each photo gets its own bubble shape + send button, derived from its own colours */
+    var SHAPES = ['circle', 'squircle', 'pill', 'rect'];
+    var RADII = [
+      { me: '20px 20px 6px 20px', them: '20px 20px 20px 6px' },
+      { me: '16px 16px 16px 4px', them: '16px 16px 16px 16px' },
+      { me: '999px 999px 999px 12px', them: '999px 999px 999px 999px' },
+      { me: '12px 12px 12px 2px', them: '12px 12px 2px 12px' }
+    ];
+    var shapeIdx = Math.abs(Math.round(bestH / 90 + satAvg * 3 + L * 2)) % SHAPES.length;
+    var shapeSet = { sendShape: SHAPES[shapeIdx], meRadius: RADII[shapeIdx].me, themRadius: RADII[shapeIdx].them };
     var tint = 'hsla(' + bestH + ',' + Math.round(Math.min(80, Math.max(35, satAvg * 120))) + '%,' +
       (dark ? 72 : 46) + '%,.46)';
 
@@ -817,12 +827,12 @@
       meBg: 'linear-gradient(140deg,' + accent + ',' + accent2 + ')',
       meFg: dark ? '#0d0b10' : '#ffffff',
       meBorder: '1px solid rgba(255,255,255,.22)',
-      meRadius: '20px 20px 6px 20px',
+      meRadius: shapeSet.meRadius,
       meShadow: '0 8px 22px -10px ' + accent,
       themBg: themBg, themFg: themFg,
       themBorder: dark ? '1px solid rgba(255,255,255,.14)' : '1px solid rgba(0,0,0,.10)',
-      themRadius: '20px 20px 20px 6px',
-      sendShape: 'circle',
+      themRadius: shapeSet.themRadius,
+      sendShape: shapeSet.sendShape,
       sendBg: 'linear-gradient(140deg,' + accent + ',' + accent2 + ')',
       sendFg: dark ? '#0d0b10' : '#ffffff',
       sendShadow: '0 10px 24px -8px ' + accent,
