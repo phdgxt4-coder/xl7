@@ -105,3 +105,11 @@ button,input,select,textarea{font-size:inherit;font-family:inherit}
 .video-wrap{position:relative}
 .video-wrap .video-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(8,10,16,.6);color:#fff;cursor:pointer}
 .video-wrap .video-play.hidden{display:none}
+
+/* ===== games hub: art cards grid ===== */
+.games-hub{overflow-x:hidden;padding-bottom:28px}
+.games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px}
+@media (min-width:720px){.games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.game-card{min-width:0;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.05)}
+.game-card .g-art{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;margin:0}
+.game-card .g-name{display:block;padding:10px 12px;font-size:14px;font-weight:600;text-align:center;white-space:normal;overflow-wrap:anywhere}
