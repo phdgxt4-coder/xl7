@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1626"/><stop offset="1" stop-color="#132b45"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#e8c884" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#g)"/>
+  <rect width="400" height="260" fill="url(#glow)"/>
+  <g fill="none" stroke="#e8c884" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
+    <path d="M60 140l110-24 44-78 22 10-24 66 66 22v20l-66 10-12 56-22 10-10-56-108 12z"/>
+  </g>
+  <text x="200" y="232" text-anchor="middle" font-family="Georgia, serif" font-size="19" fill="#f0e2bd" opacity="0.92">محاكي الطيران</text>
+  <text x="200" y="252" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#c9b98f" opacity="0.7">3D · لاعبين</text>
+</svg>
