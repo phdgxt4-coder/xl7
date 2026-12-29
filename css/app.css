@@ -367,3 +367,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   color:var(--ink-dim);opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
 #rec-bar.swipe-armed .rec-hint{opacity:1;color:#e08a8a}
 #rec-bar.swipe-armed .rec-dot{background:#e08a8a}
+
+/* ===== pass 12: remove sticker entry points from the composer ===== */
+.composer #btn-sticker{display:none !important}
+.attach-sheet .as-item[data-k="stk"]{display:none !important}
