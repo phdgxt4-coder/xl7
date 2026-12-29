@@ -342,3 +342,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .err-head{font-size:13.5px;font-weight:600;color:var(--ink);word-break:break-word}
 .err-meta{font-size:11.5px;color:var(--ink-dim);margin-top:4px;word-break:break-word}
 .err-stack{margin:6px 0 0;font-size:10.5px;line-height:1.4;color:var(--ink-dim);white-space:pre-wrap;direction:ltr;text-align:left;max-height:90px;overflow:hidden}
+
+/* ===== telegram pass 11: edit bar, attach sheet, swipe-cancel ===== */
+#reply-bar{border-radius:14px 14px 0 0;background:var(--comp-bg);border-top:1px solid var(--head-border);
+  padding:8px 12px;display:flex;align-items:center;gap:10px}
+#reply-bar .rb-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+#reply-bar .rb-main b{font-size:12.5px;font-weight:600;color:var(--gold)}
+#reply-bar .rb-main span{font-size:12.5px;color:var(--ink-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reply-bar .rb-x{border:0;background:transparent;color:var(--ink-dim);font-size:16px;padding:4px 6px;cursor:pointer}
+.attach-sheet{position:fixed;inset-inline:0;bottom:0;z-index:46;background:var(--comp-bg);color:var(--ink);
+  border-top:1px solid var(--head-border);border-radius:20px 20px 0 0;backdrop-filter:blur(20px);
+  padding:10px 14px calc(16px + var(--safe-b));display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 -18px 40px -26px rgba(0,0,0,.45)}
+.attach-sheet.hidden{display:none}
+.attach-sheet .as-grip{height:14px;display:flex;align-items:center;justify-content:center}
+.attach-sheet .as-grip::after{content:"";width:38px;height:4px;border-radius:99px;background:var(--ink-dim);opacity:.6}
+.as-row{display:flex;gap:10px}
+.as-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:16px;
+  border:1px solid var(--head-border);background:rgba(127,127,127,.1);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
+.as-item:active{background:rgba(127,127,127,.2)}
+.as-item svg{width:24px;height:24px}
+#rec-bar{position:relative}
+#rec-bar .rec-hint{position:absolute;inset-inline-start:50%;transform:translateX(-50%);top:-26px;font-size:11.5px;
+  color:var(--ink-dim);opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+#rec-bar.swipe-armed .rec-hint{opacity:1;color:#e08a8a}
+#rec-bar.swipe-armed .rec-dot{background:#e08a8a}
