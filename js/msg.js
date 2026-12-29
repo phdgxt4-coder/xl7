@@ -66,7 +66,7 @@
     wireComposerModes();
     wireJump();
     wireSearch();
-    try { if (typeof wireVoice === 'function') wireVoice(); else if (window.XL7Errors) XL7Errors.report(new Error('wireVoice missing'), 'init'); }
+    try { if (typeof wireVoice === 'function') wireVoice(); }
     catch (e) { if (window.XL7Errors) XL7Errors.report(e, 'wireVoice'); }
     var gb = $('btn-gallery');
     if (gb) gb.addEventListener('click', M.openGallery);
@@ -780,11 +780,8 @@
     });
     if (!rows.length) { out.innerHTML = '<p class="sr-empty">مفيش نتائج</p>'; return; }
     out.innerHTML = '';
-    var __i = 0;
-    var renderChunk = function () {
-      var __slice = rows.slice(__i, __i + 30);
-      __i += 30;
-      __slice.forEach(function (m) {
+    var frag = document.createDocumentFragment();
+    rows.forEach(function (m) {
       var b = el('button', 'sr-item');
       b.type = 'button';
       var when = new Date(m.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
@@ -2012,7 +2009,9 @@
     if (!rows.length) { grid.innerHTML = '<p class="sr-empty">لسه مفيش صور ولا فيديوهات</p>'; return; }
     grid.innerHTML = '';
     var galPaths = [];
-    rows.forEach(function (m) {
+    var __queue = rows.slice();
+    var __step = function () {
+      __queue.splice(0, 30).forEach(function (m) {
       if (m.media_path) galPaths.push(m.media_path);
       if (m.meta && m.meta.thumb) galPaths.push(m.meta.thumb);
     });
@@ -2061,9 +2060,9 @@
         tile.appendChild(el('span', 'gal-meta', new Date(m.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })));
       });
       });
-      if (__i < rows.length) setTimeout(renderChunk, 40);
+      if (__queue.length) setTimeout(__step, 40);
     };
-    renderChunk();
+    __step();
   }
 
   window.XL7Msg = M;
