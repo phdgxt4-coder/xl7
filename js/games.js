@@ -269,11 +269,11 @@
   }
 
   var ART = {
-    draw: 'games/img/draw-cover.webp',
-    xo: 'games/img/xo.svg',
-    flight: 'games/img/flight-cover.svg',
-    duel: 'games/img/duel-cover.svg',
-    shooter: 'games/img/shooter-cover.svg'
+    draw: 'games/img/draw-cover.webp?v=2',
+    xo: 'games/img/xo.svg?v=2',
+    flight: 'games/img/flight-cover.svg?v=2',
+    duel: 'games/img/duel-cover.svg?v=2',
+    shooter: 'games/img/shooter-cover.svg?v=2'
   };
 
   function openHub() {
