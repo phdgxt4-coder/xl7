@@ -98,6 +98,56 @@
     return false;
   }
 
+  /* ---------------- trusted device / known ip ---------------- */
+  function trustToken() {
+    try {
+      var t = localStorage.getItem('xl7_trust_tok');
+      if (!t || t.length < 24) {
+        var b = new Uint8Array(24);
+        (window.crypto || window.msCrypto).getRandomValues(b);
+        t = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        localStorage.setItem('xl7_trust_tok', t);
+      }
+      return t;
+    } catch (e) { return ''; }
+  }
+  function sha256hex(s) {
+    try {
+      var enc = new TextEncoder().encode(s);
+      return crypto.subtle.digest('SHA-256', enc).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      });
+    } catch (e) { return Promise.resolve(''); }
+  }
+  function clientIp() {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(''); } }, 2500);
+      fetch('https://api.ipify.org?format=json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!done) { done = true; clearTimeout(t); resolve((j && j.ip) || ''); }
+      }).catch(function () { if (!done) { done = true; clearTimeout(t); resolve(''); } });
+    });
+  }
+  async function trustProbe() {
+    var tok = trustToken(); if (!tok) return null;
+    var th = await sha256hex('xl7t:' + tok);
+    var ip = await clientIp();
+    var ih = ip ? await sha256hex('xl7i:' + ip) : '';
+    var r = await sb.rpc('gate_probe', { p_ip: ih, p_tok: th });
+    if (r.error) return null;
+    return r.data || null;
+  }
+  async function trustRemember() {
+    try {
+      var tok = trustToken(); if (!tok) return;
+      var th = await sha256hex('xl7t:' + tok);
+      var ip = await clientIp();
+      var ih = ip ? await sha256hex('xl7i:' + ip) : '';
+      await sb.rpc('gate_trust_add', { p_ip: ih, p_tok: th });
+    } catch (e) { }
+  }
+  window.XL7Trust = { probe: trustProbe, remember: trustRemember, token: trustToken };
+
   /* ---------------- auth boot ---------------- */
   async function boot() {
     var roomOk = await resolveRoom();
@@ -115,10 +165,13 @@
     }
     var st = await XL7R('site_state');
     S.state = st.data || {};
-    show('gate');
     if (S.state.member) {
-      /* already seated on this device: ask password only */
+      try {
+        var tr = await trustProbe();
+        if (tr && tr.skip) { S.trusted = tr; enterChat(); return; }
+      } catch (e) { if (window.XL7Errors) XL7Errors.report(e, 'trust'); }
     }
+    show('gate');
   }
 
   function setErr(id, msg) {
@@ -216,6 +269,7 @@
   var msgCache = [];
 
   async function enterChat() {
+    if (window.XL7Trust) { try { XL7Trust.remember(); } catch (e) { } }
     if (S.ready) { show('chat'); return; }
     var st = await XL7R('site_state');
     S.state = st.data || {};
