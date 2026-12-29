@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#140d12"/><stop offset="1" stop-color="#2a1620"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#e8c884" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#g)"/>
+  <rect width="400" height="260" fill="url(#glow)"/>
+  <g fill="none" stroke="#e8c884" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
+    <path d="M92 208l58-58"/><path d="M118 52l72 72-24 24-72-72z"/><path d="M246 150l56 56-20 20-56-56"/><circle cx="300" cy="82" r="20"/>
+  </g>
+  <text x="200" y="232" text-anchor="middle" font-family="Georgia, serif" font-size="19" fill="#f0e2bd" opacity="0.92">قتال 1 ضد 1</text>
+  <text x="200" y="252" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#c9b98f" opacity="0.7">3D · مواجهة</text>
+</svg>
