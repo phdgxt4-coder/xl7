@@ -297,3 +297,12 @@
 /* connected video call: keep peer info at the top clear of the 96x128 local PiP */
 .call-stage.connected.video .call-center{top:calc(18px + var(--safe-t));padding-inline:116px}
 .call-stage.connected.video .call-center .call-avatar{width:88px;height:88px;font-size:30px}
+
+/* ===== games hub cards (art) ===== */
+.games-hub{overflow-x:hidden}
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;padding:0 12px}
+.game-card{padding:0;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.05)}
+.game-card .g-art{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;margin:0}
+.game-card .g-name{display:block;padding:10px 12px;font-size:14px;font-weight:600;text-align:center;white-space:normal;overflow-wrap:anywhere}
+/* ===== devices sheet rows ===== */
+.errors-list .err-row{background:rgba(22,20,16,.94);border-radius:14px}
