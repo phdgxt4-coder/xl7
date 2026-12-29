@@ -66,7 +66,8 @@
     wireComposerModes();
     wireJump();
     wireSearch();
-    wireVoice();
+    try { if (typeof wireVoice === 'function') wireVoice(); else if (window.XL7Errors) XL7Errors.report(new Error('wireVoice missing'), 'init'); }
+    catch (e) { if (window.XL7Errors) XL7Errors.report(e, 'wireVoice'); }
     var gb = $('btn-gallery');
     if (gb) gb.addEventListener('click', M.openGallery);
     var gc = $('gallery-close');
