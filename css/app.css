@@ -371,3 +371,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 /* ===== pass 12: remove sticker entry points from the composer ===== */
 .composer #btn-sticker{display:none !important}
 .attach-sheet .as-item[data-k="stk"]{display:none !important}
+
+/* ===== pass 13: keep stickers inside the + sheet only ===== */
+.composer #btn-sticker{display:none !important}
+.attach-sheet .as-item[data-k="stk"]{display:flex !important}
