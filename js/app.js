@@ -1877,6 +1877,78 @@
     document.addEventListener('click', function () { setTimeout(ensureTile, 400); }, true);
     setTimeout(ensureTile, 1500);
     window.XL7Errors = { report: send, open: openErrors };
+  /* ---------------- telegram pass 11: attach sheet + swipe cancel ---------------- */
+  (function () {
+    var attach = $('btn-attach');
+    var fileInput = $('file-input');
+    if (attach && fileInput) {
+      var sheet = document.createElement('div');
+      sheet.id = 'attach-sheet';
+      sheet.className = 'attach-sheet hidden';
+      sheet.innerHTML = '<div class="as-grip"></div>' +
+        '<div class="as-row">' +
+        '<button type="button" class="as-item" data-k="media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><span>صور وفيديوهات</span></button>' +
+        '<button type="button" class="as-item" data-k="files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg><span>ملفات</span></button>' +
+        '<button type="button" class="as-item" data-k="stk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 10-9 9 9 9 0 009-9z"/><path d="M21 12h-5a4 4 0 00-4 4v5"/></svg><span>ستيكرز</span></button>' +
+        '</div>';
+      document.body.appendChild(sheet);
+      var close = function () { sheet.classList.add('hidden'); };
+      attach.addEventListener('click', function (e) {
+        e.stopPropagation();
+        e.preventDefault();
+        sheet.classList.toggle('hidden');
+      }, true);
+      sheet.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { close(); });
+      Array.prototype.forEach.call(sheet.querySelectorAll('.as-item'), function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-k');
+          close();
+          if (k === 'stk') { var sb = $('btn-sticker'); if (sb) sb.click(); return; }
+          if (k === 'media') fileInput.setAttribute('accept', 'image/*,video/*');
+          else fileInput.removeAttribute('accept');
+          fileInput.click();
+        });
+      });
+    }
+    var recBar = $('rec-bar');
+    if (recBar) {
+      var hint = document.createElement('span');
+      hint.className = 'rec-hint';
+      hint.textContent = 'اسحب لفوق للإلغاء';
+      recBar.appendChild(hint);
+      var startY = null;
+      var arm = function (on) { recBar.classList.toggle('swipe-armed', !!on); };
+      recBar.addEventListener('pointerdown', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#rec-stop, #rec-cancel')) return;
+        startY = e.clientY;
+      }, { passive: true });
+      recBar.addEventListener('pointermove', function (e) {
+        if (startY === null) return;
+        arm(startY - e.clientY > 70);
+      }, { passive: true });
+      recBar.addEventListener('pointerup', function (e) {
+        if (startY === null) return;
+        var up = startY - e.clientY > 70;
+        startY = null;
+        if (up) {
+          arm(false);
+          var c = $('rec-cancel');
+          if (c) c.click();
+        } else arm(false);
+      });
+      recBar.addEventListener('pointercancel', function () { startY = null; arm(false); });
+    }
+    var errBtn = null;
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.id === 'btn-errors') {
+        var more = $('more-sheet');
+        if (more) more.classList.add('hidden');
+      }
+    }, true);
+  })();
+
   })();
 
 })();
